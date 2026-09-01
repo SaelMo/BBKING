@@ -1,2 +1,114 @@
 # BBKING
-BBKING calculates differential decay rates for nuclear second-order weak processes for use in Monte Carlo simulations, statistical inference, and phenomenological studies. The program supports popular beyond-Standard-Model scenarios and includes higher-order corrections such as weak magnetism and nuclear bremsstrahlung.
+
+BBKING calculates differential decay rates for nuclear second-order weak processes for use in Monte Carlo simulations, statistical inference, and phenomenological studies. The program supports Beyond-the-Standard-Model (BSM) scenarios and includes higher-order nuclear and electroweak corrections such as weak magnetism, pion-exchange effects, and nuclear braking radiation.
+
+The codebase includes a manual describing the physics models under a single self-consistent framework using the language of effective field theory.
+
+The `examples` folder provides examples for certain processes that have been compared to the literature and found to be consistent.
+
+## Alpha release note
+The code is still a work in progress and is chiefly focused on Xe136 to make verification simpler. The full release will involve more isotopes and models that have been tested, with the focus being rigor rather than breadth.
+
+---
+
+## Input Configuration
+
+BBKING is run by providing a JSON file to the Python script `main.py <example.json>`. This file defines:
+
+- The interaction channel to compute (e.g. `2nbb`, `0nbb`, `ECEC`)
+- Input file paths for some of the functions, such as the numerical potential
+- Which nuclear model input should be used for the nuclear matrix elements, Q value, and the axial-vector coupling
+- The treatment of electrostatic corrections (Fermi function variants, finite-size effects, etc.)
+- Higher-order corrections (chiral and radiative corrections)
+- Which observables or intermediate results should be included in the final output
+
+The program involves a large number of input checks, but it is the responsibility of the user to compare BBKING's output with their own calculations or those in the literature.
+
+---
+
+## Configuration Options
+
+### Core options
+
+| Parameter | Description | Default | Type | Valid values |
+|----------|------------|---------|------|--------------|
+| `project_name` | Name of output project folder | `"BBKING"` | `str` | `[A-Za-z0-9_-]+` |
+| `output_folder` | Directory where results are written | required | `Path` | writable filesystem path |
+| `output_mode` | List of output observables to compute | `["T1/2", "dGamma/dTee"]` | `list[str]` | `T1/2`, `dGamma/dTee`, `dGamma/dTd`, `dGamma/dTe1`, `ang_cor`, `Fermi`, `wavefunctions`, `dGamma/dTe1dTe2dy12` |
+| `interaction` | Weak interaction channel | required | `str` | `2nbb`, `0nbb`, `2nbbg`, `ECEC`, `ECb+`, `2nb+b+`, `0nbbMAJ1`, `0nbbMAJ2`, `0nbbMAJ3`, `0nbbMAJ5`, `0nbbMAJ7` |
+| `nuclear_model` | Nuclear structure model used for matrix element computation | required | `str` | `pnQRPA_suhon_2015`, `NSM_menen_2018`, `QRPA_simko_2018` |
+| `proton_number` | Number of protons (Z) in the nucleus | required | `int` | Z > 0 |
+| `nucleon_number` | Total number of nucleons (A = Z + N) | required | `int` | A > 0 |
+| `rN` | Nuclear radius model or value (MeV⁻¹ if numeric) | `"empirical"` | `str | float` | `"empirical"`, `"measured"`, or R > 0 |
+| `nuclear_order` | Order of Šimković expansion | `0` | `int` | `0`, `1`, `2` |
+
+---
+
+### Electrostatic correction
+
+| Parameter | Description | Default | Type | Valid values |
+|----------|------------|---------|------|--------------|
+| `electrostatic_model` | Model for Fermi function / Coulomb correction | `"standard_fermi"` | `str` | `standard_fermi`, `analytical_fermi`, `finite_size_tf_fermi`, `custom_potential`, `none` |
+| `kappa` | Angular momentum quantum number of outgoing electrons | `-1` | `int` | `-1`, `1`, `2` |
+| `energy_bin_width` | Energy (MeV) bin width used for the calculations, number of bins depends on the Q value | `0.1` | `float` | positive numeric values smaller than Q |
+---
+
+### Higher-order corrections
+
+| Parameter | Description | Default | Type | Notes |
+|----------|------------|---------|------|------|
+| `radiative_correction` | Enable Sirlin-type radiative corrections | `False` | `bool` | optional physics correction |
+| `double_fermi` | Include double-Fermi contribution | `False` | `bool` | optional |
+| `pion_correction` | Include pion-exchange correction | `False` | `bool` | optional |
+| `weak_magnetism` | Include weak magnetism correction | `False` | `bool` | optional |
+| `hard_radcorr` | Include hard radiative correction of 4 * S / (1 + S) ** 2 to standard Fermi Function | `False` | `bool` | optional |
+---
+
+### Custom input files
+
+All user-provided input files are grouped under the `custom_input` configuration dictionary. Each entry maps a parameter name to a file path. These files allow users to override internally generated quantities with custom data.
+
+| Parameter | Description | Default | Type | Notes |
+|---|---|---|---|---|
+| `custom_pot` | Custom radial potential file containing `(r, rV(r))`, where `r` is the radial coordinate in MeV⁻¹ | `""` | `CSV file` | 2-column numeric CSV; columns correspond to `r` and `rV(r)` |
+| `custom_mesh` | Custom radial mesh file containing radial grid points `r` in MeV⁻¹ | `""` | `CSV file` | 1-column numeric CSV containing mesh points |
+| `custom_energy` | Custom energy grid used for observable evaluation in MeV | `""` | `CSV file` | 1-column numeric CSV containing positive energy values |
+
+---
+
+## Prerequisites
+
+### Python dependencies
+
+Core dependencies:
+
+- `numpy` (default format)
+- `scipy` (used for integration and special functions)
+
+---
+
+## Radial Wrapper
+
+BBKING optionally uses the **RADIAL** package for solving Dirac wave equations and computing Fermi functions.
+
+This implementation is based on the Fortran code developed by:
+
+- Francesc Salvat & José M. Fernández-Varea  
+  *RADIAL: A Fortran subroutine package for the solution of the radial Schrödinger and Dirac wave equations*  
+  DOI: https://doi.org/10.1016/j.cpc.2019.02.011  
+  Dataset: https://data.mendeley.com/datasets/h6nbws5h6s/1  
+  License: CC BY-NC 3.0
+
+To reduce external dependencies and improve flexibility at nuclear scales relevant for ββ decay, BBKING also includes a native implementation for the scattering Dirac wavefunctions.
+
+---
+
+## Acknowledgements
+
+**Chief contributor**  
+Saad el Morabit — PhD candidate  
+Email: selmorab@nikhef.nl  
+
+**Contributors**  
+- Alexander Schyns  
+- Theophile Govaert  

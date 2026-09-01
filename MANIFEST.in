@@ -1,0 +1,7 @@
+include README.md LICENSE NOTICE CONTRIBUTING.md CHANGELOG.md CITATION.cff
+recursive-include examples *.json *.csv
+recursive-include radial *.f *.in *.tab *.gnu *.txt LICENSE NOTICE Makefile
+recursive-include docs *.rst *.py Makefile
+prune o
+prune testfolder
+global-exclude *.mod *.o *.exe
