@@ -145,6 +145,7 @@ def _phase_space_integral(
     current: Callable[[ArrayLike], FloatArray],
     angular: bool,
     quadrature_order: int,
+    return_spectrum: bool = False,
 ) -> float:
     """
     Goal:
@@ -203,7 +204,11 @@ def _phase_space_integral(
     integrand *= tildeIn(neutrino_sum, energy_difference, label)
 
     integration_weights = sum_weights[:, None] * difference_weights
-    return float(_phase_space_prefactor() * np.sum(integrand * integration_weights))
+    if return_spectrum:
+        spectrum = _phase_space_prefactor() * np.sum(integrand * difference_weights,axis=1)
+        return sum_energy, spectrum
+    else:
+        return float(_phase_space_prefactor() * np.sum(integrand * integration_weights))
 
 
 def GH(

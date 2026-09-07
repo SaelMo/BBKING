@@ -1,0 +1,18 @@
+\contentsline {section}{\numberline {1}Introduction}{2}{section.1}%
+\contentsline {section}{\numberline {2}The Neutrino Emitting Modes}{3}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Preliminary Nuclear EFT: Single Decay}{3}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Tree Level $2\nu \beta \beta $}{9}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Electron Capture, Positron Emission, and Photon Deexcitation}{15}{subsection.2.3}%
+\contentsline {section}{\numberline {3}BSM Channels}{16}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Neutrinoless Channels}{16}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Majoron Emission}{18}{subsection.3.2}%
+\contentsline {section}{\numberline {4}Higher Order Corrections}{18}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Vectorial and Tensorial Transitions $0 \to 2$ and $0 \to 1$}{18}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}The Electrostatic Correction}{19}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Fermi Contribution}{22}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}The Double Sirlin Function}{22}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Pionic and Weak Magnetic Corrections}{22}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}NME Approximation: CA, SSD, and HSD}{23}{subsection.4.6}%
+\contentsline {subsection}{\numberline {4.7}Atomic Exchange}{23}{subsection.4.7}%
+\contentsline {section}{\numberline {5}Nuclear Models}{23}{section.5}%
+\contentsline {section}{\numberline {6}How to use BBKING}{23}{section.6}%

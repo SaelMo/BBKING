@@ -167,6 +167,7 @@ def setup_integrand(
     # Calculate the phase space factors
     GH = int.GH(energy, cnf["Q"], F, E, cnf["nuclear_order"], cnf["output_mode"])
     print(GH)
+    return GH
 
 def main():
     print("Loading BBKING input configuration...")
@@ -196,6 +197,7 @@ def main():
     if cnf["debug"] is not True:
         output.remove_temp_dir()
     # print("BBKING has completed successfully.")
+    return [cnf, energy, F, E]
 
 
 if __name__ == "__main__":
