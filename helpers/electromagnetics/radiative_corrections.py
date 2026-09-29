@@ -4,14 +4,28 @@ from scipy.special import spence
 from helpers.constants import me
 
 
-def Li2(z: np.ndarray)->np.ndarray:
+def Li2(z: np.ndarray) -> np.ndarray:
     """
-    Goal:
-        Compute the dilogarithm function Li2(z) for a given complex argument z, sum_{n=1}^{infinity} z^n/n^2 conventions.
-    Input:
-        z (NDArray) -> complex argument
-    Output:
-        Li2 (NDArray) -> dilogarithm function value
+    Compute the dilogarithm function.
+
+    The dilogarithm is defined by
+
+    .. math::
+
+       \\operatorname{Li}_2(z) = \\sum_{n=1}^{\\infty} \\frac{z^n}{n^2}
+
+    within the region where this series converges and is extended
+    analytically elsewhere.
+
+    Parameters
+    ----------
+    z : numpy.ndarray
+        Real or complex argument of the dilogarithm.
+
+    Returns
+    -------
+    numpy.ndarray
+        Dilogarithm values evaluated at ``z``.
     """
     return spence(1-z)
 
@@ -19,30 +33,56 @@ def Li2(z: np.ndarray)->np.ndarray:
 
 def K(z: np.ndarray, zp: np.ndarray, zm: np.ndarray) -> np.ndarray:
     """
-    Goal:
-        Helper function for Ieps
-    Input:
-        z (NDArray)  -> complex argument
-        zp (NDArray) -> complex argument
-        zm (NDArray) -> complex argument
-    Output:
-        K (NDArray) -> function value
+    Evaluate an auxiliary function used by :func:`Ieps`.
+
+    Parameters
+    ----------
+    z : numpy.ndarray
+        Argument of the auxiliary function.
+    zp : numpy.ndarray
+        Auxiliary complex argument.
+    zm : numpy.ndarray
+        Auxiliary complex argument.
+
+    Returns
+    -------
+    numpy.ndarray
+        Values of the auxiliary function.
     """
     term1   = .5 * np.log(((z-zm)*(zp-z))/((zp+z)*(zm+z)))**2
     term2   = 2. * Li2(2*zm*(zp-z)/((zp-zm)*(zm+z)))
     term3   = 2. * Li2(-2*zp*(zm+z)/((zp-zm)*(zp-z)))
 
     return -term1-term2-term3
-def Ieps(b1: np.ndarray, b2: np.ndarray, y12: np.ndarray) -> np.ndarray:
+
+def Ieps(
+    b1: np.ndarray, b2: np.ndarray, y12: np.ndarray
+) -> np.ndarray:
     """
-    Goal:
-        Function arising from the dim-reg treatement of (p_{e_1}.p_{gamma})^{-1}(p_{e_2}.p_{gamma})^{-1}
-    Input:
-        b1 (NDArray) -> velocity of electron 1
-        b2 (NDArray) -> velocity of electron 2
-        y12 (NDArray)   -> cosine of angle between electron 1 and electron 2
-    Output:
-        Ieps (NDArray) -> function value
+    Compute the dimensionally regularised angular function.
+
+    This function arises in the treatment of the factor
+
+    .. math::
+
+       (p_{e_1} \\cdot p_{\\gamma})^{-1}
+       (p_{e_2} \\cdot p_{\\gamma})^{-1}
+
+    in radiative corrections to double-beta decay.
+
+    Parameters
+    ----------
+    b1 : numpy.ndarray
+        Speed of electron 1 in units where the speed of light is one.
+    b2 : numpy.ndarray
+        Speed of electron 2 in units where the speed of light is one.
+    y12 : numpy.ndarray
+        Cosine of the angle between the two electron momenta.
+
+    Returns
+    -------
+    numpy.ndarray
+        Values of the dimensionally regularised angular function.
     """
 
     a   = b1**2 + b2**2 - 2*b1*b2*y12
@@ -57,18 +97,33 @@ def Ieps(b1: np.ndarray, b2: np.ndarray, y12: np.ndarray) -> np.ndarray:
 
     return (K(z=z2,zp=zp,zm=zm) - K(z=z1,zp=zp,zm=zm))*(1-b1*b2*y12)/np.sqrt(a*(1-b))
 
-def gSirlin(Ee1: np.ndarray, Ee2: np.ndarray, y12: np.ndarray, Q: float, mu: float) -> np.ndarray:
+def gSirlin(
+    Ee1: np.ndarray,
+    Ee2: np.ndarray,
+    y12: np.ndarray,
+    Q: float,
+    mu: float,
+) -> np.ndarray:
     """
-    Goal:
-        Compute the Sirlin function gSirlin(eps, y12, Delta) for radiative corrections in double beta decay.
-    Input:  
-        Ee1    (NDArray) -> energy of electron 1 [MeV]
-        Ee2    (NDArray) -> energy of electron 2 [MeV]  
-        y12    (NDArray) -> cosine of angle between electron 1 and electron 2
-        Q      (float)   -> Q-value of the decay [MeV]
-        mu     (float)   -> 't Hooft parameter [MeV]
-    Output:
-        gSirlin (NDArray) -> function value
+    Compute the Sirlin function for radiative corrections.
+
+    Parameters
+    ----------
+    Ee1 : numpy.ndarray
+        Total energy of electron 1 in MeV.
+    Ee2 : numpy.ndarray
+        Total energy of electron 2 in MeV.
+    y12 : numpy.ndarray
+        Cosine of the angle between the two electron momenta.
+    Q : float
+        Energy release of the decay in MeV.
+    mu : float
+        't Hooft renormalisation scale in MeV.
+
+    Returns
+    -------
+    numpy.ndarray
+        Real-valued Sirlin-function values.
     """
 
     b1   = np.sqrt(1-(me/Ee1)**2)

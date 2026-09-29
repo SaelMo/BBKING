@@ -5,28 +5,52 @@ from helpers.constants import me
 
 def QRPA_simko_2018(Z: int, A: int, mode: str, order: int) -> dict:
     """
-    Goal:
-        Return the parameters of the QRPA model for a given isotope and decay mode.
-    Input:
-        Z (int) -> proton number
-        A (int) -> nucleon number
-        mode (str) -> decay mode ("0nbb" or "2nbb")
-    Output:
-        dict containing:
-        - gA: axial coupling constant
-        - MGT1: Gamow-Teller matrix element
-        - xi31: ratio of first and third order terms in NME expansion
-        - xi51: ratio of first and fifth order terms in NME expansion
-        - Q: Q value of decay in MeV
-    Source:
-        The parameters are all taken from the paper:
-        Title: Improved description of the 2vββ-decay and a possibility to determine the effective axial-vector coupling constant
-        Authors: F. Šimkovic, R. Dvornický, D. Štefánik and A. Faessler
-        Link: https://arxiv.org/pdf/1804.04227
-        Except for the Q values which are supplemented by:
-        Title: Angular distributions of emitted electrons in the two-neutrino ββ decay
-        Authors: O. Niţescu, R. Dvornický, S. Stoica and F. Šimkovic, 2021.
-        Link: https://www.mdpi.com/2218-1997/7/5/147
+    Return QRPA parameters for a supported isotope and decay mode.
+
+    Parameters
+    ----------
+    Z : int
+        Proton number of the isotope.
+    A : int
+        Mass number of the isotope.
+    mode : str
+        Double-beta decay mode. Currently, only ``"2nbb"`` is supported.
+    order : int
+        Order of the nuclear-matrix-element expansion:
+
+        * ``0``: leading-order parameters.
+        * ``1``: leading- and third-order parameters.
+        * ``2``: leading-, third-, and fifth-order parameters.
+
+    Returns
+    -------
+    dict
+        Dictionary containing the requested QRPA parameters:
+
+        * ``"gA"``: axial-vector coupling constant.
+        * ``"MGT1"``: Gamow-Teller nuclear matrix element.
+        * ``"xi31"``: ratio associated with the third-order contribution,
+          returned for ``order >= 1``.
+        * ``"xi51"``: ratio associated with the fifth-order contribution,
+          returned for ``order >= 2``.
+        * ``"Q"``: decay energy release in MeV.
+
+    Raises
+    ------
+    ValueError
+        If ``mode`` or ``order`` is unsupported, or if the isotope is not
+        available in the dataset.
+
+    References
+    ----------
+    F. Šimkovic, R. Dvornický, D. Štefánik, and A. Faessler,
+    *Improved description of the 2vββ-decay and a possibility to determine
+    the effective axial-vector coupling constant*,
+    https://arxiv.org/pdf/1804.04227
+
+    O. Niţescu, R. Dvornický, S. Stoica, and F. Šimkovic,
+    *Angular distributions of emitted electrons in the two-neutrino ββ decay*,
+    https://www.mdpi.com/2218-1997/7/5/147
     """
     if (mode != "2nbb"): 
         raise ValueError(f"Unsupported mode {mode}")
@@ -46,23 +70,47 @@ def QRPA_simko_2018(Z: int, A: int, mode: str, order: int) -> dict:
     
 def NSM_menen_2018(Z: int, A: int, mode: str) -> dict:
     """
-    Goal:
-        Return the parameters of the NSM model for a given isotope and decay mode.
-    Input:
-        Z (int) -> proton number
-        A (int) -> nucleon number
-        mode (str) -> decay mode ("0nbb" or "2nbb")
-    Output:
-        dict containing:
-        - gA: axial coupling constant
-        - MGT1: Gamow-Teller matrix element
-        - xi31: ratio of first and third order terms in NME expansion
-        - xi51: ratio of first and fifth order terms in NME expansion
-        - Q: Q value of decay in MeV
-    Source:
-        Title: A consistent set of nuclear rms charge radii: properties of the radius surface R(N,Z)
-        Authors: W. Dekens, J. de Vries, D. Castillo, J. Menéndez, E. Mereghetti, V. Plakkot, P. Soriano, G. Zhou
-        Link: https://arxiv.org/pdf/2402.07993
+    Compute nuclear-shell-model parameters for a supported isotope.
+
+    Parameters
+    ----------
+    Z : int
+        Proton number of the isotope.
+    A : int
+        Mass number of the isotope.
+    mode : str
+        Double-beta decay mode. The model parameters are intended for
+        two-neutrino and neutrinoless double-beta decay modes.
+
+    Returns
+    -------
+    dict
+        Dictionary containing the nuclear-shell-model parameters:
+
+        * ``"gA"``: axial-vector coupling constant.
+        * ``"MGT1"``: Gamow-Teller nuclear matrix element.
+        * ``"xi31"``: ratio associated with the third-order contribution.
+        * ``"xi51"``: ratio associated with the fifth-order contribution.
+        * ``"Q"``: decay energy release in MeV.
+
+    Raises
+    ------
+    ValueError
+        If ``mode`` is unsupported or if the isotope is not available in the
+        dataset.
+
+    Notes
+    -----
+    The matrix elements are computed from tabulated intermediate-state
+    energies and nuclear matrix elements for the supported isotopes.
+
+    References
+    ----------
+    W. Dekens, J. de Vries, D. Castillo, J. Menéndez, E. Mereghetti,
+    V. Plakkot, P. Soriano, and G. Zhou,
+    *A consistent set of nuclear rms charge radii: properties of the radius
+    surface R(N,Z)*,
+    https://arxiv.org/pdf/2402.07993
     """
     if (mode != "2nbb") or (mode != "0nbb"): 
         raise ValueError(f"Unsupported mode {mode}")
@@ -143,23 +191,36 @@ def NSM_menen_2018(Z: int, A: int, mode: str) -> dict:
 
 def pnQRPA_suhon_2015(Z: int, A: int, mode: str) -> dict:
     """
-    Goal:
-        Return the nuclear matrix elements (NMEs) for a given isotope and decay mode.
+    Return QRPA nuclear matrix elements for a supported isotope and decay
+    mode.
 
-    Input:
-        Z (int) -> proton number
-        A (int) -> nucleon number
-        mode (str) -> decay mode ("0nbb" or "2nbb")
+    Parameters
+    ----------
+    Z : int
+        Proton number of the isotope.
+    A : int
+        Mass number of the isotope.
+    mode : str
+        Double-beta decay mode. Currently, only ``"2nbb"`` is supported.
 
-    Output:
-        dict containing:
-        - gA: axial coupling constant
+    Returns
+    -------
+    dict
+        Dictionary containing:
 
-        Nuclear Matrix Elements:
-        - M_AA  : axial-axial contribution
+        * ``"gA"``: axial-vector coupling constant.
+        * ``"MGT1"``: Gamow-Teller nuclear matrix element.
 
-    Source:
-        QRPA nuclear matrix element dataset consistent with Šimkovic et al. framework.
+    Raises
+    ------
+    ValueError
+        If ``mode`` is unsupported or if the isotope is not available in the
+        dataset.
+
+    Notes
+    -----
+    The matrix elements are taken from a QRPA nuclear-matrix-element dataset
+    consistent with the framework of Šimkovic et al.
     """
 
     if mode != "2nbb": 
@@ -172,23 +233,54 @@ def pnQRPA_suhon_2015(Z: int, A: int, mode: str) -> dict:
 
 def IBM_kotil_2013(Z: int, A: int, mode: str) -> dict:
     """
-    Goal:
-        Return the parameters of the NSM model for a given isotope and decay mode.
-    Input:
-        Z (int) -> proton number
-        A (int) -> nucleon number
-        mode (str) -> decay mode ("0nbb" or "2nbb")
-    Output:
-        dict containing:
-        - gA: axial coupling constant
-        - MGT1: Gamow-Teller matrix element
-        - xi31: ratio of first and third order terms in NME expansion
-        - xi51: ratio of first and fifth order terms in NME expansion
-        - Q: Q value of decay in MeV
-    Source:
-        Title: Nuclear matrix elements for double-β decay
-        Authors: J. Barea, J. Kotila, F. Iachello
-        Link: https://arxiv.org/pdf/1301.4203
+    Return interacting-boson-model parameters for a supported isotope and
+    decay mode.
+
+    Parameters
+    ----------
+    Z : int
+        Proton number of the isotope.
+    A : int
+        Mass number of the isotope.
+    mode : str
+        Double-beta decay mode. Currently, only ``"2nbb"`` for Xe-136 is
+        supported.
+
+    Returns
+    -------
+    dict
+        Dictionary containing:
+
+        * ``"gA"``: quenched axial-vector coupling constant.
+        * ``"MGT1"``: Gamow-Teller nuclear matrix element.
+        * ``"xi31"``: ratio associated with the third-order contribution.
+        * ``"xi51"``: ratio associated with the fifth-order contribution.
+        * ``"Q"``: decay energy release in MeV.
+
+    Raises
+    ------
+    ValueError
+        If the isotope or decay mode is not available in the dataset.
+
+    Notes
+    -----
+    The Gamow-Teller matrix element includes the convention factor
+
+    .. math::
+
+       c_f = \\frac{m_e}{1.12}\\sqrt{A}.
+
+    The axial coupling uses the IBM-2 maximal-quenching prescription
+
+    .. math::
+
+       g_A = 1.269 A^{-0.18}.
+
+    References
+    ----------
+    J. Barea, J. Kotila, and F. Iachello,
+    *Nuclear matrix elements for double-β decay*,
+    https://arxiv.org/pdf/1301.4203
     """
     # convention factor
     cf = me / 1.12 * np.sqrt(A)

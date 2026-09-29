@@ -32,7 +32,7 @@ The program involves a large number of input checks, but it is the responsibilit
 
 | Parameter | Description | Default | Type | Valid values |
 |----------|------------|---------|------|--------------|
-| `project_name` | Name of output project folder | `"BBKING"` | `str` | `[A-Za-z0-9_-]+` |
+| `project_name` | Name of output project folder | `"Json_basename"` | `str` | ` ` |
 | `output_folder` | Directory where results are written | required | `Path` | writable filesystem path |
 | `output_mode` | List of output observables to compute | `["T1/2", "dGamma/dTee"]` | `list[str]` | `T1/2`, `dGamma/dTee`, `dGamma/dTd`, `dGamma/dTe1`, `ang_cor`, `Fermi`, `wavefunctions`, `dGamma/dTe1dTe2dy12` |
 | `interaction` | Weak interaction channel | required | `str` | `2nbb`, `0nbb`, `2nbbg`, `ECEC`, `ECb+`, `2nb+b+`, `0nbbMAJ1`, `0nbbMAJ2`, `0nbbMAJ3`, `0nbbMAJ5`, `0nbbMAJ7` |

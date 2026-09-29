@@ -14,13 +14,29 @@ def fortran_input(
     custom_potential: Path | None, custom_mesh: Path | None
 ) -> tuple[Path, Path | None]:
     """
-    Goal:
-        Convert (r, V) into Fortran-readable msh and pot files.
-    Input:
-        custom_potential (Path|None)->CSV (r, V) in MeV^-1
-        custom_mesh (Path|None)->optional CSV mesh in MeV^-1
-    Output:
-        msh and pot file paths
+    Convert a CSV potential and optional mesh into RADIAL input files.
+
+    Parameters
+    ----------
+    custom_potential : pathlib.Path or None
+        Path to a CSV file containing the radial coordinate and potential.
+        The radial coordinate is expected in MeV^-1.
+    custom_mesh : pathlib.Path or None
+        Optional path to a CSV file containing a radial mesh. The radial
+        coordinate is expected in MeV^-1.
+
+    Returns
+    -------
+    pot_path : pathlib.Path
+        Path to the generated RADIAL potential file.
+    msh_path : pathlib.Path or None
+        Path to the generated RADIAL mesh file, or ``None`` if no custom mesh
+        was provided.
+
+    Raises
+    ------
+    ValueError
+        If ``custom_potential`` is ``None`` or does not exist.
     """
 
     if custom_potential is None:
@@ -41,7 +57,7 @@ def fortran_input(
     msh_path = None
 
     if custom_mesh is not None and Path(custom_mesh).exists():
-        m = L(custom_mesh).ravel() * a0 / fmMeV
+        m = L(custom_mesh).ravel() * fmMeV/a0
         msh_path = p.with_name("msh")
         msh_path.write_text("\n".join(f"{x:.16E}" for x in m))
 
@@ -52,21 +68,36 @@ def write_batch_file(
     T_eh: np.ndarray, kappa: int, pot: Path, msh: Path | None, prefix: str
 ) -> Path:
     """
-    Goal:
-        Build numpoten batch file with correct relative paths.
-    Input:
-        T_eh (NDArray)->energies [Hartree]
-        kappa (int)->angular channel
-        pot (Path)->o/pot or o/fpot
-        msh (Path|None)->o/msh or empty
-        prefix (str)->cm, cp, fm, fp
-    Output:
-        Path->batch file path
+    Create a RADIAL NUMPOTEN batch input file.
+
+    Parameters
+    ----------
+    T_eh : numpy.ndarray
+        Electron kinetic energies in Hartree.
+    kappa : int
+        Relativistic angular-momentum quantum number.
+    pot : pathlib.Path
+        Path to the electrostatic potential file.
+    msh : pathlib.Path or None
+        Path to the radial mesh file. The current batch-file format uses the
+        standard relative mesh path.
+    prefix : str
+        Prefix identifying the calculation type. Expected values include
+        ``"cm"``, ``"cp"``, ``"fm"``, and ``"fp"``.
+
+    Returns
+    -------
+    pathlib.Path
+        Path to the generated batch input file.
+
+    Notes
+    -----
+    Zero-valued energies in ``T_eh`` are replaced by ``tolE`` before the
+    batch file is written.
     """
     out = Path(out_dir)
     pot_rel = os.path.join("..", "o", Path(pot).name)
-    # mesh_line = os.path.join("..", "o", Path(msh).name) if (msh and str(msh) != "") else "N"
-    mesh_line = "../o/msh"
+    mesh_line = os.path.join("..", "o", Path(msh).name) if (msh and str(msh) != "") else "N"
     lines = [pot_rel, mesh_line]
     T_eh[T_eh == 0] = tolE
     for i, e in enumerate(T_eh):
@@ -85,15 +116,30 @@ def make_job_batches(
     T_eh: np.ndarray, kappa: int, pot_path: Path, msh_path: Path | None
 ) -> tuple[Path, Path, Path, Path]:
     """
-    Goal:
-        Build numpoten batch input files for scattering runs.
-    Input:
-        T_eh (array-like)->electron energies [Hartree]
-        kappa (int)->angular momentum channel
-        pot_path (Path)->potential file (r,V)
-        msh_path (Path|None)->mesh file (unused but kept for pipeline consistency)
-    Output:
-        (cm, cp, fm, fp) batch file paths
+    Create NUMPOTEN batch input files for Coulomb and free-potential runs.
+
+    Parameters
+    ----------
+    T_eh : numpy.ndarray
+        Electron kinetic energies in Hartree.
+    kappa : int
+        Relativistic angular-momentum quantum number.
+    pot_path : pathlib.Path
+        Path to the electrostatic potential file.
+    msh_path : pathlib.Path or None
+        Path to the radial mesh file. This parameter is retained for
+        consistency with the numerical-potential pipeline.
+
+    Returns
+    -------
+    cm : pathlib.Path
+        Batch file for the Coulomb potential with the specified ``kappa``.
+    cp : pathlib.Path
+        Batch file for the Coulomb potential with ``-kappa``.
+    fm : pathlib.Path
+        Batch file for the free potential with the specified ``kappa``.
+    fp : pathlib.Path
+        Batch file for the free potential with ``-kappa``.
     """
 
     try:
@@ -120,13 +166,23 @@ def make_job_batches(
 
 def run_numpoten(batch_files) -> None:
     """
-    Goal:
-        Execute numpoten runs for all batch inputs.
-    Input:
-        batch_files (list|dict)->batch file paths
-    Output:
-        None
+    Run RADIAL's NUMPOTEN executable for a collection of batch files.
+
+    Parameters
+    ----------
+    batch_files : iterable of pathlib.Path or dict
+        Batch input files to execute. If an iterable is provided, the files
+        are assigned automatically generated names. A dictionary may be
+        supplied to associate calculation names with batch-file paths.
+
+    Raises
+    ------
+    RuntimeError
+        If NUMPOTEN exits with a non-zero return code.
     """
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "wf").mkdir(parents=True, exist_ok=True)
 
     batch_files = (
         {f"run_{i}": Path(p) for i, p in enumerate(batch_files)}
@@ -139,18 +195,42 @@ def run_numpoten(batch_files) -> None:
     for k, bf in batch_files.items():
         bf = Path(bf)
         print(f"[RUN] {k}")
-        with bf.open() as f:
-            sp.run([exe], stdin=f, cwd=RAD_dir, check=True)
 
+        with bf.open() as f:
+            result = sp.run(
+                [exe],
+                stdin=f,
+                cwd=RAD_dir,
+                capture_output=True,
+                text=True,
+            )
+
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"numpoten failed for {k} with exit code "
+                f"{result.returncode}\n"
+                f"stdout:\n{result.stdout}\n"
+                f"stderr:\n{result.stderr}"
+            )
 
 def compute_fermi_function(rN: float):
     """
-    Goal:
-        Compute numerical Fermi function from RADIAL wavefunction outputs.
-    Input:
-        rN (float)->radius [a.u.]
-    Output:
-        (F, E)->arrays
+    Compute numerical Fermi functions from RADIAL wavefunction outputs.
+
+    Parameters
+    ----------
+    rN : float
+        Nuclear radius in atomic units. The radial wavefunction components
+        are interpolated and evaluated at this radius.
+
+    Returns
+    -------
+    F : numpy.ndarray
+        Numerical Fermi-function values calculated from the Coulomb and free
+        wavefunction densities.
+    E : numpy.ndarray
+        Numerical electron-factor values calculated from the Coulomb
+        wavefunction components and free-wavefunction density.
     """
 
     wf_dir = os.path.join(out_dir, "wf")

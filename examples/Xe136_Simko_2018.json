@@ -8,7 +8,7 @@
     "nucleon_number": 136,
     "rN": "empirical",
     "nuclear_order" : 2,
-    "electrostatic_model": "standard_fermi",
+    "electrostatic_model": "finite_size_tf_fermi",
     "energy_bin_width": 0.001,
     "debug": false
 }

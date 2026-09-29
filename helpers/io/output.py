@@ -8,24 +8,27 @@ import helpers.constants as const
 
 def make_temp_dir():
     """
-    Goal:
-        Create a temporary output directory for the current run.
-    Input:
-        None
-    Output:
-        None
+    Create the output directory for the current BBKING run.
+
+    The directory path is obtained from ``helpers.constants.out_dir``. If the
+    directory already exists, it is left unchanged.
+
+    Returns
+    -------
+    None
     """
     os.makedirs(const.out_dir, exist_ok=True)
 
 
 def remove_temp_dir():
     """
-    Goal:
-        Remove the temporary output directory for the current run.
-    Input:
-        None
-    Output:
-        None
+    Remove the output directory for the current BBKING run.
+
+    Missing directories are ignored.
+
+    Returns
+    -------
+    None
     """
     shutil.rmtree(const.out_dir, ignore_errors=True)
 
@@ -34,19 +37,38 @@ def create_energy_list(
     custom_input: dict, Q: float, energy_bin_width: float
 ) -> np.ndarray:
     """
-    Goal:
+    Create and save the electron-energy grid for the current run.
 
-        Create the energy list for the current run and save it to
-        the temporary output directory.
+    If ``custom_input`` contains a ``"custom_energy"`` entry, the energy list
+    is loaded from the corresponding CSV file. Otherwise, an evenly spaced
+    energy grid is generated from ``const.tolE`` to ``Q`` using the specified
+    bin width.
 
-    Input:
-        custom_input: Dictionary containing custom input files.
-        Q: The maximum energy value.
-        energy_bin_width: The width of each energy bin.
+    Parameters
+    ----------
+    custom_input : dict
+        Dictionary containing optional custom input-file paths. The
+        ``"custom_energy"`` entry specifies a custom energy-list file.
+    Q : float
+        Maximum electron-energy value in MeV.
+    energy_bin_width : float
+        Width of the generated energy bins in MeV.
 
-    Output:
-        energy: NumPy array containing the energy values.
+    Returns
+    -------
+    numpy.ndarray
+        Electron-energy values in MeV.
 
+    Raises
+    ------
+    ValueError
+        If the custom energy list is empty or its final value does not match
+        ``Q``.
+
+    Notes
+    -----
+    The energy list is saved as ``energy_list.csv`` in the output directory
+    specified by ``helpers.constants.out_dir``.
     """
 
     output_file = os.path.join(const.out_dir, "energy_list.csv")
@@ -79,6 +101,27 @@ def create_energy_list(
     return energy
 
 def save_fne(energy, F, E):
+    """
+    Save numerical electron factors to a CSV file.
+
+    Parameters
+    ----------
+    energy : array-like
+        Electron energies in MeV.
+    F : array-like
+        Numerical Fermi-function values.
+    E : array-like
+        Numerical electron-factor values.
+
+    Returns
+    -------
+    None
+
+    Notes
+    -----
+    The data are saved as ``FnE.csv`` in the output directory specified by
+    ``helpers.constants.out_dir``. The columns are energy, ``F``, and ``E``.
+    """
     np.savetxt(
         os.path.join(const.out_dir, "FnE.csv"),
         np.column_stack((energy, F, E)),

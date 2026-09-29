@@ -1,22 +1,36 @@
 def pnQRPA_suhon_2015_fermi(Z: int, A: int, mode: str) -> dict:
     """
-    Goal:
-        Return the nuclear matrix elements (NMEs) for a given isotope and decay mode.
+    Return the vector coupling constant and Fermi nuclear matrix element for
+    a supported isotope.
 
-    Input:
-        Z (int) -> proton number
-        A (int) -> nucleon number
-        mode (str) -> decay mode ("0nbb" or "2nbb")
+    Parameters
+    ----------
+    Z : int
+        Proton number of the isotope.
+    A : int
+        Mass number of the isotope.
+    mode : str
+        Double-beta decay mode. Currently, only ``"2nbb"`` is supported.
 
-    Output:
-        dict containing:
-        - gV: vector coupling constant
+    Returns
+    -------
+    dict
+        Dictionary containing the vector coupling constant and vector-vector
+        nuclear matrix element:
 
-        Nuclear Matrix Elements:
-        - M_VV  : vector-vector contribution
+        * ``"gV"``: vector coupling constant.
+        * ``"M_VV"``: vector-vector nuclear matrix element.
 
-    Source:
-        QRPA nuclear matrix element dataset consistent with Šimkovic et al. framework.
+    Raises
+    ------
+    ValueError
+        If ``mode`` is unsupported or if the isotope is not available in the
+        dataset.
+
+    Notes
+    -----
+    The matrix element is taken from a QRPA nuclear-matrix-element dataset
+    consistent with the framework of Šimkovic et al.
     """
 
     if mode != "2nbb": 

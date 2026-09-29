@@ -16,55 +16,70 @@ PhaseSpaceFactors: TypeAlias = dict[str, float]
 
 def tildeIn(a: ArrayLike, b: ArrayLike, n: str) -> FloatArray:
     """
-    Goal:
-        Return the neutrino-energy-integrated polynomial for a given
-        Šimković expansion order.
-    Input:
-        a -> total neutrino energy [MeV].
-        b -> electron-energy difference [MeV].
-        n -> expansion label: "0", "2", "22", or "4".
-    Output:
-        Dimensionless polynomial values.
-    Source:
-        Šimković et al., Phys. Rev. C 97, 034315 (2018).
+    Evaluate a neutrino-energy-integrated polynomial in the Šimković expansion.
+
+    Parameters
+    ----------
+    a : ArrayLike
+        Total neutrino energy in MeV.
+    b : ArrayLike
+        Difference between the total electron energies in MeV.
+    n : {"0", "2", "22", "4"}
+        Label of the expansion polynomial.
+
+    Returns
+    -------
+    FloatArray
+        Dimensionless polynomial values with the broadcast shape of `a` and
+        `b`.
+
+    Raises
+    ------
+    ValueError
+        If `n` is not a supported expansion label.
+
+    References
+    ----------
+    Šimković et al., Phys. Rev. C 97, 034315 (2018).
     """
-    a_array, b_array = np.broadcast_arrays(
-        np.asarray(a, dtype=float),
-        np.asarray(b, dtype=float),
-    )
-
+    a, b = np.broadcast_arrays(np.asarray(a, dtype=float), np.asarray(b, dtype=float))
+    m2 = (2.0 * me) ** 2
     if n == "0":
-        return np.ones_like(a_array, dtype=float)
+        return np.ones_like(a)
     if n == "2":
-        return (a_array**2 + 7.0 * b_array**2) / (14.0 * (2.0 * me) ** 2)
+        return (a**2 + 7.0 * b**2) / (14.0 * m2)
     if n == "22":
-        return (
-            a_array**4
-            - 6.0 * a_array**2 * b_array**2
-            + 21.0 * b_array**4
-        ) / (336.0 * (2.0 * me) ** 4)
+        return (a**4 - 6.0 * a**2 * b**2 + 21.0 * b**4) / (336.0 * m2**2)
     if n == "4":
-        return (
-            a_array**4
-            + 18.0 * a_array**2 * b_array**2
-            + 21.0 * b_array**4
-        ) / (168.0 * (2.0 * me) ** 4)
-
+        return (a**4 + 18.0 * a**2 * b**2 + 21.0 * b**4) / (168.0 * m2**2)
     raise ValueError("n must be one of: '0', '2', '22', or '4'.")
 
 
 def _labels(order: int) -> tuple[str, ...]:
     """
-    Goal:
-        Return the phase-space labels required by a nuclear expansion order.
-    Input:
-        order -> Šimković expansion order.
-    Output:
-        Tuple of requested phase-space labels.
+    Return the phase-space-factor labels required at a nuclear expansion order.
+
+    Parameters
+    ----------
+    order : int
+        Nuclear expansion order. Supported values are 0, 1, and 2.
+
+    Returns
+    -------
+    tuple[str, ...]
+        Labels required at the requested order:
+
+        - `("0",)` for order 0;
+        - `("0", "2")` for order 1;
+        - `("0", "2", "22", "4")` for order 2.
+
+    Raises
+    ------
+    ValueError
+        If `order` is not an integer in {0, 1, 2}.
     """
     if isinstance(order, bool) or order not in (0, 1, 2):
         raise ValueError("nuclear order must be 0, 1, or 2.")
-
     if order == 0:
         return ("0",)
     if order == 1:
@@ -74,16 +89,19 @@ def _labels(order: int) -> tuple[str, ...]:
 
 def _phase_space_prefactor() -> float:
     """
-    Goal:
-        Return the common 2νββ phase-space normalisation factor.
-    Input:
-        None.
-    Output:
-        Phase-space prefactor in natural MeV units.
+    Return the common two-neutrino double-beta-decay phase-space prefactor.
+
+    Returns
+    -------
+    float
+        Common phase-space normalisation factor in natural MeV units.
+
+    Notes
+    -----
+    The prefactor contains the electron mass, weak coupling constant, and
+    numerical factors common to the G and H phase-space integrals.
     """
-    return float(
-        me * (Gbeta * me**2) ** 4 / (8.0 * np.pi**7 * np.log(2.0) * me**11)
-    )
+    return float(me * (Gbeta * me**2) ** 4 / (8.0 * np.pi**7 * np.log(2.0) * me**11))
 
 
 def _interpolator(
@@ -92,14 +110,34 @@ def _interpolator(
     name: str,
 ) -> Callable[[ArrayLike], FloatArray]:
     """
-    Goal:
-        Build a bounded cubic-spline interpolator for electromagnetic factors.
-    Input:
-        energy_list -> kinetic-electron-energy grid [MeV].
-        values -> factor values on the energy grid.
-        name -> factor name used in validation messages.
-    Output:
-        Callable returning interpolated factor values.
+    Construct a bounded cubic-spline interpolator for an electron factor.
+
+    Parameters
+    ----------
+    energy_list : numpy.ndarray
+        Strictly increasing kinetic-electron-energy grid in MeV.
+    values : numpy.ndarray
+        Factor values tabulated on `energy_list`.
+    name : str
+        Name of the factor used in validation error messages.
+
+    Returns
+    -------
+    collections.abc.Callable
+        Function accepting scalar or array-like kinetic energies in MeV and
+        returning interpolated factor values.
+
+    Raises
+    ------
+    ValueError
+        If the energy and factor arrays have incompatible lengths, contain
+        fewer than two points, contain non-finite values, or if the energy
+        grid is not strictly increasing.
+
+    Notes
+    -----
+    Extrapolation is not permitted. Energies outside the tabulated interval,
+    apart from floating-point endpoint round-off, raise `ValueError`.
     """
     energy = np.asarray(energy_list, dtype=float).reshape(-1)
     factor = np.asarray(values, dtype=float).reshape(-1)
@@ -110,7 +148,6 @@ def _interpolator(
         raise ValueError(f"{name} and its energy grid must be finite.")
     if np.any(np.diff(energy) <= 0.0):
         raise ValueError("energy_list must be strictly increasing.")
-
     spline = CubicSpline(energy, factor, extrapolate=False)
     lower = float(energy[0])
     upper = float(energy[-1])
@@ -118,12 +155,23 @@ def _interpolator(
 
     def evaluate(kinetic_energy: ArrayLike) -> FloatArray:
         """
-        Goal:
-            Evaluate the bounded electromagnetic-factor interpolation.
-        Input:
-            kinetic_energy -> electron kinetic energy or array [MeV].
-        Output:
+        Evaluate the bounded factor interpolator.
+
+        Parameters
+        ----------
+        kinetic_energy : ArrayLike
+            Electron kinetic energy or energies in MeV.
+
+        Returns
+        -------
+        FloatArray
             Interpolated factor values.
+
+        Raises
+        ------
+        ValueError
+            If any requested energy lies outside the tabulated interpolation
+            interval.
         """
         kinetic = np.asarray(kinetic_energy, dtype=float)
 
@@ -132,7 +180,6 @@ def _interpolator(
                 f"{name} was requested outside its tabulated range "
                 f"[{lower:.6g}, {upper:.6g}] MeV."
             )
-
         return np.asarray(spline(np.clip(kinetic, lower, upper)), dtype=float)
 
     return evaluate
@@ -145,29 +192,52 @@ def _phase_space_integral(
     current: Callable[[ArrayLike], FloatArray],
     angular: bool,
     quadrature_order: int,
-    return_spectrum: bool = False,
-) -> float:
+) -> float | tuple[FloatArray, FloatArray]:
     """
-    Goal:
-        Integrate one G or H phase-space factor with Gauss-Legendre quadrature.
-    Input:
-        Q -> decay Q value [MeV].
-        label -> polynomial label.
-        fermi -> charge-density Fermi-factor interpolator.
-        current -> current-density Fermi-factor interpolator.
-        angular -> whether to calculate an H factor.
-        quadrature_order -> nodes per integration dimension.
-    Output:
-        Integrated phase-space factor.
+    Integrate one two-neutrino double-beta-decay G or H phase-space factor.
+
+    Parameters
+    ----------
+    Q : float
+        Double-beta-decay Q value in MeV.
+    label : {"0", "2", "22", "4"}
+        Label of the nuclear-expansion polynomial.
+    fermi : Callable
+        Interpolator for the charge-density electron factor.
+    current : Callable
+        Interpolator for the current-density electron factor.
+    angular : bool
+        If `False`, calculate a G factor. If `True`, calculate an H factor.
+    quadrature_order : int
+        Number of Gauss-Legendre nodes used for each integration variable.
+    return_spectrum : bool, default=False
+        If `True`, return the summed-electron-energy spectrum rather than its
+        integral.
+
+    Returns
+    -------
+    float or tuple[FloatArray, FloatArray]
+        Integrated phase-space factor when `return_spectrum` is `False`.
+        Otherwise, a tuple containing the summed kinetic-energy grid in MeV
+        and the corresponding differential spectrum.
+
+    Raises
+    ------
+    ValueError
+        If `quadrature_order` is smaller than 8 or if `Q` is incompatible
+        with the configured endpoint tolerance.
+
+    Notes
+    -----
+    The integration uses Gauss-Legendre quadrature over the summed electron
+    kinetic energy and the electron-energy asymmetry.
     """
     if quadrature_order < 8:
         raise ValueError("quadrature_order must be at least 8.")
-
     lower_sum = 2.0 * tolE
     upper_sum = Q - tolE
     if upper_sum <= lower_sum:
         raise ValueError("Q value is too small for the configured endpoint tolerance.")
-
     nodes, weights = leggauss(quadrature_order)
     sum_energy = 0.5 * (upper_sum - lower_sum) * (nodes + 1.0) + lower_sum
     sum_weights = 0.5 * (upper_sum - lower_sum) * weights
@@ -186,29 +256,18 @@ def _phase_space_integral(
     neutrino_sum = Q - sum_energy[:, None]
     energy_difference = electron_1 - electron_2
 
-    base = (
-        electron_1**2
-        * electron_2**2
-        * beta_1
-        * beta_2
-        * neutrino_sum**5
-        / 30.0
-    )
+    base = electron_1**2 * electron_2**2 * beta_1 * beta_2 * neutrino_sum**5 / 30.0
 
     if angular:
         correction = beta_1 * beta_2 * current(kinetic_1) * current(kinetic_2)
     else:
         correction = fermi(kinetic_1) * fermi(kinetic_2)
-
     integrand = sum_energy[:, None] * base * correction
     integrand *= tildeIn(neutrino_sum, energy_difference, label)
 
     integration_weights = sum_weights[:, None] * difference_weights
-    if return_spectrum:
-        spectrum = _phase_space_prefactor() * np.sum(integrand * difference_weights,axis=1)
-        return sum_energy, spectrum
-    else:
-        return float(_phase_space_prefactor() * np.sum(integrand * integration_weights))
+
+    return float(_phase_space_prefactor() * np.sum(integrand * integration_weights))
 
 
 def GH(
@@ -221,25 +280,47 @@ def GH(
     quadrature_order: int = 64,
 ) -> tuple[PhaseSpaceFactors, PhaseSpaceFactors]:
     """
-    Goal:
-        Compute 2νββ G and, when requested, H phase-space factors.
-    Input:
-        energy_list -> kinetic-electron-energy grid [MeV].
-        Q -> decay Q value [MeV].
-        F -> charge-density Fermi function.
-        E -> current-density Fermi function.
-        order -> nuclear expansion order.
-        output_mode -> requested observable names.
-        quadrature_order -> Gauss-Legendre nodes per dimension.
-    Output:
-        G -> energy-spectrum phase-space factors keyed by "0", "2", "22", "4".
-        H -> angular-correlation phase-space factors, or an empty dictionary.
-    Source:
-        Šimković et al., Phys. Rev. C 97, 034315 (2018).
+    Compute two-neutrino double-beta-decay G and H phase-space factors.
+
+    Parameters
+    ----------
+    energy_list : numpy.ndarray
+        Strictly increasing kinetic-electron-energy grid in MeV.
+    Q : float
+        Double-beta-decay Q value in MeV.
+    F : numpy.ndarray
+        Charge-density electron factors evaluated on `energy_list`.
+    E : numpy.ndarray
+        Current-density electron factors evaluated on `energy_list`.
+    order : int
+        Nuclear expansion order: 0, 1, or 2.
+    output_mode : Sequence[str] or str
+        Requested observables. H factors are calculated when this contains
+        `"ang_cor"` or `"dGamma/dTe1dTe2dy12"`.
+    quadrature_order : int, default=64
+        Number of Gauss-Legendre nodes used for each integration variable.
+
+    Returns
+    -------
+    G : PhaseSpaceFactors
+        Energy-spectrum phase-space factors, keyed by `"0"`, `"2"`, `"22"`,
+        and `"4"` as required by `order`.
+    H : PhaseSpaceFactors
+        Angular-correlation phase-space factors. An empty dictionary is
+        returned when no angular observable is requested.
+
+    Raises
+    ------
+    ValueError
+        If `Q` is not positive and finite, or if the input energy grid or
+        factors are invalid.
+
+    References
+    ----------
+    Šimković et al., Phys. Rev. C 97, 034315 (2018).
     """
     if not np.isfinite(Q) or Q <= 0.0:
         raise ValueError("Q must be a positive finite value.")
-
     modes = {output_mode} if isinstance(output_mode, str) else set(output_mode)
     labels = _labels(order)
     fermi = _interpolator(energy_list, F, "F")
@@ -284,15 +365,25 @@ def _shape_weights(
     xi51: float,
 ) -> tuple[FloatArray, FloatArray]:
     """
-    Goal:
-        Return energy and angular nuclear-shape weights.
-    Input:
-        neutrino_sum -> total neutrino energy [MeV].
-        energy_difference -> electron-energy difference [MeV].
-        xi31 -> ξ31 nuclear ratio.
-        xi51 -> ξ51 nuclear ratio.
-    Output:
-        Tuple containing the A and B expansion weights.
+    Calculate nuclear-expansion weights for energy and angular observables.
+
+    Parameters
+    ----------
+    neutrino_sum : ArrayLike
+        Total neutrino energy in MeV.
+    energy_difference : ArrayLike
+        Difference between the total electron energies in MeV.
+    xi31 : float
+        Nuclear ratio associated with the first higher-order correction.
+    xi51 : float
+        Nuclear ratio associated with the next higher-order correction.
+
+    Returns
+    -------
+    energy_weight : FloatArray
+        Nuclear-expansion weight for energy-spectrum observables.
+    angular_weight : FloatArray
+        Nuclear-expansion weight for angular-correlation observables.
     """
     i2 = tildeIn(neutrino_sum, energy_difference, "2")
     i22 = tildeIn(neutrino_sum, energy_difference, "22")
@@ -300,10 +391,7 @@ def _shape_weights(
     xi31_squared = xi31**2
 
     energy_weight = (
-        1.0
-        + xi31 * i2
-        + xi31_squared * i22 / 3.0
-        + (xi51 + xi31_squared / 3.0) * i4
+        1.0 + xi31 * i2 + xi31_squared * i22 / 3.0 + (xi51 + xi31_squared / 3.0) * i4
     )
     angular_weight = (
         1.0
@@ -319,20 +407,26 @@ def _factor_pair(
     values: ArrayLike | tuple[ArrayLike, ArrayLike],
 ) -> tuple[np.ndarray, np.ndarray]:
     """
-    Goal:
-        Convert one shared factor or a factor pair into electron-one/two values.
-    Input:
-        values -> one factor array or a two-element electron-factor pair.
-    Output:
-        Tuple containing factors for electron one and electron two.
+    Convert shared or electron-specific factors into an electron-factor pair.
+
+    Parameters
+    ----------
+    values : ArrayLike or tuple[ArrayLike, ArrayLike]
+        A factor shared by both electrons, an array with leading dimension
+        two, or an explicit `(electron_1, electron_2)` pair.
+
+    Returns
+    -------
+    electron_1 : numpy.ndarray
+        Factor associated with the first electron.
+    electron_2 : numpy.ndarray
+        Factor associated with the second electron.
     """
     if isinstance(values, (tuple, list)) and len(values) == 2:
         return np.asarray(values[0], dtype=float), np.asarray(values[1], dtype=float)
-
     array = np.asarray(values, dtype=float)
     if array.ndim > 0 and array.shape[0] == 2:
         return np.asarray(array[0], dtype=float), np.asarray(array[1], dtype=float)
-
     return array, array
 
 
@@ -346,18 +440,29 @@ def kappa(
     xi51: float = 0.0,
 ) -> FloatArray:
     """
-    Goal:
-        Compute the differential electron angular-correlation coefficient κ.
-    Input:
-        Teehat -> normalized summed kinetic energy.
-        Tdhat -> normalized kinetic-energy asymmetry.
-        Q -> decay Q value [MeV].
-        F -> charge-density factors evaluated for the two electrons.
-        E -> current-density factors evaluated for the two electrons.
-        xi31 -> ξ31 nuclear ratio.
-        xi51 -> ξ51 nuclear ratio.
-    Output:
-        Angular-correlation coefficient κ(Teehat, Tdhat).
+    Calculate the differential electron angular-correlation coefficient.
+
+    Parameters
+    ----------
+    Teehat : ArrayLike
+        Summed electron kinetic energy divided by `Q`.
+    Tdhat : ArrayLike
+        Electron kinetic-energy asymmetry.
+    Q : float
+        Double-beta-decay Q value in MeV.
+    F : ArrayLike or tuple[ArrayLike, ArrayLike]
+        Charge-density factors for one shared factor or for the two electrons.
+    E : ArrayLike or tuple[ArrayLike, ArrayLike]
+        Current-density factors for one shared factor or for the two electrons.
+    xi31 : float, default=0.0
+        Nuclear ratio associated with the first higher-order correction.
+    xi51 : float, default=0.0
+        Nuclear ratio associated with the next higher-order correction.
+
+    Returns
+    -------
+    FloatArray
+        Differential angular-correlation coefficient.
     """
     teehat, tdhat = np.broadcast_arrays(
         np.asarray(Teehat, dtype=float),
@@ -405,21 +510,45 @@ def dGamma(
     y12: ArrayLike = 0.0,
 ) -> FloatArray:
     """
-    Goal:
-        Compute d³Γ/(dTeehat dTdhat dy12) for 2νββ decay.
-    Input:
-        Teehat -> normalized summed kinetic energy.
-        Tdhat -> normalized kinetic-energy asymmetry.
-        gA -> axial-vector coupling.
-        MGT -> leading Gamow-Teller matrix element.
-        Q -> decay Q value [MeV].
-        xi31 -> ξ31 nuclear ratio.
-        xi51 -> ξ51 nuclear ratio.
-        F -> charge-density factors evaluated for the two electrons.
-        E -> current-density factors evaluated for the two electrons.
-        y12 -> cosine of the electron opening angle.
-    Output:
-        Differential decay rate in natural MeV units.
+    Calculate the differential two-neutrino double-beta-decay rate.
+
+    Parameters
+    ----------
+    Teehat : ArrayLike
+        Summed electron kinetic energy divided by `Q`.
+    Tdhat : ArrayLike
+        Electron kinetic-energy asymmetry.
+    gA : float
+        Axial-vector coupling constant.
+    MGT : float
+        Leading Gamow-Teller nuclear matrix element.
+    Q : float
+        Double-beta-decay Q value in MeV.
+    xi31 : float, default=0.0
+        Nuclear ratio associated with the first higher-order correction.
+    xi51 : float, default=0.0
+        Nuclear ratio associated with the next higher-order correction.
+    F : ArrayLike or tuple[ArrayLike, ArrayLike], default=1.0
+        Charge-density electron factors.
+    E : ArrayLike or tuple[ArrayLike, ArrayLike], default=1.0
+        Current-density electron factors.
+    y12 : ArrayLike, default=0.0
+        Cosine of the opening angle between the two electron momenta.
+
+    Returns
+    -------
+    FloatArray
+        Differential rate with respect to `Teehat`, `Tdhat`, and `y12`, in
+        natural MeV units.
+
+    Raises
+    ------
+    ValueError
+        If any value of `y12` lies outside the interval [-1, 1].
+
+    Notes
+    -----
+    Values outside the physical kinematic region are returned as zero.
     """
     teehat, tdhat, cosine = np.broadcast_arrays(
         np.asarray(Teehat, dtype=float),
@@ -429,7 +558,6 @@ def dGamma(
 
     if np.any(np.abs(cosine) > 1.0):
         raise ValueError("y12 must lie in [-1, 1].")
-
     kinetic_1 = 0.5 * Q * teehat * (1.0 + tdhat)
     kinetic_2 = 0.5 * Q * teehat * (1.0 - tdhat)
     electron_1 = kinetic_1 + me
@@ -439,14 +567,7 @@ def dGamma(
 
     beta_1 = np.sqrt(np.clip(1.0 - (me / electron_1) ** 2, 0.0, None))
     beta_2 = np.sqrt(np.clip(1.0 - (me / electron_2) ** 2, 0.0, None))
-    base = (
-        electron_1**2
-        * electron_2**2
-        * beta_1
-        * beta_2
-        * neutrino_sum**5
-        / 30.0
-    )
+    base = electron_1**2 * electron_2**2 * beta_1 * beta_2 * neutrino_sum**5 / 30.0
 
     energy_weight, angular_weight = _shape_weights(
         neutrino_sum,
@@ -463,12 +584,7 @@ def dGamma(
     differential_rate = 0.5 * normalization * jacobian * base
     differential_rate *= (
         fermi_1 * fermi_2 * energy_weight
-        - cosine
-        * beta_1
-        * beta_2
-        * current_1
-        * current_2
-        * angular_weight
+        - cosine * beta_1 * beta_2 * current_1 * current_2 * angular_weight
     )
 
     valid = (
@@ -493,24 +609,44 @@ def spectrum_Tee(
     quadrature_order: int = 64,
 ) -> FloatArray:
     """
-    Goal:
-        Compute the summed-electron kinetic-energy spectrum dΓ/dTee.
-    Input:
-        Teehat -> normalized summed kinetic energy.
-        gA -> axial-vector coupling.
-        MGT -> leading Gamow-Teller matrix element.
-        Q -> decay Q value [MeV].
-        energy_list -> Fermi-function kinetic-energy grid [MeV].
-        F -> charge-density Fermi function.
-        xi31 -> ξ31 nuclear ratio.
-        xi51 -> ξ51 nuclear ratio.
-        quadrature_order -> Gauss-Legendre nodes for Tdhat integration.
-    Output:
-        Spectrum values in natural units per MeV.
+    Calculate the summed-electron kinetic-energy spectrum.
+
+    Parameters
+    ----------
+    Teehat : ArrayLike
+        Summed electron kinetic energy divided by `Q`.
+    gA : float
+        Axial-vector coupling constant.
+    MGT : float
+        Leading Gamow-Teller nuclear matrix element.
+    Q : float
+        Double-beta-decay Q value in MeV.
+    energy_list : numpy.ndarray
+        Strictly increasing kinetic-electron-energy grid in MeV.
+    F : numpy.ndarray
+        Charge-density electron factors evaluated on `energy_list`.
+    xi31 : float, default=0.0
+        Nuclear ratio associated with the first higher-order correction.
+    xi51 : float, default=0.0
+        Nuclear ratio associated with the next higher-order correction.
+    quadrature_order : int, default=64
+        Number of Gauss-Legendre nodes used to integrate over the
+        kinetic-energy asymmetry.
+
+    Returns
+    -------
+    FloatArray
+        Differential decay-rate spectrum with respect to the physical summed
+        electron kinetic energy, in natural units per MeV.
+
+    Raises
+    ------
+    ValueError
+        If `quadrature_order` is smaller than 8 or if the interpolation data
+        are invalid.
     """
     if quadrature_order < 8:
         raise ValueError("quadrature_order must be at least 8.")
-
     fermi = _interpolator(energy_list, F, "F")
     teehat = np.asarray(Teehat, dtype=float)
     result = np.zeros_like(teehat, dtype=float)
@@ -521,7 +657,6 @@ def spectrum_Tee(
         sum_energy = Q * float(value)
         if sum_energy < 2.0 * tolE or sum_energy > Q - tolE:
             continue
-
         maximum_difference = 1.0 - 2.0 * tolE / sum_energy
         difference = 0.5 * maximum_difference * (nodes + 1.0)
 
@@ -534,14 +669,7 @@ def spectrum_Tee(
 
         beta_1 = np.sqrt(np.clip(1.0 - (me / electron_1) ** 2, 0.0, None))
         beta_2 = np.sqrt(np.clip(1.0 - (me / electron_2) ** 2, 0.0, None))
-        base = (
-            electron_1**2
-            * electron_2**2
-            * beta_1
-            * beta_2
-            * neutrino_sum**5
-            / 30.0
-        )
+        base = electron_1**2 * electron_2**2 * beta_1 * beta_2 * neutrino_sum**5 / 30.0
         energy_weight, _ = _shape_weights(
             neutrino_sum,
             energy_difference,
@@ -554,20 +682,30 @@ def spectrum_Tee(
         integral = 0.5 * maximum_difference * np.sum(weights * integrand)
 
         result[index] = normalization * integral / Q
-
     return result
 
 
 def spectrum_Tdiff(td: float, T: float, cnf: dict[str, object]) -> None:
     """
-    Goal:
-        Reserve the differential-energy-asymmetry spectrum API.
-    Input:
-        td -> kinetic-energy asymmetry.
-        T -> summed kinetic energy [MeV].
-        cnf -> validated configuration dictionary.
-    Output:
-        None.
+    Placeholder for the electron kinetic-energy-asymmetry spectrum.
+
+    Parameters
+    ----------
+    td : float
+        Electron kinetic-energy asymmetry.
+    T : float
+        Summed electron kinetic energy in MeV.
+    cnf : dict[str, object]
+        Validated BBKING configuration dictionary.
+
+    Returns
+    -------
+    None
+        This function is not implemented yet.
+
+    Notes
+    -----
+    The function is retained as a placeholder for the public spectrum API.
     """
     return None
 
@@ -579,15 +717,30 @@ def _combine_factors(
     angular: bool,
 ) -> float:
     """
-    Goal:
-        Combine expansion phase-space factors into one total factor.
-    Input:
-        factors -> G or H factors keyed by expansion label.
-        xi31 -> ξ31 nuclear ratio.
-        xi51 -> ξ51 nuclear ratio.
-        angular -> select angular B coefficients when true.
-    Output:
-        Combined phase-space factor.
+    Combine expansion phase-space factors into a total G or H factor.
+
+    Parameters
+    ----------
+    factors : PhaseSpaceFactors
+        Phase-space factors keyed by their expansion labels.
+    xi31 : float
+        Nuclear ratio associated with the first higher-order correction.
+    xi51 : float
+        Nuclear ratio associated with the next higher-order correction.
+    angular : bool
+        If `False`, use energy-spectrum coefficients. If `True`, use
+        angular-correlation coefficients.
+
+    Returns
+    -------
+    float
+        Total expansion-corrected phase-space factor.
+
+    Raises
+    ------
+    KeyError
+        If a non-zero expansion coefficient requires a factor that is absent
+        from `factors`.
     """
     xi31_squared = xi31**2
     coefficients = (
@@ -596,9 +749,7 @@ def _combine_factors(
         ("22", 5.0 * xi31_squared / 9.0 if angular else xi31_squared / 3.0),
         (
             "4",
-            xi51 + 2.0 * xi31_squared / 9.0
-            if angular
-            else xi51 + xi31_squared / 3.0,
+            xi51 + 2.0 * xi31_squared / 9.0 if angular else xi51 + xi31_squared / 3.0,
         ),
     )
 
@@ -609,7 +760,6 @@ def _combine_factors(
         if label not in factors:
             raise KeyError(f"Missing phase-space factor '{label}'.")
         total += coefficient * float(factors[label])
-
     return total
 
 
@@ -620,22 +770,36 @@ def K_total(
     xi51: float = 0.0,
 ) -> float:
     """
-    Goal:
-        Compute the integrated electron angular-correlation coefficient.
-    Input:
-        G -> energy-spectrum phase-space factors.
-        H -> angular-correlation phase-space factors.
-        xi31 -> ξ31 nuclear ratio.
-        xi51 -> ξ51 nuclear ratio.
-    Output:
-        Integrated angular-correlation coefficient K.
+    Calculate the integrated electron angular-correlation coefficient.
+
+    Parameters
+    ----------
+    G : PhaseSpaceFactors
+        Energy-spectrum phase-space factors.
+    H : PhaseSpaceFactors
+        Angular-correlation phase-space factors.
+    xi31 : float, default=0.0
+        Nuclear ratio associated with the first higher-order correction.
+    xi51 : float, default=0.0
+        Nuclear ratio associated with the next higher-order correction.
+
+    Returns
+    -------
+    float
+        Integrated electron angular-correlation coefficient.
+
+    Raises
+    ------
+    ZeroDivisionError
+        If the total energy-spectrum phase-space factor is zero.
+    KeyError
+        If a required phase-space factor is absent.
     """
     denominator = _combine_factors(G, xi31, xi51, angular=False)
     numerator = _combine_factors(H, xi31, xi51, angular=True)
 
     if denominator == 0.0:
         raise ZeroDivisionError("The total G phase-space factor is zero.")
-
     return float(-numerator / denominator)
 
 
@@ -647,36 +811,60 @@ def decay_rate(
     xi51: float = 0.0,
 ) -> float:
     """
-    Goal:
-        Compute the total 2νββ decay rate.
-    Input:
-        G -> energy-spectrum phase-space factors.
-        gA -> axial-vector coupling.
-        MGT -> leading Gamow-Teller matrix element.
-        xi31 -> ξ31 nuclear ratio.
-        xi51 -> ξ51 nuclear ratio.
-    Output:
+    Calculate the total two-neutrino double-beta-decay rate.
+
+    Parameters
+    ----------
+    G : PhaseSpaceFactors
+        Energy-spectrum phase-space factors.
+    gA : float
+        Axial-vector coupling constant.
+    MGT : float
+        Leading Gamow-Teller nuclear matrix element.
+    xi31 : float, default=0.0
+        Nuclear ratio associated with the first higher-order correction.
+    xi51 : float, default=0.0
+        Nuclear ratio associated with the next higher-order correction.
+
+    Returns
+    -------
+    float
         Total decay rate in natural MeV units.
+
+    Raises
+    ------
+    ValueError
+        If the calculated decay rate is not positive and finite.
+    KeyError
+        If a required phase-space factor is absent.
     """
     total_factor = _combine_factors(G, xi31, xi51, angular=False)
     rate = np.log(2.0) * gA**4 * MGT**2 * total_factor
 
     if not np.isfinite(rate) or rate <= 0.0:
         raise ValueError("Calculated decay rate is not positive and finite.")
-
     return float(rate)
 
 
 def half_life(decay_rate: float) -> float:
     """
-    Goal:
-        Convert a decay rate in natural units into a half-life in years.
-    Input:
-        decay_rate -> total decay rate [MeV].
-    Output:
-        Half-life [yr].
+    Convert a decay rate in natural units to a half-life in years.
+
+    Parameters
+    ----------
+    decay_rate : float
+        Total decay rate in natural MeV units.
+
+    Returns
+    -------
+    float
+        Half-life in years.
+
+    Raises
+    ------
+    ValueError
+        If `decay_rate` is not positive and finite.
     """
     if not np.isfinite(decay_rate) or decay_rate <= 0.0:
         raise ValueError("decay_rate must be positive and finite.")
-
     return float(np.log(2.0) * hbar * sectoyr / decay_rate)

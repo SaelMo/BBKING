@@ -1,8 +1,31 @@
-.. filepath: /home/saad/Desktop/BBKING/BBKING/docs/api.rst
+API Reference
+=============
 
-Python API
-==========
+The API reference documents the Python modules that make up BBKING.
 
-.. automodule:: helpers.integrand
-   :members:
-   :undoc-members:
+Input and output
+----------------
+
+.. toctree::
+   :maxdepth: 2
+
+   api/input
+   api/temputil
+
+Physics modules
+---------------
+
+.. toctree::
+   :maxdepth: 2
+
+   api/nuclear
+   api/electromagnetism
+   api/integrand
+
+Calculation workflow
+--------------------
+
+.. toctree::
+   :maxdepth: 2
+
+   api/main

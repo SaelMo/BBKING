@@ -7,22 +7,46 @@ def pnQRPA_suhon_2015_pion(
     Z: int, A: int, mode: str, double_fermi: bool, weak_magnetism: bool
 ) -> dict:
     """
-    Goal:
-        Return the nuclear matrix elements (NMEs) for a given isotope and decay mode.
+    Return pion-exchange nuclear matrix elements for a supported isotope.
 
-    Input:
-        Z (int) -> proton number
-        A (int) -> nucleon number
-        mode (str) -> decay mode ("0nbb" or "2nbb")
+    Parameters
+    ----------
+    Z : int
+        Proton number of the isotope.
+    A : int
+        Mass number of the isotope.
+    mode : str
+        Double-beta decay mode. Currently, only ``"2nbb"`` is supported.
+    double_fermi : bool
+        Select whether the double-Fermi contribution is included in the
+        returned matrix-element dataset.
+    weak_magnetism : bool
+        If ``True``, include the weak-magnetism coupling ``gM`` in the
+        returned dictionary.
 
-    Output:
-        Nuclear Matrix Elements:
-        - MGTAA_mpi : axial-axial contribution
-        - MGTAP_mpi : axial-pseudoscalar contribution
-        - MGTPP_mpi : pseudoscalar-pseudoscalar contribution
+    Returns
+    -------
+    dict
+        Nuclear matrix elements and, when requested, the weak-magnetism
+        coupling. The pion-exchange matrix elements are:
 
-    Source:
-        QRPA nuclear matrix element dataset consistent with Šimkovic et al. framework.
+        * ``"MGTAA_mpi"``: axial-axial contribution.
+        * ``"MGTAP_mpi"``: axial-pseudoscalar contribution.
+        * ``"MGTPP_mpi"``: pseudoscalar-pseudoscalar contribution.
+
+        For the double-Fermi dataset, the returned key is
+        ``"MGTVV_mpi"``.
+
+    Raises
+    ------
+    ValueError
+        If ``mode`` is unsupported or if the isotope is not available in the
+        dataset.
+
+    Notes
+    -----
+    The matrix elements are taken from a QRPA nuclear-matrix-element dataset
+    consistent with the framework of Šimkovic et al.
     """
 
     if mode != "2nbb":
@@ -48,14 +72,23 @@ def pnQRPA_suhon_2015_pion(
 
 def A_wm(Ee1: np.ndarray, Ee2: np.ndarray, cnf: dict) -> np.ndarray:
     """
-    Goal:
-        Compute the weak-magnetism correction factor for the 2nbb decay rate.
-    Input:
-        Ee1 (np.ndarray) -> energy of the first electron in MeV
-        Ee2 (np.ndarray) -> energy of the second electron in MeV
-        cnf (dict) -> configuration dictionary
-    Output:
-        A_wm (np.ndarray) -> weak-magnetism correction factor
+    Compute the weak-magnetism correction factor for two-neutrino
+    double-beta decay.
+
+    Parameters
+    ----------
+    Ee1 : numpy.ndarray
+        Total energy of electron 1 in MeV.
+    Ee2 : numpy.ndarray
+        Total energy of electron 2 in MeV.
+    cnf : dict
+        Calculation configuration containing the axial coupling ``"gA"`` and
+        the weak-magnetism coupling ``"gM"``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Weak-magnetism correction-factor values.
     """
     return (
         2
@@ -78,6 +111,38 @@ def chiral_shift(
     MGTAP_mpi: float,
     MGTPP_mpi: float,
 ) -> tuple[float, float]:
+    """
+    Compute multiplicative shifts to the zeroth- and second-order
+    two-neutrino double-beta decay contributions.
+
+    Parameters
+    ----------
+    gA : float
+        Axial-vector coupling constant.
+    gV : float
+        Vector coupling constant.
+    gM : float
+        Weak-magnetism coupling constant.
+    Q : float
+        Energy release of the decay in MeV.
+    rN : float
+        Nuclear radius in the units used by the correction expressions.
+    MGT1 : float
+        Gamow-Teller nuclear matrix element.
+    MGTAA_mpi : float
+        Axial-axial pion-exchange nuclear matrix element.
+    MGTAP_mpi : float
+        Axial-pseudoscalar pion-exchange nuclear matrix element.
+    MGTPP_mpi : float
+        Pseudoscalar-pseudoscalar pion-exchange nuclear matrix element.
+
+    Returns
+    -------
+    delta0 : float
+        Multiplicative shift for the zeroth-order contribution.
+    delta2 : float
+        Multiplicative shift for the second-order contribution.
+    """
     delta0, delta2 = 1, 1
 
     if "pion_correction" == True:
