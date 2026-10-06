@@ -284,6 +284,24 @@ def validate_config(cnf):
         raise ValueError("hard_radcorr is only valid for kappa=-1")
     debug = cnf.get("debug", False)
 
+    if "renormalisation_scale" not in cnf:
+        cnf["renormalisation_scale"] = False
+    elif cnf["renormalisation_scale"] is not False:
+        if not isinstance(
+            cnf["renormalisation_scale"], (int, float)
+        ):
+            raise TypeError("renormalisation_scale must be a number")
+
+        if not (1.0 <= cnf["renormalisation_scale"] <= 1e3):
+            raise ValueError(
+                "renormalisation_scale must lie between 1 and 1000 MeV"
+            )
+
+    if cnf["renormalisation_scale"] is not False and not cnf["radiative_correction"]:
+        raise ValueError(
+            "renormalisation_scale has no effect when radiative_correction is false"
+        )
+
     if not isinstance(debug, bool):
         raise TypeError(
             f"'debug' must be a boolean (True/False), got {type(debug).__name__}"
