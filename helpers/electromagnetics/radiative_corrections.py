@@ -1,7 +1,9 @@
+from pathlib import Path
+
 import numpy as np
 from scipy.special import spence
 
-from helpers.constants import me
+from helpers.constants import alpha, me
 
 
 def Li2(z: np.ndarray) -> np.ndarray:
@@ -148,3 +150,66 @@ def gSirlin(
             -w2/(3*b2*Ee2)*(2+me**2/(Ee1*Ee2)-(3-b2**2)*b1/b2*y12+Qmeps/(7*Ee2)*(1-y12*b1/b2)))
 
     return np.real(term1+term2+term3)
+
+def radiative_correction(
+    Ee1: np.ndarray,
+    Ee2: np.ndarray,
+    y12: np.ndarray,
+    Q: float,
+    mu: float,
+) -> np.ndarray:
+    """
+    Compute the radiative correction factor.
+
+    Parameters
+    ----------
+    Ee1 : numpy.ndarray
+        Total energy of electron 1 in MeV.
+    Ee2 : numpy.ndarray
+        Total energy of electron 2 in MeV.
+    y12 : numpy.ndarray
+        Cosine of the angle between the two electron momenta.
+    Q : float
+        Energy release of the decay in MeV.
+    mu : float
+        't Hooft renormalisation scale in MeV.
+
+    Returns
+    -------
+    numpy.ndarray
+        Radiative correction factor values.
+    """
+
+    return 1 + (alpha/(2*np.pi))*gSirlin(Ee1, Ee2, y12, Q, mu)
+
+def gV(Q: float, mu: float) -> tuple[float, float]:
+    """
+    Return the renormalised vector coupling g_V(mu).
+
+    Parameters
+    ----------
+    Q : float
+        Double-beta-decay Q value in MeV.
+    mu : float
+        Renormalisation scale in MeV. If False, use
+        mu = 2 * (Q + 2 * me).
+
+    Returns
+    -------
+    float
+        Renormalised vector coupling g_V(mu).
+    """
+    if mu is False:
+        mu = 2.0 * (Q + 2.0 * me)
+
+    data_path = (
+        Path(__file__).resolve().parent
+        / "data"
+        / "gV.dat"
+    )
+    data_mu = np.loadtxt(data_path)
+
+    mu_values = data_mu[:, 0]
+    gV_values = data_mu[:, 1]
+
+    return float(np.interp(mu, mu_values, gV_values)), mu
