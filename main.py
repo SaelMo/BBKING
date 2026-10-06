@@ -1,10 +1,14 @@
+from collections.abc import Callable
+
 import numpy as np
 
 import helpers.electromagnetics.electrostatic_analytical as es_analytical
 import helpers.electromagnetics.electrostatic_numerical as es_numerical
+import helpers.electromagnetics.radiative_corrections as rad
 import helpers.integrand as int
 import helpers.io.input as input
 import helpers.io.output as output
+import helpers.io.plot_generator as plots
 import helpers.nuclear.nuclear_models as nmodel
 import helpers.nuclear.nuclear_radius as nuc_rad
 
@@ -87,7 +91,7 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
 def setup_electromagnetic(
     cnf: dict,
     energy: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None, float]:
     """
     Construct electron electromagnetic factors for the configured model.
 
@@ -199,7 +203,19 @@ def setup_electromagnetic(
 
     # Fermi functions may be artifically divergent at low energy, need to check before exporting
 
-    return F, E
+    radiative: (
+        Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None
+    )
+    if cnf["radiative_correction"]:
+        gV, mu = rad.gV(cnf["Q"], cnf["renormalisation_scale"])
+        def _radiative(Ee1, Ee2, y12) -> np.ndarray:
+            return rad.radiative_correction(Ee1, Ee2, y12, cnf["Q"], mu)
+        radiative = _radiative
+    else:
+        radiative = None
+        gV = 1.0
+
+    return F, E , radiative, gV
 
 
 def setup_integrand(
@@ -207,7 +223,9 @@ def setup_integrand(
     energy: np.ndarray,
     F: np.ndarray,
     E: np.ndarray,
-) -> None:
+    radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
+    gVmu: float,
+) -> tuple[dict[str, float], dict[str, float]]:
     """
     Evaluate the configured two-neutrino double-beta-decay phase-space factors.
 
@@ -222,27 +240,33 @@ def setup_integrand(
         Charge-density electron factors evaluated on `energy`.
     E : numpy.ndarray
         Current-density electron factors evaluated on `energy`.
+    radiative : Callable or None
+        Radiative correction factor with signature
+        ``radiative(Ee1, Ee2, y12)``. ``None`` disables radiative
+        corrections.
+    gVmu : float
+        Renormalised vector coupling $g_V(mu)$. This is unity when
+        radiative corrections are disabled.
 
     Returns
     -------
-    None
-        The computed G and, when requested, H phase-space factors are
-        currently printed to standard output.
-
-    Notes
-    -----
-    G phase-space factors are always calculated. H phase-space factors are
-    additionally calculated when the requested output mode contains an
-    angular observable.
+    tuple[dict[str, float], dict[str, float]]
+        Energy-spectrum phase-space factors `G` and angular-correlation
+        phase-space factors `H`. `H` is empty when no angular observable is
+        requested.
     """
+    G, H = int.GH(
+        energy,
+        cnf["Q"],
+        F,
+        E,
+        cnf["nuclear_order"],
+        cnf["output_mode"],
+        radiative=radiative,
+        gVmu=gVmu,
+    )
 
-    # we first compute the phase space factors G_i as they are always necessary
-    # if we do not just integrate out the angular term, we need to calculate H as well
-
-    # Calculate the phase space factors
-
-    GH = int.GH(energy, cnf["Q"], F, E, cnf["nuclear_order"], cnf["output_mode"])
-    print(GH)
+    return G, H
 
 
 def main():
@@ -275,23 +299,45 @@ def main():
     # we output the energy to feed to the electrostatic model
 
     energy: np.ndarray = setup_nuclear(cnf)
-    print(cnf)
     print("Finished setting up nuclear input. Setting up electromagnetic model...")
-    F, E = setup_electromagnetic(cnf, energy)
+    F, E, radiative, gVmu  = setup_electromagnetic(cnf, energy)
     print("Finished setting up electromagnetic model. Setting up integrand...")
-    print(F, E)
-    setup_integrand(cnf, energy, F, E)
+    G, H = setup_integrand(
+        cnf,
+        energy,
+        F,
+        E,
+        radiative,
+        gVmu,
+    )
+    Tee = energy
+    dGamma_dTee = int.spectrum_Tee(
+        Tee / cnf["Q"],
+        cnf["gA"],
+        cnf["MGT1"],
+        cnf["Q"],
+        energy,
+        F,
+        xi31=cnf.get("xi31", 0.0),
+        xi51=cnf.get("xi51", 0.0),
+        E=E,
+        radiative=radiative,
+        gVmu=gVmu,
+    )
 
-    # print("Finished setting up integrand. Computing observables...")
-
-    # plotter.make_all_plots(cnf)
+    print("Finished setting up integrand. Computing observables...")
+    plots.save_config(cnf)
+    
+    plots.save_scalars(cnf, G, H)
+    plots.save_spectrum(cnf, Tee, dGamma_dTee)
+    plots.plot_spectrum(cnf, Tee, dGamma_dTee, G, normalise=True)
 
     # cleaning up temporary folder o
     # if Path(const.out_dir).is_dir(): shutil.rmtree(const.out_dir)
 
     if cnf["debug"] is not True:
         output.remove_temp_dir()
-    # print("BBKING has completed successfully.")
+    print("BBKING has completed successfully.\n")
 
     return [cnf, energy, F, E]
 
