@@ -64,17 +64,28 @@ def save_scalars(
         xi51=cnf["xi51"],
     )
 
+    phase_space_factors = [
+        {
+            "order": f"G_{label}",
+            "value_MeV_inv": float(value),
+        }
+        for label, value in G.items()
+    ]
+
+    phase_space_factors.extend(
+        {
+            "order": f"H_{label}",
+            "value_MeV_inv": float(value),
+        }
+        for label, value in H.items()
+    )
+
     scalars = {
-        "G": {
-            label: float(value)
-            for label, value in G.items()
+        "phase_space_factors": phase_space_factors,
+        "decay_observables": {
+            "decay_rate_yr_inv": float(rate / (hbar * sectoyr)),
+            "half_life_yr": float(half_life(rate)),
         },
-        "H": {
-            label: float(value)
-            for label, value in H.items()
-        },
-        "decay_rate_yr": float(rate),
-        "half_life_yr": float(half_life(rate)),
     }
 
     output_path = (
@@ -235,6 +246,7 @@ def plot_spectrum(
 
     output_path = (
         Path(cnf["output_folder"])
+        /"plots"
         / f"{cnf['project_name']}_{filename_suffix}.pdf"
     )
 

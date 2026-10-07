@@ -330,7 +330,7 @@ def main():
     
     plots.save_scalars(cnf, G, H)
     plots.save_spectrum(cnf, Tee, dGamma_dTee)
-    plots.plot_spectrum(cnf, Tee, dGamma_dTee, G, normalise=True)
+    # plots.plot_spectrum(cnf, Tee, dGamma_dTee, G, normalise=True)
 
     # cleaning up temporary folder o
     # if Path(const.out_dir).is_dir(): shutil.rmtree(const.out_dir)
