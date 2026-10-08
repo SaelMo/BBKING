@@ -51,15 +51,15 @@ The nuclear radius ``rN`` may be supplied directly or resolved from one of
 the supported radius models.
 
 +--------------------+---------------------------------------------------+
-| ``rN`` value        | Behaviour                                         |
+| ``rN`` value       | Behaviour                                         |
 +====================+===================================================+
-| Numeric value       | Uses the specified nuclear radius in MeV^-1.     |
+| Numeric value      | Uses the specified nuclear radius in MeV^-1.      |
 +--------------------+---------------------------------------------------+
-| ``"empirical"``     | Calculates an empirical nuclear radius from the  |
-|                    | mass number.                                     |
+| ``"empirical"``    | Calculates an empirical nuclear radius from the   |
+|                    | mass number.                                      |
 +--------------------+---------------------------------------------------+
-| ``"measured"``      | Obtains the configured measured nuclear radius   |
-|                    | for the isotope.                                 |
+| ``"measured"``     | Obtains the configured measured nuclear radius    |
+|                    | for the isotope.                                  |
 +--------------------+---------------------------------------------------+
 
 The selected nuclear model supplies the nuclear quantities required by the

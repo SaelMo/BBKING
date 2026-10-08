@@ -42,13 +42,13 @@ The ``nuclear_order`` configuration value determines which factors are
 calculated by :func:`GH`.
 
 +--------------------+------------------------------------------------+
-| Nuclear order      | Calculated phase-space-factor labels          |
+| Nuclear order      | Calculated phase-space-factor labels           |
 +====================+================================================+
-| ``0``              | ``"0"``                                      |
+| ``0``              | ``"0"``                                        |
 +--------------------+------------------------------------------------+
-| ``1``              | ``"0"``, ``"2"``                             |
+| ``1``              | ``"0"``, ``"2"``                               |
 +--------------------+------------------------------------------------+
-| ``2``              | ``"0"``, ``"2"``, ``"22"``, ``"4"``          |
+| ``2``              | ``"0"``, ``"2"``, ``"22"``, ``"4"``            |
 +--------------------+------------------------------------------------+
 
 Electromagnetic factors
@@ -59,11 +59,11 @@ The phase-space integrals require two energy-dependent electron factors:
 +-----------+----------------------------------------------------------+
 | Factor    | Description                                              |
 +===========+==========================================================+
-| ``F``     | Charge-density electron factor. Used in G factors and   |
-|           | energy-spectrum observables.                            |
+| ``F``     | Charge-density electron factor. Used in G factors and    |
+|           | energy-spectrum observables.                             |
 +-----------+----------------------------------------------------------+
-| ``E``     | Current-density electron factor. Used in H factors and  |
-|           | angular-correlation observables.                        |
+| ``E``     | Current-density electron factor. Used in H factors and   |
+|           | angular-correlation observables.                         |
 +-----------+----------------------------------------------------------+
 
 Both factors are evaluated on the kinetic-electron-energy grid and are
@@ -100,10 +100,10 @@ observables.
 +================+======================================================+
 | :func:`GH`     | Calculates the requested G and H phase-space factors.|
 +----------------+------------------------------------------------------+
-| :func:`K_total`| Calculates the integrated electron                  |
+| :func:`K_total`| Calculates the integrated electron                   |
 |                | angular-correlation coefficient.                     |
 +----------------+------------------------------------------------------+
-| :func:`decay_rate` | Calculates the total two-neutrino decay rate.   |
+| :func:`decay_rate` | Calculates the total two-neutrino decay rate.    |
 +----------------+------------------------------------------------------+
 | :func:`half_life` | Converts a decay rate in natural units into a     |
 |                | half-life in years.                                  |
