@@ -154,9 +154,7 @@ def validate_config(cnf):
     if type(Z) is not int or Z <= 0:
         raise ValueError(f"invalid proton_number (Z>0): {Z}")
     if Z >= 137:
-        raise ValueError(
-            f"proton number too high, Z={Z}, disallowed due to supercritical vacuum."
-        )
+        raise ValueError(f"proton number too high, Z={Z}, disallowed due to supercritical vacuum.")
     # nucleon number
 
     A = cnf["nucleon_number"]
@@ -176,9 +174,7 @@ def validate_config(cnf):
         if rn < 0:
             raise ValueError(f"invalid nuclear_radius: {rn}")
         elif rn == 0:
-            print(
-                "Warning: nuclear_radius is set to zero, may lead to infrared divergence."
-            )
+            print("Warning: nuclear_radius is set to zero, may lead to infrared divergence.")
     elif isinstance(rn, str):
         if rn not in ("empirical", "measured"):
             raise ValueError(f"invalid nuclear_radius: {rn}")
@@ -187,13 +183,16 @@ def validate_config(cnf):
     # electrostatic model
 
     model = str(cnf["electrostatic_model"])
-    if model not in (
-        "analytical_fermi",  # done, handles A by default, if we set full_pr to True, it does case B from N&S
-        "radial_fermi",  # done, in close agreement with B, good numerical benchmark
-        "finite_size_tf_fermi",  # done, 1.2-0.9% agreement with C
-        "custom_potential",
-        "custom_fermi",
-        "none",
+    if (
+        model
+        not in (
+            "analytical_fermi",  # done, handles A by default, if we set full_pr to True, it does case B from N&S
+            "radial_fermi",  # done, in close agreement with B, good numerical benchmark
+            "finite_size_tf_fermi",  # done, 1.2-0.9% agreement with C
+            "custom_potential",
+            "custom_fermi",
+            "none",
+        )
     ):
         raise ValueError(f"invalid electrostatic_model: {model}")
     if model == "custom_potential" and "custom_pot" not in cnf.get("custom_input", {}):
@@ -214,9 +213,7 @@ def validate_config(cnf):
 
     energy_bin_width = cnf.get("energy_bin_width", 0.1)
     if type(energy_bin_width) not in (int, float) or energy_bin_width <= 0:
-        raise ValueError(
-            f"invalid energy_bin_width (must be positive float): {energy_bin_width}"
-        )
+        raise ValueError(f"invalid energy_bin_width (must be positive float): {energy_bin_width}")
     cnf["energy_bin_width"] = float(energy_bin_width)
 
     # custom input files
@@ -240,9 +237,7 @@ def validate_config(cnf):
         except Exception as e:
             raise ValueError(f"cannot read {key}: {path}") from e
         data = np.atleast_2d(data)
-        if data.shape[1] != custom_cols[key] or not np.issubdtype(
-            data.dtype, np.number
-        ):
+        if data.shape[1] != custom_cols[key] or not np.issubdtype(data.dtype, np.number):
             raise ValueError(
                 f"invalid {key} CSV format: expected {custom_cols[key]} numeric columns"
             )
@@ -287,23 +282,15 @@ def validate_config(cnf):
     if "renormalisation_scale" not in cnf:
         cnf["renormalisation_scale"] = False
     elif cnf["renormalisation_scale"] is not False:
-        if not isinstance(
-            cnf["renormalisation_scale"], (int, float)
-        ):
+        if not isinstance(cnf["renormalisation_scale"], (int, float)):
             raise TypeError("renormalisation_scale must be a number")
 
         if not (1.0 <= cnf["renormalisation_scale"] <= 1e3):
-            raise ValueError(
-                "renormalisation_scale must lie between 1 and 1000 MeV"
-            )
+            raise ValueError("renormalisation_scale must lie between 1 and 1000 MeV")
 
     if cnf["renormalisation_scale"] is not False and not cnf["radiative_correction"]:
-        raise ValueError(
-            "renormalisation_scale has no effect when radiative_correction is false"
-        )
+        raise ValueError("renormalisation_scale has no effect when radiative_correction is false")
 
     if not isinstance(debug, bool):
-        raise TypeError(
-            f"'debug' must be a boolean (True/False), got {type(debug).__name__}"
-        )
+        raise TypeError(f"'debug' must be a boolean (True/False), got {type(debug).__name__}")
     cnf["debug"] = debug

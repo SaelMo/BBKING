@@ -177,8 +177,7 @@ def _interpolator(
 
         if np.any(kinetic < lower - tolerance) or np.any(kinetic > upper + tolerance):
             raise ValueError(
-                f"{name} was requested outside its tabulated range "
-                f"[{lower:.6g}, {upper:.6g}] MeV."
+                f"{name} was requested outside its tabulated range [{lower:.6g}, {upper:.6g}] MeV."
             )
         return np.asarray(spline(np.clip(kinetic, lower, upper)), dtype=float)
 
@@ -260,10 +259,7 @@ def _phase_space_integral(
 
     fermi_pair = fermi(kinetic_1) * fermi(kinetic_2)
 
-    current_pair = (
-        current(kinetic_1)
-        * current(kinetic_2)
-    )
+    current_pair = current(kinetic_1) * current(kinetic_2)
 
     if radiative is None:
         if angular:
@@ -273,9 +269,7 @@ def _phase_space_integral(
 
     else:
         if angular:
-            raise NotImplementedError(
-                "Radiatively corrected H factors are not yet implemented."
-            )
+            raise NotImplementedError("Radiatively corrected H factors are not yet implemented.")
 
         if label != "0":
             raise ValueError(
@@ -290,10 +284,7 @@ def _phase_space_integral(
 
         tree_kernel = (
             fermi_pair[:, :, None]
-            - y12
-            * beta_1[:, :, None]
-            * beta_2[:, :, None]
-            * current_pair[:, :, None]
+            - y12 * beta_1[:, :, None] * beta_2[:, :, None] * current_pair[:, :, None]
         )
 
         radiative_factor = radiative(
@@ -313,9 +304,7 @@ def _phase_space_integral(
 
     prefactor = _phase_space_prefactor()
 
-    integrated = prefactor * np.sum(
-        integrand * difference_weights * sum_weights[:, None]
-    )
+    integrated = prefactor * np.sum(integrand * difference_weights * sum_weights[:, None])
     return float(integrated)
 
 
@@ -389,21 +378,16 @@ def GH(
     if radiative is not None and not callable(radiative):
         raise TypeError("radiative must be a callable or None.")
 
-    if radiative is not None and (
-        not np.isfinite(gVmu) or gVmu <= 0.0
-    ):
+    if radiative is not None and (not np.isfinite(gVmu) or gVmu <= 0.0):
         raise ValueError(
-            "gVmu must be a positive finite value when radiative "
-            "corrections are enabled."
+            "gVmu must be a positive finite value when radiative corrections are enabled."
         )
 
     modes = {output_mode} if isinstance(output_mode, str) else set(output_mode)
     need_h = bool({"ang_cor", "dGamma/dTe1dTe2dy12"} & modes)
 
     if radiative is not None and need_h:
-        raise NotImplementedError(
-            "Radiatively corrected H factors are not yet implemented."
-        )
+        raise NotImplementedError("Radiatively corrected H factors are not yet implemented.")
 
     labels = _labels(order)
     fermi = _interpolator(energy_list, F, "F")
@@ -457,7 +441,6 @@ def GH(
     return G, H
 
 
-
 def _shape_weights(
     neutrino_sum: ArrayLike,
     energy_difference: ArrayLike,
@@ -490,14 +473,9 @@ def _shape_weights(
     i4 = tildeIn(neutrino_sum, energy_difference, "4")
     xi31_squared = xi31**2
 
-    energy_weight = (
-        1.0 + xi31 * i2 + xi31_squared * i22 / 3.0 + (xi51 + xi31_squared / 3.0) * i4
-    )
+    energy_weight = 1.0 + xi31 * i2 + xi31_squared * i22 / 3.0 + (xi51 + xi31_squared / 3.0) * i4
     angular_weight = (
-        1.0
-        + xi31 * i2
-        + 5.0 * xi31_squared * i22 / 9.0
-        + (xi51 + 2.0 * xi31_squared / 9.0) * i4
+        1.0 + xi31 * i2 + 5.0 * xi31_squared * i22 / 9.0 + (xi51 + 2.0 * xi31_squared / 9.0) * i4
     )
 
     return energy_weight, angular_weight
@@ -771,8 +749,7 @@ def spectrum_Tee(
         raise ValueError("E is required when radiative corrections are enabled.")
     if radiative is not None and (not np.isfinite(gVmu) or gVmu <= 0.0):
         raise ValueError(
-            "gVmu must be a positive finite value when radiative "
-            "corrections are enabled."
+            "gVmu must be a positive finite value when radiative corrections are enabled."
         )
 
     fermi = _interpolator(energy_list, F, "F")
@@ -781,9 +758,7 @@ def spectrum_Tee(
     nodes, weights = leggauss(quadrature_order)
     angle_nodes, angle_weights = nodes, weights
     current = (
-        _interpolator(energy_list, E, "E")
-        if radiative is not None and E is not None
-        else None
+        _interpolator(energy_list, E, "E") if radiative is not None and E is not None else None
     )
     normalization = np.log(2.0) * gA**4 * MGT**2 * _phase_space_prefactor()
 
@@ -821,10 +796,7 @@ def spectrum_Tee(
             y12 = angle_nodes[None, :]
             tree_kernel = (
                 fermi_pair[:, None]
-                - y12
-                * beta_1[:, None]
-                * beta_2[:, None]
-                * current_pair[:, None]
+                - y12 * beta_1[:, None] * beta_2[:, None] * current_pair[:, None]
             )
             radiative_factor = radiative(
                 electron_1[:, None],

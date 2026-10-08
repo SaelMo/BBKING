@@ -54,9 +54,7 @@ def thomas_fermi(tsteps: int = 100, Nmax: int = 5000) -> tuple[np.ndarray, np.nd
 
         a.append(float(val))
     k: int = int(Nmax - 2)
-    b = np.array(
-        [float(a[0])] + [float(a[i] - a[i - 1]) for i in range(1, k + 1)], dtype=float
-    )
+    b = np.array([float(a[0])] + [float(a[i] - a[i - 1]) for i in range(1, k + 1)], dtype=float)
     c = np.array([0.0] + [float(b[i - 1] - b[i]) for i in range(1, k + 1)], dtype=float)
 
     P = np.poly1d(b[::-1])
@@ -132,7 +130,6 @@ def example_pot(
         rV = Z * np.ones_like(r)
         np.savetxt(pot_path, np.c_[r, rV], delimiter=",", header=header, comments="")
     elif model == "finite_size_tf_fermi":
-
         nuclear_mesh_fraction = 0.75
         r_transition = 0.10  # MeV^-1
 
@@ -147,9 +144,7 @@ def example_pot(
         x, phi = thomas_fermi()
         np.savetxt(Path(out_dir) / "tf.csv", np.c_[x, phi], delimiter=",")
 
-        b = float(0.5 * (3 * np.pi / 4) ** (2 / 3) * np.abs(Z) ** (-1 / 3)) * (
-            a0 / fmMeV
-        )
+        b = float(0.5 * (3 * np.pi / 4) ** (2 / 3) * np.abs(Z) ** (-1 / 3)) * (a0 / fmMeV)
         phi_r = CubicSpline(x * b, phi, extrapolate=False)
 
         rV = Z * np.where(r < rN, (r / rN) * (3 - (r / rN) ** 2) / 2, 1)
@@ -158,9 +153,7 @@ def example_pot(
         np.savetxt(pot_path, np.c_[r, rV], delimiter=",", header=header, comments="")
     elif model == "custom_potential":
         if custom_pot is None:
-            raise ValueError(
-                "custom_pot must be provided when model='custom_potential'."
-            )
+            raise ValueError("custom_pot must be provided when model='custom_potential'.")
         pot_path = custom_pot
 
         if not pot_path.exists():
@@ -232,10 +225,7 @@ def num_pot(
     pot_path, msh_path = radial.fortran_input(potcsv_path, customcsv_mesh)
     radial.make_job_batches(T_au, kappa, pot_path, msh_path)
     radial.run_numpoten(
-        [
-            os.path.join(out_dir, f"batch_{suffix}.in")
-            for suffix in ["cm", "cp", "fm", "fp"]
-        ]
+        [os.path.join(out_dir, f"batch_{suffix}.in") for suffix in ["cm", "cp", "fm", "fp"]]
     )
     F_coarse, E_coarse = radial.compute_fermi_function(rN)
 

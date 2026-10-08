@@ -71,9 +71,7 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
 
     # the summed electron kinetic energy integration domain, generates energy_list.csv
 
-    energy = output.create_energy_list(
-        cnf["custom_input"], cnf["Q"], cnf["energy_bin_width"]
-    )
+    energy = output.create_energy_list(cnf["custom_input"], cnf["Q"], cnf["energy_bin_width"])
 
     # we perform a last second nuclear sanity check that the values are reasonable
 
@@ -91,7 +89,9 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
 def setup_electromagnetic(
     cnf: dict,
     energy: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray, Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None, float]:
+) -> tuple[
+    np.ndarray, np.ndarray, Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None, float
+]:
     """
     Construct electron electromagnetic factors for the configured model.
 
@@ -203,19 +203,19 @@ def setup_electromagnetic(
 
     # Fermi functions may be artifically divergent at low energy, need to check before exporting
 
-    radiative: (
-        Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None
-    )
+    radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None
     if cnf["radiative_correction"]:
         gV, mu = rad.gV(cnf["Q"], cnf["renormalisation_scale"])
+
         def _radiative(Ee1, Ee2, y12) -> np.ndarray:
             return rad.radiative_correction(Ee1, Ee2, y12, cnf["Q"], mu)
+
         radiative = _radiative
     else:
         radiative = None
         gV = 1.0
 
-    return F, E , radiative, gV
+    return F, E, radiative, gV
 
 
 def setup_integrand(
@@ -300,7 +300,7 @@ def main():
 
     energy: np.ndarray = setup_nuclear(cnf)
     print("Finished setting up nuclear input. Setting up electromagnetic model...")
-    F, E, radiative, gVmu  = setup_electromagnetic(cnf, energy)
+    F, E, radiative, gVmu = setup_electromagnetic(cnf, energy)
     print("Finished setting up electromagnetic model. Setting up integrand...")
     G, H = setup_integrand(
         cnf,
@@ -327,7 +327,7 @@ def main():
 
     print("Finished setting up integrand. Computing observables...")
     plots.save_config(cnf)
-    
+
     plots.save_scalars(cnf, G, H)
     plots.save_spectrum(cnf, Tee, dGamma_dTee)
     # plots.plot_spectrum(cnf, Tee, dGamma_dTee, G, normalise=True)

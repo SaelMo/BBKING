@@ -8,32 +8,29 @@ from matplotlib.ticker import AutoMinorLocator
 from helpers.constants import hbar, sectoyr
 from helpers.integrand import decay_rate, half_life
 
-plt.rcParams.update({
-    "text.usetex": True,
-    "font.family": "serif",
-    "font.serif": ["Computer Modern Roman"],
-    "mathtext.fontset": "cm",
-})
+plt.rcParams.update(
+    {
+        "text.usetex": True,
+        "font.family": "serif",
+        "font.serif": ["Computer Modern Roman"],
+        "mathtext.fontset": "cm",
+    }
+)
+
 
 def save_config(cnf: dict) -> None:
     """Write the resolved run configuration to a JSON file."""
 
-    output_path = (
-        Path(cnf["output_folder"])
-        / f"config_{cnf['project_name']}.json"
-    )
+    output_path = Path(cnf["output_folder"]) / f"config_{cnf['project_name']}.json"
 
     with output_path.open("w", encoding="utf-8") as f:
         json.dump(
             cnf,
             f,
             indent=4,
-            default=lambda value: (
-                value.item()
-                if isinstance(value, np.generic)
-                else str(value)
-            ),
+            default=lambda value: value.item() if isinstance(value, np.generic) else str(value),
         )
+
 
 def save_scalars(
     cnf: dict,
@@ -88,10 +85,7 @@ def save_scalars(
         },
     }
 
-    output_path = (
-        Path(cnf["output_folder"])
-        / f"scalars_{cnf['project_name']}.json"
-    )
+    output_path = Path(cnf["output_folder"]) / f"scalars_{cnf['project_name']}.json"
 
     with output_path.open("w", encoding="utf-8") as f:
         json.dump(scalars, f, indent=4)
@@ -104,10 +98,7 @@ def save_spectrum(
 ) -> None:
     """Write the summed-electron differential decay spectrum to a CSV file."""
 
-    output_path = (
-        Path(cnf["output_folder"])
-        / f"spectrum_{cnf['project_name']}.csv"
-    )
+    output_path = Path(cnf["output_folder"]) / f"spectrum_{cnf['project_name']}.csv"
 
     data = np.column_stack((Tee, dGamma_dTee))
 
@@ -119,6 +110,7 @@ def save_spectrum(
         comments="",
         fmt="%.18e",
     )
+
 
 def plot_spectrum(
     cnf: dict,
@@ -245,9 +237,7 @@ def plot_spectrum(
     )
 
     output_path = (
-        Path(cnf["output_folder"])
-        /"plots"
-        / f"{cnf['project_name']}_{filename_suffix}.pdf"
+        Path(cnf["output_folder"]) / "plots" / f"{cnf['project_name']}_{filename_suffix}.pdf"
     )
 
     fig.savefig(
@@ -257,11 +247,14 @@ def plot_spectrum(
 
     plt.show()
 
+
 def plot_Teehat():
     return None
-    
+
+
 def plot_kappa_heatmap():
     return None
+
 
 def plot_customV():
     return None

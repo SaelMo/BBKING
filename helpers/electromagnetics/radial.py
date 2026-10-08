@@ -57,7 +57,7 @@ def fortran_input(
     msh_path = None
 
     if custom_mesh is not None and Path(custom_mesh).exists():
-        m = L(custom_mesh).ravel() * fmMeV/a0
+        m = L(custom_mesh).ravel() * fmMeV / a0
         msh_path = p.with_name("msh")
         msh_path.write_text("\n".join(f"{x:.16E}" for x in m))
 
@@ -212,6 +212,7 @@ def run_numpoten(batch_files) -> None:
                 f"stdout:\n{result.stdout}\n"
                 f"stderr:\n{result.stderr}"
             )
+
 
 def compute_fermi_function(rN: float):
     """

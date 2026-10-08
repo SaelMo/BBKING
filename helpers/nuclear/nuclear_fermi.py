@@ -33,10 +33,10 @@ def pnQRPA_suhon_2015_fermi(Z: int, A: int, mode: str) -> dict:
     consistent with the framework of Šimkovic et al.
     """
 
-    if mode != "2nbb": 
+    if mode != "2nbb":
         raise ValueError(f"Unsupported mode {mode}")
 
-    if (Z, A) == (54, 136): 
-        return {"gV":1, "M_VV":0.894}
+    if (Z, A) == (54, 136):
+        return {"gV": 1, "M_VV": 0.894}
 
     raise ValueError(f"Unknown isotope (Z={Z}, A={A})")

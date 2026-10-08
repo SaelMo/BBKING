@@ -33,9 +33,7 @@ def remove_temp_dir():
     shutil.rmtree(const.out_dir, ignore_errors=True)
 
 
-def create_energy_list(
-    custom_input: dict, Q: float, energy_bin_width: float
-) -> np.ndarray:
+def create_energy_list(custom_input: dict, Q: float, energy_bin_width: float) -> np.ndarray:
     """
     Create and save the electron-energy grid for the current run.
 
@@ -74,7 +72,6 @@ def create_energy_list(
     output_file = os.path.join(const.out_dir, "energy_list.csv")
 
     if "custom_energy" in custom_input:
-
         src = custom_input["custom_energy"]
 
         energy = np.loadtxt(src, delimiter=",", dtype=float)
@@ -84,21 +81,18 @@ def create_energy_list(
 
         if not np.isclose(energy[-1], Q):
             raise ValueError(
-                f"Final energy in custom energy list ({energy[-1]}) "
-                f"does not match Q ({Q})."
+                f"Final energy in custom energy list ({energy[-1]}) does not match Q ({Q})."
             )
 
         shutil.copy2(src, output_file)
 
     else:
-
-        energy = np.arange(
-            const.tolE, Q + energy_bin_width, energy_bin_width, dtype=float
-        )
+        energy = np.arange(const.tolE, Q + energy_bin_width, energy_bin_width, dtype=float)
 
         np.savetxt(output_file, energy, delimiter=",")
 
     return energy
+
 
 def save_fne(energy, F, E):
     """

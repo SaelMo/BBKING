@@ -91,12 +91,7 @@ def A_wm(Ee1: np.ndarray, Ee2: np.ndarray, cnf: dict) -> np.ndarray:
         Weak-magnetism correction-factor values.
     """
     return (
-        2
-        * cnf["gM"]
-        / (3 * mN * cnf["gA"])
-        * (Ee1 + Ee2)
-        * (2 * Ee1 * Ee2 - me**2)
-        / (Ee1 * Ee2)
+        2 * cnf["gM"] / (3 * mN * cnf["gA"]) * (Ee1 + Ee2) * (2 * Ee1 * Ee2 - me**2) / (Ee1 * Ee2)
     )
 
 

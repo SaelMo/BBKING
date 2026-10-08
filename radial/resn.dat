@@ -12,474 +12,474 @@
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 4.056655E+01, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 4.478028E+01, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 4.067497E+01, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 4.943171E+01, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 5.456628E+01, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 6.023420E+01, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 6.649085E+01, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 4.501997E+01, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 7.339739E+01, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 4.982912E+01, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 8.102134E+01, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 8.943719E+01, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 5.515199E+01, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 9.872722E+01, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 6.104346E+01, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 6.756427E+01, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 7.478165E+01, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.089822E+02, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.203024E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 8.277001E+01, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.327985E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 9.161170E+01, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 1.013979E+02, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.465926E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.122295E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 1.242181E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 1.374874E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 1.521741E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 1.684297E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 1.864218E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 2.063358E+02, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.618194E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 2.283771E+02, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.786280E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 2.527729E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 2.797747E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 3.096610E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 3.427397E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 3.793520E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 4.198753E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 4.647274E+02, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.971824E+02, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.176642E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 5.143707E+02, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.402734E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 5.693171E+02, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.652311E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 6.301329E+02, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.927812E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 6.974452E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 7.719481E+02, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 3.231930E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 8.544094E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 9.456795E+02, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 1.046699E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 3.567638E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.158510E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 3.938216E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.282265E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 4.347287E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.419240E+03, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 1.570847E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 4.798849E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.738648E+03, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 1.924375E+03, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 2.129941E+03, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 2.357467E+03, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 2.609297E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 5.297315E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 2.888029E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 5.847558E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 3.196535E+03, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 3.537997E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 6.454956E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 3.915934E+03, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 4.334244E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 7.125446E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 4.797239E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 7.865581E+02, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 5.309691E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 8.682596E+02, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 9.584475E+02, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.058003E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 5.876886E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.167901E+03, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.289213E+03, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.423126E+03, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.570949E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 6.504669E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.734127E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 7.199514E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.914254E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 7.968583E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.113092E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 8.819807E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.332583E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 9.761960E+03, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.574874E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.080476E+04, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 1.195895E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.842331E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.323643E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 3.137570E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.465038E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 3.463476E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.621537E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 3.823235E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.794753E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 4.220362E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.986473E+04, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 2.198673E+04, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 2.433541E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 4.658740E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 2.693498E+04, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 2.981224E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 5.142653E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 3.299685E+04, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 3.652166E+04, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 4.042299E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 5.676831E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 4.474107E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 6.266496E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 4.952042E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 6.917410E+03, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 5.481032E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 7.635936E+03, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 8.429096E+03, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 9.304644E+03, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.027114E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.133802E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.251573E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.381576E+04, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 6.066529E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.525083E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.683497E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 1.858365E+04, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 6.714570E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.051398E+04, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 7.431837E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.264481E+04, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 8.225724E+04, K=   1  (EPS= 1.0E-15)
+ #        Inner phase shift=-0.000000000000000E+00
+ #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
+   
+ # **** Dirac equation. Numerical potential.
+ #      Input potential file: ..\o\fpot           
+ #      Free state: E= 9.104416E+04, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.499697E+04, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.007697E+05, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
    
  # **** Dirac equation. Numerical potential.
  #      Input potential file: ..\o\fpot           
- #      Free state: E= 2.759346E+04, K=   1  (EPS= 1.0E-15)
+ #      Free state: E= 1.115342E+05, K=   1  (EPS= 1.0E-15)
  #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 3.045965E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 3.362356E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 3.711610E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift= 0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 4.097143E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 4.522722E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 4.992507E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 5.511089E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 6.083537E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 6.715447E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift=-0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 7.412995E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift= 0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 8.182998E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift= 0.000000000000000E+00
- #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
-   
- # **** Dirac equation. Numerical potential.
- #      Input potential file: ..\o\fpot           
- #      Free state: E= 9.032983E+04, K=   1  (EPS= 1.0E-15)
- #        Inner phase shift= 0.000000000000000E+00
  #      Coulomb phase shift= 0.000000000000000E+00  (ETA= 0.000000E+00)
