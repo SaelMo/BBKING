@@ -20,3 +20,4 @@ BBKING is a calculator for nuclear second-order weak processes. Version
    physics
    development
    api
+   references

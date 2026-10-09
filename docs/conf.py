@@ -13,7 +13,12 @@ extensions = [
     "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
+    "sphinxcontrib.bibtex",
 ]
+
+bibtex_bibfiles = [str(Path(__file__).parent / "refs.bib")]
+bibtex_default_style = "unsrt"
+bibtex_reference_style = "label"
 
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]

@@ -1,9 +1,27 @@
 Electromagnetic modules
 =======================
 
-This section documents BBKING's electromagnetic corrections, including
-analytical and numerical Fermi functions, RADIAL-based electron wavefunctions,
-and radiative corrections.
+The electromagnetic step computes the electrostatic and radiative
+corrections (see the *Electromagnetic Corrections* chapter of the
+accompanying theory document) that enter the differential decay rate
+evaluated in the integration module.
+
+Electrostatic corrections are encoded in the charge-density factor
+:math:`F` and current-density factor :math:`E`, which are passed
+directly to the integration module :cite:`nitescu2021angular`. Two
+approaches are available depending on the electrostatic potential:
+
+- **Analytical Fermi functions** evaluate :math:`F` and :math:`E` from
+  Dirac-Coulomb wavefunctions for potentials that admit an analytical
+  solution :cite:`behrens1982electron,rose1961relativistic`.
+- **Numerical Fermi functions** compute :math:`F` and :math:`E` for
+  arbitrary potentials by solving the Dirac equation numerically using
+  the Fortran RADIAL package :cite:`salvat1995accurate`, accessed
+  through the RADIAL interface module.
+
+Radiative corrections incorporate the leading-order
+:math:`\mathcal{O}(\alpha)` contribution through the Sirlin function
+:cite:`de2026radiative,hayen2018high`.
 
 .. toctree::
    :maxdepth: 1

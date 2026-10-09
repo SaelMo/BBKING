@@ -1,7 +1,7 @@
 def pnQRPA_suhon_2015_fermi(Z: int, A: int, mode: str) -> dict:
     """
-    Return the vector coupling constant and Fermi nuclear matrix element for
-    a supported isotope.
+    Return the vector coupling constant and leading Fermi nuclear matrix
+    element for a supported isotope.
 
     Parameters
     ----------
@@ -15,8 +15,7 @@ def pnQRPA_suhon_2015_fermi(Z: int, A: int, mode: str) -> dict:
     Returns
     -------
     dict
-        Dictionary containing the vector coupling constant and vector-vector
-        nuclear matrix element:
+        Dictionary containing:
 
         * ``"gV"``: vector coupling constant.
         * ``"M_VV"``: vector-vector nuclear matrix element.
@@ -26,11 +25,6 @@ def pnQRPA_suhon_2015_fermi(Z: int, A: int, mode: str) -> dict:
     ValueError
         If ``mode`` is unsupported or if the isotope is not available in the
         dataset.
-
-    Notes
-    -----
-    The matrix element is taken from a QRPA nuclear-matrix-element dataset
-    consistent with the framework of Šimkovic et al.
     """
 
     if mode != "2nbb":

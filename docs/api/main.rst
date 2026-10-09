@@ -1,141 +1,144 @@
 Main module
 ===========
 
-.. module:: BBKING.main
+**Module:** ``main``
+
+.. module:: main
+  :no-index:
+  
+.. currentmodule:: main
 
 The main module coordinates a BBKING calculation from a validated
-configuration file.
-
-It resolves the nuclear inputs, constructs the requested electromagnetic
-electron factors, evaluates the phase-space integrals, and manages the
-temporary calculation directory.
+configuration file. It resolves the nuclear inputs, constructs the
+requested electromagnetic electron factors, evaluates the phase-space
+integrals, and manages the temporary calculation directory.
 
 Calculation workflow
 --------------------
 
-The :func:`main` function performs the following calculation sequence:
+The :func:`main` function performs the following sequence:
 
-+------+--------------------------+-----------------------------------------------+
-| Step | Stage                    | Description                                   |
-+======+==========================+===============================================+
-| 1    | Configuration loading    | Loads the JSON configuration through          |
-|      |                          | :func:`helpers.io.input.load_config`.         |
-+------+--------------------------+-----------------------------------------------+
-| 2    | Configuration validation | Validates the configuration through           |
-|      |                          | :func:`helpers.io.input.validate_config`.     |
-+------+--------------------------+-----------------------------------------------+
-| 3    | Temporary output setup   | Creates the temporary output directory used   |
-|      |                          | by numerical calculations.                    |
-+------+--------------------------+-----------------------------------------------+
-| 4    | Nuclear setup            | Resolves the nuclear radius, loads the        |
-|      |                          | selected nuclear model, and constructs the    |
-|      |                          | electron kinetic-energy grid.                 |
-+------+--------------------------+-----------------------------------------------+
-| 5    | Electromagnetic setup    | Determines the daughter charge and calculates |
-|      |                          | the electron electromagnetic factors.         |
-+------+--------------------------+-----------------------------------------------+
-| 6    | Phase-space integration  | Calculates the requested G and H phase-space  |
-|      |                          | factors.                                      |
-+------+--------------------------+-----------------------------------------------+
-| 7    | Cleanup                  | Removes temporary files unless debug mode is  |
-|      |                          | enabled.                                      |
-+------+--------------------------+-----------------------------------------------+
+.. list-table::
+   :header-rows: 1
+   :widths: 5 25 70
+
+   * - Step
+     - Stage
+     - Description
+   * - 1
+     - Configuration loading
+     - Loads the JSON configuration through
+       :func:`~helpers.io.input.load_config`.
+   * - 2
+     - Configuration validation
+     - Validates the configuration through
+       :func:`~helpers.io.input.validate_config`.
+   * - 3
+     - Temporary directory
+     - Creates a temporary folder for intermediate results.
+   * - 4
+     - Nuclear setup
+     - Resolves the nuclear radius, loads the selected nuclear model, and
+       constructs the electron kinetic-energy grid. See
+       :func:`setup_nuclear`.
+   * - 5
+     - Electromagnetic setup
+     - Determines the daughter charge and calculates the electron
+       electromagnetic factors :math:`F` and :math:`E`. See
+       :func:`setup_electromagnetic`.
+   * - 6
+     - Phase-space integration
+     - Calculates the G and H phase-space factors and the summed-electron
+       energy spectrum. See :func:`setup_integrand` and
+       :func:`~helpers.integrand.spectrum_Tee`.
+   * - 7
+     - Output
+     - Saves scalar observables, spectra, and configuration via
+       :func:`~helpers.io.plot_generator.save_scalars` and
+       :func:`~helpers.io.plot_generator.save_spectrum`.
+   * - 8
+     - Cleanup
+     - Removes the temporary directory unless ``debug`` is ``true``.
 
 Nuclear setup
 -------------
 
-The :func:`setup_nuclear` function modifies the validated configuration
-dictionary in place.
+:func:`setup_nuclear` modifies the validated configuration dictionary in
+place with the resolved nuclear radius and nuclear-model quantities, then
+returns the electron kinetic-energy grid.
 
-The nuclear radius ``rN`` may be supplied directly or resolved from one of
-the supported radius models.
+The nuclear radius ``rN`` may be supplied directly or resolved from a
+supported model:
 
-+--------------------+---------------------------------------------------+
-| ``rN`` value       | Behaviour                                         |
-+====================+===================================================+
-| Numeric value      | Uses the specified nuclear radius in MeV^-1.      |
-+--------------------+---------------------------------------------------+
-| ``"empirical"``    | Calculates an empirical nuclear radius from the   |
-|                    | mass number.                                      |
-+--------------------+---------------------------------------------------+
-| ``"measured"``     | Obtains the configured measured nuclear radius    |
-|                    | for the isotope.                                  |
-+--------------------+---------------------------------------------------+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
 
-The selected nuclear model supplies the nuclear quantities required by the
-phase-space calculation, including the axial-vector coupling, leading
-Gamow-Teller matrix element, decay Q value, and higher-order nuclear
-expansion parameters.
+   * - ``rN`` value
+     - Behaviour
+   * - Numeric value
+     - Uses the specified nuclear radius directly, in
+       :math:`\text{MeV}^{-1}`.
+   * - ``"empirical"``
+     - Calculates an empirical radius from the mass number via
+       :func:`~helpers.nuclear.nuclear_radius.empirical_rn`.
+   * - ``"measured"``
+     - Looks up a tabulated measured radius for the isotope via
+       :func:`~helpers.nuclear.nuclear_radius.measured_rn`.
 
-The electron kinetic-energy grid is then generated by
-:func:`helpers.io.output.create_energy_list`.
+The selected nuclear model adds the axial-vector coupling :math:`g_A`,
+leading Gamow-Teller matrix element :math:`M_{\rm GT}`, decay Q value,
+and higher-order nuclear expansion parameters to the configuration. The
+electron kinetic-energy grid is then generated by
+:func:`~helpers.io.output.create_energy_list`.
 
 Electromagnetic setup
 ---------------------
 
-The :func:`setup_electromagnetic` determines the daughter nuclear charge
-from the interaction type and constructs the electron factors ``F`` and
-``E`` on the requested kinetic-energy grid.
-
-+---------------------------+------------------------------------------------+
-| Electrostatic model       | Description                                    |
-+===========================+================================================+
-| ``"none"``                | Free-electron treatment with ``F = E = 1``.    |
-+---------------------------+------------------------------------------------+
-| ``"analytical_fermi"``    | Analytic point-Coulomb Dirac electron factors. |
-+---------------------------+------------------------------------------------+
-| ``"radial_fermi"``        | Numerical point-Coulomb Dirac calculation.     |
-+---------------------------+------------------------------------------------+
-| ``"finite_size_tf_fermi"``| Numerical finite-size calculation with         |
-|                           | Thomas-Fermi atomic screening.                 |
-+---------------------------+------------------------------------------------+
-| ``"custom_potential"``    | Numerical calculation using a user-provided    |
-|                           | potential and radial mesh.                     |
-+---------------------------+------------------------------------------------+
+:func:`setup_electromagnetic` determines the daughter nuclear charge from
+the interaction type and constructs :math:`F` and :math:`E` on the
+kinetic-energy grid. See :ref:`electrostatic-models` for the available
+models and their descriptions.
 
 The calculated factors are saved through
-:func:`helpers.io.output.save_fne`.
+:func:`~helpers.io.output.save_fne`.
 
 Phase-space integration
 -----------------------
 
-The :func:`setup_integrand` function passes the energy grid and
-electromagnetic factors to :func:`helpers.integrand.GH`.
+:func:`setup_integrand` passes the energy grid and electromagnetic factors
+to :func:`~helpers.integrand.GH`.
 
-G phase-space factors are calculated for every two-neutrino double-beta
-decay calculation. H factors are additionally calculated when the requested
-output mode requires angular-correlation information.
+:math:`G` factors are always calculated, as they are required for the
+decay rate and half-life :math:`T_{1/2}`. :math:`H` factors are
+calculated only when ``"ang_cor"`` is included in the requested output
+modes, as they are needed for the angular-correlation coefficient
+:math:`K` (see the accompanying theory document).
+
+The summed-electron energy spectrum :math:`d\Gamma/dT_s` is computed for
+every run via :func:`~helpers.integrand.spectrum_Tee`.
 
 Temporary files and debug mode
 ------------------------------
 
-BBKING creates a temporary output directory before starting the numerical
-calculation. This directory may contain intermediate files such as radial
-potential tables, numerical meshes, RADIAL input files, and electron
-factors.
-
-+---------------+-------------------------------------------------------+
-| ``debug``     | Behaviour                                             |
-+===============+=======================================================+
-| ``False``     | Removes the temporary directory after the calculation.|
-+---------------+-------------------------------------------------------+
-| ``True``      | Retains temporary files for inspection and debugging. |
-+---------------+-------------------------------------------------------+
+BBKING creates a temporary directory before the numerical calculation.
+It may contain intermediate files such as radial potential tables,
+numerical meshes, RADIAL input files, and electron factors. When
+``debug`` is ``false`` the directory is removed on completion; when
+``true`` it is retained for inspection.
 
 Command-line execution
 ----------------------
 
-The module can be executed directly:
+The module can be run directly:
 
 .. code-block:: console
 
    python main.py
 
-When run as a script, :func:`main` loads the configured BBKING input,
-performs the calculation workflow, and prints intermediate status messages.
-
 Functions
 ---------
 
-.. automodule:: BBKING.main
+.. automodule:: main
    :members:
+   :member-order: bysource

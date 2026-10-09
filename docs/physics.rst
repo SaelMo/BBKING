@@ -7,6 +7,8 @@ and charge/current electromagnetic factors.
 
 The integrated rate is evaluated as
 
+.. _eq-integrated-rate:
+
 .. math::
 
    \Gamma =
@@ -15,8 +17,9 @@ The integrated rate is evaluated as
       G_0 + \xi_{31}G_2
       + \frac{\xi_{31}^2}{3}G_{22}
       + \left(\xi_{51}+\frac{\xi_{31}^2}{3}\right)G_4
+      + \ldots
    \right].
 
-The repository's detailed derivation and wider physics discussion are maintained
-in ``physics_manual/main.tex``. The Read the Docs pages document executable
-behaviour and configuration rather than duplicating that manual.
+The repository's detailed derivation and wider physics discussion are
+maintained in ``physics_manual/main.tex``. The Read the Docs pages document
+executable behaviour and configuration rather than duplicating that manual.
