@@ -54,10 +54,32 @@ def QRPA_simko_2018(Z: int, A: int, mode: str, order: int) -> dict:
     """
     if mode != "2nbb":
         raise ValueError(f"Unsupported mode {mode}")
-    if (Z, A) == (54, 136):
-        par = {"gA": 1.269, "MGT1": 0.01040, "xi31": 0.3867, "xi51": 0.1207, "Q": 2.457830}
-    if (Z, A) == (42, 100):
+
+
+    if (Z, A) == (20, 48): # Ca
+        par = {"gA": 1.269, "MGT1": 0.0214, "xi31": 0.2514, "xi51": 0.0295, "Q": 4.268121}
+
+    elif (Z, A) == (32, 76): # Ge
+        par = {"gA": 1.269, "MGT1": 0.689, "xi31": 0.1040, "xi51": 0.0170, "Q": 2.039061}
+
+    elif (Z, A) == (34, 82): # Se
+        par = {"gA": 1.269, "MGT1": 0.0498, "xi31": 0.1290, "xi51": 0.0272, "Q": 2.9979}
+
+    elif (Z, A) == (40, 96): # Zr
+        par = {"gA": 1.269, "MGT1": 0.0431, "xi31": 0.5101, "xi51": 0.1309, "Q": 3.356097}
+
+    elif (Z, A) == (42, 100): # Mo
         par = {"gA": 1.269, "MGT1": 0.112, "xi31": 0.5646, "xi51": 0.2075, "Q": 3.0344}
+
+    elif (Z, A) == (48, 116): # Cd
+        par = {"gA": 1.269, "MGT1": 0.0651, "xi31": 0.3370, "xi51": 0.1000, "Q": 2.8135} 
+
+    elif (Z, A) == (48, 130): # Te
+        par = {"gA": 1.269, "MGT1": 0.0185, "xi31": 0.2015, "xi51": 0.0420, "Q": 2.527518}         
+
+    elif (Z, A) == (54, 136): # Xe
+        par = {"gA": 1.269, "MGT1": 0.01040, "xi31": 0.3867, "xi51": 0.1207, "Q": 2.457830}
+
     else:
         raise ValueError(f"Unknown isotope (Z={Z}, A={A})")
 
@@ -77,7 +99,7 @@ def QRPA_simko_2018(Z: int, A: int, mode: str, order: int) -> dict:
         raise ValueError(f"Unsupported nuclear_order: {order}")
 
 
-def NSM_menen_2018(Z: int, A: int, mode: str) -> dict:
+def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
     """
     Compute nuclear-shell-model parameters for a supported isotope.
 
@@ -124,7 +146,7 @@ def NSM_menen_2018(Z: int, A: int, mode: str) -> dict:
     if (mode != "2nbb") or (mode != "0nbb"):
         raise ValueError(f"Unsupported mode {mode}")
     if (Z, A) == (20, 48):
-        Q = 2.5
+        Q = 4.268121
 
         E_n = np.array(
             [
@@ -322,7 +344,7 @@ def NSM_menen_2018(Z: int, A: int, mode: str) -> dict:
         )
 
     elif (Z, A) == (32, 76):
-        Q = 2.0
+        Q = 2.039061
 
         E_n = np.array(
             [
@@ -531,6 +553,42 @@ def NSM_menen_2018(Z: int, A: int, mode: str) -> dict:
             ]
         )
 
+    elif (Z, A) == (54, 136):
+        Q = 2.457830
+
+        E_n = np.array(
+            [
+                0.17, 0.63, 0.89, 1.02, 1.05, 1.1, 1.2, 1.3, 1.4, 1.5,
+                1.6, 1.7, 1.9, 2.0, 2.2, 2.3, 2.6, 2.7, 2.9, 3.1,
+                3.3, 3.6, 3.8, 4.0, 4.3, 4.6, 4.8, 5.1, 5.4, 5.7,
+                6.1, 6.3, 6.7, 7.0, 7.3, 7.5, 7.7, 8.1, 8.4, 8.8,
+                9.1, 9.4, 9.8, 10.1, 10.5, 10.9, 11.3, 11.7, 12.0, 12.4,
+                12.8, 13.1, 13.5, 13.9, 14.2, 14.6, 15.1, 16.2, 17.3, 17.7,
+            ]
+        )
+
+        nme_i = np.array(
+            [
+                1., -0.19, -0.25, 0.3, 0.23, -0.13, 0.12, 0.16, -0.23, 0.2,
+                -0.36, -0.24, 0.22, 0.34, 0.35, -0.49, 0.62, -0.91, 0.37, 0.3,
+                0.39, 0.39, 0.45, -0.44, -0.35, -0.36, 0.44, 0.44, -0.55, 0.63,
+                0.85, -1.2, -1.3, -1.9, 3.1, -4., 2.6, 1.4, -1., -0.93,
+                0.8, 0.59, -0.5, 0.35, 0.26, -0.22, 0.17, -0.16, -0.16, 0.14,
+                0.12, 0.092, -0.079, 0.071, -0.07, -0.035, -0.051, -0.039, -0.043, 0.11,
+            ]
+        )
+
+        nme_f = np.array(
+        [
+            0.13, -0.0063, -0.016, 0.036, 0.025, -0.00076, -0.0052, -0.0028, -0.0098, -0.012,
+            0.0084, 0.00058, 0.011, 0.007, 0.006, -0.0086, 0.021, -0.024, 0.0064, 0.0013,
+            -0.0013, 0.0021, -0.013, -0.0032, -0.0038, -0.0067, 0.0083, 0.0066, -0.0093, 0.012,
+            0.013, -0.016, -0.014, -0.016, 0.023, -0.028, 0.017, 0.0091, -0.0057, -0.0064,
+            0.0038, 0.0014, 0.0027, -0.0027, -0.00053, -0.00021, -0.00037, -0.00054, -0.001, 0.00092,
+            -0.00014, -0.0004, -0.00019, -0.00026, 0.000031, 0.00021, -0.00015, 0.00011, -0.000091, -0.000029,
+        ]
+    )
+
     else:
         raise ValueError(f"Unknown isotope (Z={Z}, A={A})")
 
@@ -544,7 +602,7 @@ def NSM_menen_2018(Z: int, A: int, mode: str) -> dict:
     return {"gA": gA, "MGT1": MGT1, "xi31": xi31, "xi51": xi51, "Q": Q}
 
 
-def pnQRPA_suhon_2015(Z: int, A: int, mode: str) -> dict:
+def pnQRPA_suhon_2015(Z: int, A: int, mode: str, order: int) -> dict:
     """
     Return QRPA nuclear matrix elements for a supported isotope and decay
     mode.
@@ -587,7 +645,7 @@ def pnQRPA_suhon_2015(Z: int, A: int, mode: str) -> dict:
     raise ValueError(f"Unknown isotope (Z={Z}, A={A})")
 
 
-def IBM_kotil_2013(Z: int, A: int, mode: str) -> dict:
+def IBM_kotil_2013(Z: int, A: int, mode: str, order: int) -> dict:
     """
     Return interacting-boson-model parameters for a supported isotope and
     decay mode.
@@ -636,11 +694,13 @@ def IBM_kotil_2013(Z: int, A: int, mode: str) -> dict:
     ----------
     J. Barea, J. Kotila, and F. Iachello,
     *Nuclear matrix elements for double-β decay*,
-    https://arxiv.org/pdf/1301.4203
+    
     """
     # convention factor
     cf = me / 1.12 * np.sqrt(A)
     gA = 1.269 * A ** (-0.18)  # assumption of maximal quenching of gA in IBM-2
     if (Z, A, mode) == (54, 136, "2nbb"):
-        return {"gA": gA, "MGT1": 2.76 * cf, "xi31": 0, "xi51": 0, "Q": 2.45783}
+        return {"gA": gA, "MGT1": 2.76 / cf, "xi31": 0, "xi51": 0, "Q": 2.45783}
+    if (Z, A, mode) == (32, 76, "2nbb"):
+        return {"gA": gA, "MGT1": 4.34 / cf, "xi31": 0, "xi51": 0, "Q": 2.039061}
     raise ValueError(f"Unknown isotope (Z={Z}, A={A})")

@@ -59,12 +59,15 @@ def save_scalars(
         MGT=cnf["MGT1"],
         xi31=cnf["xi31"],
         xi51=cnf["xi51"],
+        delta0=cnf["delta0"],
+        delta2=cnf["delta2"],
+        kappa_wm=cnf["kappa_wm"],
     )
 
     phase_space_factors = [
         {
             "order": f"G_{label}",
-            "value_MeV_inv": float(value),
+            "value_MeV_inv": float(cnf["kappa_wm"] * value if label == "M" else value),
         }
         for label, value in G.items()
     ]
@@ -128,6 +131,9 @@ def plot_spectrum(
             MGT=cnf["MGT1"],
             xi31=cnf.get("xi31", 0.0),
             xi51=cnf.get("xi51", 0.0),
+            delta0=cnf.get("delta0", 1.0),
+            delta2=cnf.get("delta2", 1.0),
+            kappa_wm=cnf.get("kappa_wm", 0.0),
         )
 
         x_values = Tee / cnf["Q"]

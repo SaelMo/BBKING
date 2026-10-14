@@ -9,6 +9,7 @@ import helpers.integrand as int
 import helpers.io.input as input
 import helpers.io.output as output
 import helpers.io.plot_generator as plots
+import helpers.nuclear.nuclear_chiral as chiral
 import helpers.nuclear.nuclear_models as nmodel
 import helpers.nuclear.nuclear_radius as nuc_rad
 
@@ -83,6 +84,8 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
         raise ValueError(f"invalid MGT1: {cnf['MGT1']}, must be between 0.01 and 10")
     ########## add Fermi/pion/weak correction inputs here ##########
 
+    
+    cnf["delta0"], cnf["delta2"] = chiral.chiral_corr(cnf)
     return energy
 
 
@@ -255,6 +258,14 @@ def setup_integrand(
         phase-space factors `H`. `H` is empty when no angular observable is
         requested.
     """
+    modes = {cnf["output_mode"]} if isinstance(cnf["output_mode"], str) else set(cnf["output_mode"])
+    if (cnf["chiral_correction"] or cnf["weak_magnetism"]) and (
+        {"ang_cor", "dGamma/dTe1dTe2dy12"} & modes
+    ):
+        raise NotImplementedError(
+            "Chiral and weak-magnetism corrections are not implemented for angular observables."
+        )
+
     G, H = int.GH(
         energy,
         cnf["Q"],
@@ -263,6 +274,7 @@ def setup_integrand(
         cnf["nuclear_order"],
         cnf["output_mode"],
         radiative=radiative,
+        weak_magnetism=cnf["weak_magnetism"],
         gVmu=gVmu,
     )
 
@@ -323,6 +335,9 @@ def main():
         E=E,
         radiative=radiative,
         gVmu=gVmu,
+        delta0=cnf["delta0"],
+        delta2=cnf["delta2"],
+        kappa_wm=cnf["kappa_wm"],
     )
 
     print("Finished setting up integrand. Computing observables...")

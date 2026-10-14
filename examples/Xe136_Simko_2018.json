@@ -1,5 +1,5 @@
 {
-    "project_name" : "Xe136_2nbb_example",
+    "project_name" : "Xe136_2nbb_chiral_fermi_noweak_norad",
     "output_folder" : "/Users/ianth/Thesis/BBKING_output",
     "output_mode" :  ["T1/2", "dGamma/dTee"],
     "interaction" : "2nbb",
@@ -12,5 +12,8 @@
     "full_pr": true,
     "energy_bin_width": 0.001,
     "debug": false,
-    "radiative_correction": true
+    "radiative_correction": false,
+    "chiral_correction": true,
+    "weak_magnetism": false,
+    "double_fermi": true
 }

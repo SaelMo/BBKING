@@ -266,7 +266,7 @@ def validate_config(cnf):
     for f in (
         "radiative_correction",
         "double_fermi",
-        "pion_correction",
+        "chiral_correction",
         "weak_magnetism",
         "hard_radcorr",
         "full_pr",
@@ -275,6 +275,11 @@ def validate_config(cnf):
             cnf[f] = False
         elif not isinstance(cnf[f], bool):
             raise TypeError(f"{f} must be bool")
+    if cnf["double_fermi"] and not cnf["chiral_correction"]:
+        raise ValueError("double_fermi has no effect when chiral_correction is false")
+    if (cnf["chiral_correction"] or cnf["weak_magnetism"]) and str(cnf["interaction"]) != "2nbb":
+        raise ValueError("chiral_correction and weak_magnetism are only implemented for 2nbb")
+    
     if cnf["hard_radcorr"] and kappa != -1:
         raise ValueError("hard_radcorr is only valid for kappa=-1")
     debug = cnf.get("debug", False)

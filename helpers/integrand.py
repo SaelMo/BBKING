@@ -55,7 +55,7 @@ def tildeIn(a: ArrayLike, b: ArrayLike, n: str) -> FloatArray:
     raise ValueError("n must be one of: '0', '2', '22', or '4'.")
 
 
-def _labels(order: int) -> tuple[str, ...]:
+def _labels(order: int, weak_magnetism: bool =False) -> tuple[str, ...]:
     """
     Return the phase-space-factor labels required at a nuclear expansion order.
 
@@ -80,11 +80,8 @@ def _labels(order: int) -> tuple[str, ...]:
     """
     if isinstance(order, bool) or order not in (0, 1, 2):
         raise ValueError("nuclear order must be 0, 1, or 2.")
-    if order == 0:
-        return ("0",)
-    if order == 1:
-        return ("0", "2")
-    return ("0", "2", "22", "4")
+    labels = {0: ("0",), 1: ("0", "2"), 2: ("0", "2", "22", "4")}[order]
+    return labels + ("M",) if weak_magnetism else labels
 
 
 def _phase_space_prefactor() -> float:
@@ -300,7 +297,10 @@ def _phase_space_integral(
 
     integrand = sum_energy[:, None] * base * correction
 
-    integrand *= tildeIn(neutrino_sum, energy_difference, label)
+    if label == "M":
+        integrand *= _wm_kernel(electron_1, electron_2)
+    else:
+        integrand *= tildeIn(neutrino_sum, energy_difference, label)
 
     prefactor = _phase_space_prefactor()
 
@@ -316,6 +316,7 @@ def GH(
     order: int,
     output_mode: Sequence[str] | str,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
+    weak_magnetism: bool = False,
     gVmu: float = 1.0,
     quadrature_order: int = 64,
 ) -> tuple[PhaseSpaceFactors, PhaseSpaceFactors]:
@@ -389,13 +390,12 @@ def GH(
     if radiative is not None and need_h:
         raise NotImplementedError("Radiatively corrected H factors are not yet implemented.")
 
-    labels = _labels(order)
     fermi = _interpolator(energy_list, F, "F")
     current = _interpolator(energy_list, E, "E")
 
     G_tree: PhaseSpaceFactors = {}
 
-    for label in labels:
+    for label in _labels(order, weak_magnetism):
         G_tree[label] = _phase_space_integral(
             Q,
             label,
@@ -432,7 +432,7 @@ def GH(
                 quadrature_order=quadrature_order,
                 radiative=None,
             )
-            for label in labels
+            for label in _labels(order)
         }
         if need_h
         else {}
@@ -440,12 +440,25 @@ def GH(
 
     return G, H
 
+def _coefficients(xi31, xi51, delta0, delta2, kappa_wm):
+    x2 = xi31**2
+    return {
+        "0": delta0,
+        "2": delta2 * xi31,
+        "22": delta0 * x2 / 3.0,
+        "4": delta2 * xi51 + delta0 * x2 / 3.0,
+        "M": kappa_wm,                      # 2 gM / (3 mN gA), 0 if WM is off
+    }
+
+def _wm_kernel(electron_1, electron_2):
+    return (electron_1 + electron_2) * (2 * electron_1 * electron_2 - me**2) / (electron_1 * electron_2)
 
 def _shape_weights(
     neutrino_sum: ArrayLike,
     energy_difference: ArrayLike,
     xi31: float,
     xi51: float,
+    delta0=1.0, delta2=1.0, kappa_wm=0.0, electron_1=None, electron_2=None
 ) -> tuple[FloatArray, FloatArray]:
     """
     Calculate nuclear-expansion weights for energy and angular observables.
@@ -473,7 +486,11 @@ def _shape_weights(
     i4 = tildeIn(neutrino_sum, energy_difference, "4")
     xi31_squared = xi31**2
 
-    energy_weight = 1.0 + xi31 * i2 + xi31_squared * i22 / 3.0 + (xi51 + xi31_squared / 3.0) * i4
+    c = _coefficients(xi31, xi51, delta0, delta2, kappa_wm)
+    energy_weight = c["0"] + c["2"] * i2 + c["22"] * i22 + c["4"] * i4
+    if kappa_wm != 0.0:
+        energy_weight = energy_weight + c["M"] * _wm_kernel(electron_1, electron_2)
+
     angular_weight = (
         1.0 + xi31 * i2 + 5.0 * xi31_squared * i22 / 9.0 + (xi51 + 2.0 * xi31_squared / 9.0) * i4
     )
@@ -688,6 +705,9 @@ def spectrum_Tee(
     E: np.ndarray | None = None,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None = None,
     gVmu: float = 1.0,
+    delta0: float = 1.0,
+    delta2: float = 1.0,
+    kappa_wm: float = 0.0,
 ) -> FloatArray:
     """
     Calculate the summed-electron kinetic-energy spectrum.
@@ -784,6 +804,11 @@ def spectrum_Tee(
             energy_difference,
             xi31,
             xi51,
+            delta0=delta0,
+            delta2=delta2,
+            kappa_wm=kappa_wm,
+            electron_1=electron_1,
+            electron_2=electron_2,
         )
 
         fermi_pair = fermi(kinetic_1) * fermi(kinetic_2)
@@ -808,7 +833,7 @@ def spectrum_Tee(
                 axis=1,
             )
             radiative_leading += (gVmu**4 - 1.0) * fermi_pair
-            weighted_correction += radiative_leading - fermi_pair
+            weighted_correction += delta0 * (radiative_leading - fermi_pair)
 
         integrand = sum_energy * base * weighted_correction
         integral = 0.5 * maximum_difference * np.sum(weights * integrand)
@@ -847,6 +872,7 @@ def _combine_factors(
     xi31: float,
     xi51: float,
     angular: bool,
+    delta0=1.0, delta2=1.0, kappa_wm=0.0
 ) -> float:
     """
     Combine expansion phase-space factors into a total G or H factor.
@@ -874,16 +900,16 @@ def _combine_factors(
         If a non-zero expansion coefficient requires a factor that is absent
         from `factors`.
     """
-    xi31_squared = xi31**2
-    coefficients = (
-        ("0", 1.0),
-        ("2", xi31),
-        ("22", 5.0 * xi31_squared / 9.0 if angular else xi31_squared / 3.0),
-        (
-            "4",
-            xi51 + 2.0 * xi31_squared / 9.0 if angular else xi51 + xi31_squared / 3.0,
-        ),
-    )
+    if angular:
+        xi31_squared = xi31**2
+        coefficients = (
+            ("0", 1.0),
+            ("2", xi31),
+            ("22", 5.0 * xi31_squared / 9.0),
+            ("4", xi51 + 2.0 * xi31_squared / 9.0),
+        )
+    else:
+        coefficients = tuple(_coefficients(xi31, xi51, delta0, delta2, kappa_wm).items())
 
     total = 0.0
     for label, coefficient in coefficients:
@@ -941,6 +967,9 @@ def decay_rate(
     MGT: float,
     xi31: float = 0.0,
     xi51: float = 0.0,
+    delta0: float = 1.0,
+    delta2: float = 1.0,
+    kappa_wm: float = 0.0,
 ) -> float:
     """
     Calculate the total two-neutrino double-beta-decay rate.
@@ -970,7 +999,7 @@ def decay_rate(
     KeyError
         If a required phase-space factor is absent.
     """
-    total_factor = _combine_factors(G, xi31, xi51, angular=False)
+    total_factor = _combine_factors(G, xi31, xi51, angular=False, delta0=delta0, delta2=delta2, kappa_wm=kappa_wm)
     rate = np.log(2.0) * gA**4 * MGT**2 * total_factor
 
     if not np.isfinite(rate) or rate <= 0.0:
