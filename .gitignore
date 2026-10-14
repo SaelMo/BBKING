@@ -216,3 +216,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# temp BBKING folder
+/o/
+
+# temp RADIAL files
+/radial/a.out
+/radial/res.dat
+/radial/SPLERR.dat
+/radial/SPLINE-error.dat
+

@@ -12,12 +12,6 @@ routines for two-neutrino double-beta decay. Two classes of
 beyond-leading-order nuclear effects are implemented: **pion-exchange
 chiral corrections** and **weak-magnetism corrections**.
 
-.. note::
-
-   Both corrections are reserved and not yet active in the calculation
-   pipeline. The ``pion_correction`` and ``weak_magnetism`` flags are
-   validated and stored but not applied.
-
 Pion-exchange chiral corrections
 ---------------------------------
 

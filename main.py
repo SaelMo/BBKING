@@ -82,10 +82,11 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
         raise ValueError(f"invalid Q: {cnf['Q']}, must be between 0.1 and 5")
     if not (10 > cnf["MGT1"] > 0.01):
         raise ValueError(f"invalid MGT1: {cnf['MGT1']}, must be between 0.01 and 10")
-    ########## add Fermi/pion/weak correction inputs here ##########
-
+    
+    # chiral corrections
     
     cnf["delta0"], cnf["delta2"] = chiral.chiral_corr(cnf)
+
     return energy
 
 

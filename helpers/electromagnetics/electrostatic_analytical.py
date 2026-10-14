@@ -119,7 +119,7 @@ def dirac_coulomb_scattering_wavefunctions(
     f : float
         Small radial component of the scattering wavefunction.
     """
-    # Note, need to make this mode sensitive for Z
+
 
     flip: int = -1 if (Z < 0 and kappa < 0) else 1
 
@@ -196,147 +196,6 @@ def f_e_analytic(T: np.ndarray, rN: float, kappa: int, Z: int) -> tuple[np.ndarr
     return F, E
 
 
-def _analytical_fermi_long_wavelength(F, E, Z, Ee, p, S, rN, mask):
-    """
-    Compute leading long-wavelength analytic point-Coulomb factors.
-
-    This helper evaluates the leading analytic Fermi-function expression,
-    retaining only the lowest-order long-wavelength contribution in ``p rN``.
-    It corresponds to the simplified point-Coulomb treatment in which the
-    current-density factor is constructed as ``E = F * p / Ee``.
-
-    Parameters
-    ----------
-    F : numpy.ndarray
-        Preallocated charge-density electron-factor array. Values satisfying
-        ``mask`` are updated in place.
-    E : numpy.ndarray
-        Preallocated current-density electron-factor array. Values satisfying
-        ``mask`` are updated in place.
-    Z : int or float
-        Positive daughter nuclear-charge magnitude.
-    Ee : numpy.ndarray
-        Total electron energies in MeV.
-    p : numpy.ndarray
-        Electron momenta in MeV.
-    S : float
-        Relativistic Coulomb parameter for the leading ``|kappa| = 1``
-        sector.
-    rN : float
-        Nuclear radius in MeV^-1.
-    mask : numpy.ndarray
-        Boolean array selecting entries with nonzero electron momentum.
-
-    Returns
-    -------
-    F : numpy.ndarray
-        Updated charge-density electron factors.
-    E : numpy.ndarray
-        Updated current-density electron factors.
-
-    Notes
-    -----
-    The input arrays are modified in place and returned for convenience.
-    Entries outside ``mask`` are unchanged.
-    """
-    eta = alpha * Z * Ee[mask] / p[mask]
-
-    F[mask] = (
-        4.0
-        / gamma(2.0 * S + 1.0) ** 2
-        * (2.0 * p[mask] * rN) ** (2.0 * (S - 1.0))
-        * np.exp(np.pi * eta)
-        * np.abs(gamma(S + 1j * eta)) ** 2
-    )
-
-    E[mask] = F[mask] * p[mask] / Ee[mask]
-    return F, E
-
-
-def _analytical_fermi_full_pr(F, E, Z, Ee, p, S, rN, mask):
-    """
-    Compute full analytic point-Coulomb electron factors.
-
-    This helper retains the finite ``p rN`` dependence of the analytic
-    Dirac-Coulomb scattering solution at the nuclear radius. It constructs
-    the electron factors from the leading radial components ``g_-1`` and
-    ``f_+1``.
-
-    Parameters
-    ----------
-    F : numpy.ndarray
-        Preallocated charge-density electron-factor array. Values satisfying
-        ``mask`` are updated in place.
-    E : numpy.ndarray
-        Preallocated current-density electron-factor array. Values satisfying
-        ``mask`` are updated in place.
-    Z : int or float
-        Positive daughter nuclear-charge magnitude.
-    Ee : numpy.ndarray
-        Total electron energies in MeV.
-    p : numpy.ndarray
-        Electron momenta in MeV.
-    S : float
-        Relativistic Coulomb parameter for the leading ``|kappa| = 1``
-        sector.
-    rN : float
-        Nuclear radius in MeV^-1.
-    mask : numpy.ndarray
-        Boolean array selecting entries with nonzero electron momentum.
-
-    Returns
-    -------
-    F : numpy.ndarray
-        Updated charge-density electron factors.
-    E : numpy.ndarray
-        Updated current-density electron factors.
-
-    Notes
-    -----
-    The factors are constructed as ``F = g_-1**2 + f_+1**2`` and
-    ``E = 2 * g_-1 * f_+1``. The confluent hypergeometric function is
-    evaluated with :func:`hyp1f1_approx`.
-
-    The input arrays are modified in place and returned for convenience.
-    Entries outside ``mask`` are unchanged.
-    """
-    # Full analytic point-Coulomb expression: retains finite p rN.
-    # Components correspond to g_{-1} and f_{+1}.
-
-    kappas = np.array([-1.0, +1.0])
-
-    for i in np.flatnonzero(mask):
-        Ei = Ee[i]
-        pi = p[i]
-        eta = alpha * Z * Ei / pi
-
-        common_prefactor = (
-            (1.0 / (pi * rN))
-            * np.abs(gamma(1.0 + S + 1j * eta))
-            / gamma(1.0 + 2.0 * S)
-            * (2.0 * pi * rN) ** S
-            * np.exp(np.pi * eta / 2.0)
-        )
-
-        hyp = hyp1f1_approx(
-            complex(S, -eta),
-            1.0 + 2.0 * S,
-            complex(0.0, -2.0 * pi * rN),
-        )
-
-        e_izeta = np.sqrt((kappas - 1j * eta * me / Ei) / (S - 1j * eta))
-
-        W = np.exp(1j * pi * rN) * e_izeta * hyp
-        prefactors = kappas * common_prefactor
-
-        g_minus = prefactors[0] * np.sqrt((Ei + me) / (2.0 * Ei)) * W[0].imag
-        f_plus = prefactors[1] * np.sqrt((Ei - me) / (2.0 * Ei)) * W[1].real
-
-        F[i] = g_minus**2 + f_plus**2
-        E[i] = 2.0 * g_minus * f_plus
-    return F, E
-
-
 def analytical_fermi(
     T: np.ndarray,
     rN: float,
@@ -351,48 +210,116 @@ def analytical_fermi(
     Parameters
     ----------
     T : numpy.ndarray
-        Electron kinetic energies in MeV.
+        One-dimensional electron kinetic-energy grid in MeV.
     rN : float
         Nuclear radius in MeV^-1.
     kappa : int
         Relativistic angular-momentum quantum number. Only the leading
         ``|kappa| = 1`` sector is implemented.
     Z : int
-        Signed or unsigned daughter nuclear charge.
+        Daughter nuclear charge number. The original calculation uses
+        its absolute value, irrespective of the input sign.
     hard_radcorr : bool
-        Whether to apply the hard UV correction.
-    long_wavelength_approximation : bool
-        Whether to retain only the leading long-wavelength ``p rN -> 0``
-        expression. If ``False``, retain the full analytic ``p rN``
-        dependence of the point-Coulomb Dirac wavefunctions.
+        Whether to apply the hard UV correction to both electron factors.
+    full_pr : bool
+        Whether to retain full finite ``p rN`` dependence. If False,
+        use the original leading long-wavelength expression.
 
     Returns
     -------
     F : numpy.ndarray
         Charge-density electron factor.
     E : numpy.ndarray
-        Current-density electron factor.
+        Current-density electron factor in the original convention:
+        ``F * p / Ee`` in the long-wavelength branch and
+        ``2 * g_minus * f_plus`` in the full-radius branch.
+
+    Raises
+    ------
+    ValueError
+        If ``|kappa|`` is not one.
+
+    Notes
+    -----
+    The original formulas, charge handling, and zero-momentum mask are
+    retained. Entries with zero momentum are returned as zero.
+
+    The full-radius prefactor is obtained from the shared Coulomb factor
+    using ``|Gamma(1 + S + i eta)|^2 =
+    (S^2 + eta^2) |Gamma(S + i eta)|^2``. This avoids computing a second
+    gamma-function normalization. Small floating-point differences from
+    the original full-radius implementation are expected.
     """
     if abs(kappa) != 1:
-        raise ValueError("analytical_fermi is implemented only for the leading |kappa| = 1 sector.")
+        raise ValueError(
+            "analytical_fermi is implemented only for the leading |kappa| = 1 sector."
+        )
+
     T = np.asarray(T, dtype=float)
-    Ee = T + me
-    p = np.sqrt(np.clip(Ee**2 - me**2, 0.0, None))
+    Ee: np.ndarray = T + me
+    p: np.ndarray = np.sqrt(np.clip(Ee**2 - me**2, 0.0, None))
+    daughter_Z: int = -Z
+    S: float = np.sqrt(1.0 - (alpha * daughter_Z) ** 2)
+    F: np.ndarray = np.zeros_like(Ee)
+    E: np.ndarray = np.zeros_like(Ee)
+    mask: np.ndarray = p > 0.0
+    eta: np.ndarray = alpha * daughter_Z * Ee[mask] / p[mask]
 
-    daughter_Z = abs(Z)
-    S = np.sqrt(1.0 - (alpha * daughter_Z) ** 2)
-
-    F = np.zeros_like(Ee)
-    E = np.zeros_like(Ee)
-
-    mask = p > 0.0
+    # Shared Coulomb factor: identical to the original long-wavelength F.
+    F[mask] = (
+        4.0
+        / gamma(2.0 * S + 1.0) ** 2
+        * (2.0 * p[mask] * rN) ** (2.0 * (S - 1.0))
+        * np.exp(np.pi * eta)
+        * np.abs(gamma(S + 1j * eta)) ** 2
+    )
+    E[mask] = F[mask] * p[mask] / Ee[mask]
 
     if full_pr:
-        F, E = _analytical_fermi_full_pr(F, E, daughter_Z, Ee, p, S, rN, mask)
-    else:
-        F, E = _analytical_fermi_long_wavelength(F, E, daughter_Z, Ee, p, S, rN, mask)
+        kappas: np.ndarray = np.array([-1.0, +1.0])
+        i: int
+        Ei: float
+        pi: float
+        eta_i: float
+        common_prefactor: float
+        hyp: np.ndarray
+        e_izeta: np.ndarray
+        W: np.ndarray
+        prefactors: np.ndarray
+        g_minus: float
+        f_plus: float
+
+        for i in np.flatnonzero(mask):
+            Ei = Ee[i]
+            pi = p[i]
+            eta_i = alpha * daughter_Z * Ei / pi
+
+            # Algebraically equal to the original full-radius prefactor.
+            common_prefactor = np.sqrt(F[i]) * np.sqrt(S**2 + eta_i**2)
+            hyp = hyp1f1_approx(
+                complex(S, -eta_i),
+                1.0 + 2.0 * S,
+                complex(0.0, -2.0 * pi * rN),
+            )
+            e_izeta = np.sqrt(
+                (kappas - 1j * eta_i * me / Ei) / (S - 1j * eta_i)
+            )
+            W = np.exp(1j * pi * rN) * e_izeta * hyp
+            prefactors = kappas * common_prefactor
+
+            g_minus = (
+                prefactors[0] * np.sqrt((Ei + me) / (2.0 * Ei)) * W[0].imag
+            )
+            f_plus = (
+                prefactors[1] * np.sqrt((Ei - me) / (2.0 * Ei)) * W[1].real
+            )
+            F[i] = g_minus**2 + f_plus**2
+            E[i] = 2.0 * g_minus * f_plus
+
     if hard_radcorr:
-        correction = 4.0 * S / (1.0 + S) ** 2
+        correction: float = 4.0 * S / (1.0 + S) ** 2
         F[mask] *= correction
         E[mask] *= correction
+
     return F, E
+

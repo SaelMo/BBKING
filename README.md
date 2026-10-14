@@ -24,6 +24,25 @@ BBKING is run by providing a JSON file to the Python script `main.py <example.js
 
 The program involves a large number of input checks, but it is the responsibility of the user to compare BBKING's output with their own calculations or those in the literature.
 
+### Xe-136 literature-validation configuration
+
+Run the all-corrections Xe-136 example from the repository root with:
+
+```console
+python main.py --config examples/Xe136_test.json
+```
+
+The pytest suite in `tests/test_xe36.py` exercises both analytical
+point-Coulomb options, the finite-size Thomas-Fermi model, radiative
+corrections, chiral corrections, weak magnetism, and the double-Fermi term.
+It checks the QRPA inputs from Šimković et al. (2018), the Xe-136 correction
+shifts from el Morabit et al. (arXiv:2412.14160), and the applicable
+point-Coulomb equations. Ghinescu and Stoica (arXiv:2601.10247) is the newest
+kinematic-factor calculation identified for this benchmark; its DHFS atomic
+wavefunctions include exchange and phase-shift effects beyond BBKING's
+Thomas-Fermi model, so it is a comparison target rather than an exact
+like-for-like equality.
+
 ---
 
 ## Configuration Options

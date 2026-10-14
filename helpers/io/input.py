@@ -148,6 +148,9 @@ def validate_config(cnf):
         "0nbbMAJ7",
     ):
         raise ValueError(f"invalid interaction: {cnf['interaction']}")
+    
+    if str(cnf["interaction"]) != "2nbb":
+        raise ValueError("For version 0.5 only 2νββ has been implemented")
     # proton number
 
     Z = cnf["proton_number"]

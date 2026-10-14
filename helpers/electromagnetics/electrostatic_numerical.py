@@ -5,12 +5,12 @@ import numpy as np
 from scipy.integrate import quad
 from scipy.interpolate import CubicSpline
 
-from helpers.constants import Eh, a0, fmMeV, out_dir
+from helpers.constants import Eh, Nmax, a0, fmMeV, out_dir, rsteps, tsteps
 
 from . import radial
 
 
-def thomas_fermi(tsteps: int = 100, Nmax: int = 5000) -> tuple[np.ndarray, np.ndarray]:
+def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np.ndarray]:
     """
     Compute the semi-analytical Thomas-Fermi screening function using the
     Majorana expansion method.
@@ -87,7 +87,7 @@ def example_pot(
     model: str,
     custom_pot: Path | None,
     rmax: float = 10 * a0 / fmMeV,
-    rsteps: int = 25000,
+    rsteps: int = rsteps,
 ) -> Path:
     """
     Generate a radial electrostatic potential grid and write it to a CSV file.

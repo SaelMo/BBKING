@@ -62,12 +62,10 @@ def Ieps(b1: np.ndarray, b2: np.ndarray, y12: np.ndarray) -> np.ndarray:
     Compute the dimensionally regularised angular function.
 
     This function arises in the treatment of the factor
-
-    .. math::
-
-       (p_{e_1} \\cdot p_{\\gamma})^{-1}
-       (p_{e_2} \\cdot p_{\\gamma})^{-1}
-
+    ```
+    p_e1 * p_gamma^-1
+    p_e2 * p_gamma^-1
+    ```
     in radiative corrections to double-beta decay.
 
     Parameters

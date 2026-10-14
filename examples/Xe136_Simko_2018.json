@@ -15,5 +15,5 @@
     "radiative_correction": false,
     "chiral_correction": true,
     "weak_magnetism": false,
-    "double_fermi": true
+    "double_fermi": false
 }

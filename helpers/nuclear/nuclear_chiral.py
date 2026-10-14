@@ -63,7 +63,7 @@ def pnQRPA_suhon_2015_pion(cnf: dict) -> dict:
         if cnf["double_fermi"]:
             nmes["MGTVV_mpi"] = isotopes[(cnf['proton_number'], cnf['nucleon_number'])][True]["MGTVV_mpi"]
     except KeyError:
-        raise ValueError(f"Unknown isotope (Z={cnf['proton_number']}, A={cnf['nucleon_number']})") from None
+        raise ValueError(f"Chiral corrections are not implemented for (Z={cnf['proton_number']}, A={cnf['nucleon_number']})") from None
 
     return nmes
 
