@@ -4,29 +4,28 @@ import os
 from numpy import sqrt
 
 citation_dictionary = {
-    "CODATA 2022": "Mohr, P. , Newell, D. , Taylor, B. and Tiesinga, E. (2025),CODATA Recommended Values of the Fundamental Physical Constants: 2022, Reviews of Modern Physics, [online], https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=958143 (Accessed June 6, 2026)",
-    "PDG 2024": "Particle Data Group (2024), Review of Particle Physics, https://ccwww.kek.jp/pdg/2024/reviews/rpp2024-rev-vud-vus.pdf (Accessed June 6, 2026)",
+    "PDG 2026": "Particle Data Group (2026), Review of Particle Physics, F. Takahashi et al. (Particle Data Group), Int. J. Mod. Phys. A 41, 2630011 (2026), (Acessed Oct 13, 2026)",
 }
 
 #################################################################
 # PHYSICAL CONSTANTS
 #################################################################
-me = 0.51099895069  # electron mass, [MeV], CODATA 2022
-alpha = 7.2973525643e-3  # fine structure constant, [-], CODATA 2022
+me = 0.51099895069  # electron mass, [MeV], PDG 2026
+alpha = 7.2973525643e-3  # fine structure constant, [-], PDG 2026
 Gbeta = (
-    1.1663787e-11 * 0.97413
-)  # Fermi coupling constant including CKM, [MeV^-2], CODATA 2022 * PDG 2024
-Fpi = 130.2 / sqrt(2)  # pion decay constant, PDG 2024 [MeV^-1],
-mN = (938.27208816 + 939.56542052) / 2  # nucleon mass, [MeV], PDG 2024
+    1.1663785e-11 * 0.97367
+)  # Fermi coupling constant including V_ud CKM element, [MeV^-2], PDG 2026 * PDG 2026
+Fpi = 130.2 / sqrt(2)  # pion decay constant, PDG 2026 [MeV^-1],
+mN = (938.27208943 + 939.56542194) / 2  # nucleon mass, [MeV], PDG 2026
 
 #################################################################
 # UNIT CONVERSION FACTORS
 #################################################################
-fmMeV = 197.3269804  # fmMeV value to turn distance to inverse energy, CODATA 2022
-hbar = 6.582119569e-22  # hbar in MeV*s, CODATA 2022
+fmMeV = 197.3269804  # fmMeV value to turn distance to inverse energy, PDG 2026
+hbar = 6.582119569e-22  # hbar in MeV*s, PDG 2026
 sectoyr = 1 / (3600 * 24 * 365.25)  # seconds to years conversion factor, Julian year
-Eh = 27.211386245981  # Hartree energy in eV, CODATA 2022
-a0 = 5.29177210544e-11 * 1e15  # Bohr radius in fm, CODATA 2022
+Eh = alpha**2*me*1e6  # Hartree energy in eV, PDG 2026
+a0 = 0.529177210544e-10 * 1e15  # Bohr radius in fm, PDG 2026
 
 #################################################################
 # DEFAULT PATHS
