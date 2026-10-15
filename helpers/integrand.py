@@ -1,3 +1,5 @@
+"""Phase-space integrations and differential observables for 2nu beta beta decay."""
+
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
@@ -63,6 +65,8 @@ def _labels(order: int, weak_magnetism: bool =False) -> tuple[str, ...]:
     ----------
     order : int
         Nuclear expansion order. Supported values are 0, 1, and 2.
+    weak_magnetism : bool, default=False
+        If true, include the additional weak-magnetism label ``"M"``.
 
     Returns
     -------
@@ -355,7 +359,8 @@ def GH(
     -------
     G : PhaseSpaceFactors
         Energy-spectrum phase-space factors, keyed by `"0"`, `"2"`, `"22"`,
-        and `"4"` as required by `order`.
+        and `"4"` as required by `order`; includes `"M"` when
+        `weak_magnetism` is true.
     H : PhaseSpaceFactors
         Angular-correlation phase-space factors. An empty dictionary is
         returned when no angular observable is requested.
@@ -441,6 +446,7 @@ def GH(
     return G, H
 
 def _coefficients(xi31, xi51, delta0, delta2, kappa_wm):
+    """Return the energy-spectrum coefficients for each expansion factor."""
     x2 = xi31**2
     return {
         "0": delta0,
@@ -451,6 +457,7 @@ def _coefficients(xi31, xi51, delta0, delta2, kappa_wm):
     }
 
 def _wm_kernel(electron_1, electron_2):
+    """Return the energy-dependent weak-magnetism kernel for two electrons."""
     return (electron_1 + electron_2) * (2 * electron_1 * electron_2 - me**2) / (electron_1 * electron_2)
 
 def _shape_weights(
@@ -473,6 +480,16 @@ def _shape_weights(
         Nuclear ratio associated with the first higher-order correction.
     xi51 : float
         Nuclear ratio associated with the next higher-order correction.
+    delta0 : float, default=1.0
+        Multiplicative shift applied to the leading and quadratic-order terms.
+    delta2 : float, default=1.0
+        Multiplicative shift applied to the linear and fifth-order terms.
+    kappa_wm : float, default=0.0
+        Weak-magnetism coefficient. A nonzero value adds the weak-magnetism
+        kernel using ``electron_1`` and ``electron_2``.
+    electron_1, electron_2 : ArrayLike, optional
+        Total electron energies in MeV, required when ``kappa_wm`` is
+        nonzero.
 
     Returns
     -------
@@ -888,6 +905,13 @@ def _combine_factors(
     angular : bool
         If `False`, use energy-spectrum coefficients. If `True`, use
         angular-correlation coefficients.
+    delta0 : float, default=1.0
+        Leading contribution correction multiplier, used for energy
+        observables.
+    delta2 : float, default=1.0
+        Higher-order correction multiplier, used for energy observables.
+    kappa_wm : float, default=0.0
+        Weak-magnetism coefficient, used for energy observables.
 
     Returns
     -------
@@ -986,6 +1010,12 @@ def decay_rate(
         Nuclear ratio associated with the first higher-order correction.
     xi51 : float, default=0.0
         Nuclear ratio associated with the next higher-order correction.
+    delta0 : float, default=1.0
+        Leading contribution correction multiplier.
+    delta2 : float, default=1.0
+        Higher-order contribution correction multiplier.
+    kappa_wm : float, default=0.0
+        Weak-magnetism coefficient.
 
     Returns
     -------

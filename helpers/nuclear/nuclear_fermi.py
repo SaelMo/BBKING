@@ -6,11 +6,11 @@ def pnQRPA_suhon_2015_fermi(Z: int, A: int, mode: str) -> dict:
     Parameters
     ----------
     Z : int
-        Proton number of the isotope.
+        Proton number of the parent isotope.
     A : int
-        Mass number of the isotope.
+        Mass number of the parent isotope.
     mode : str
-        Double-beta decay mode. Currently, only ``"2nbb"`` is supported.
+        Decay interaction. Only ``"2nbb"`` is supported.
 
     Returns
     -------

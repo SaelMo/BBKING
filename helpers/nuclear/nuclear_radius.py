@@ -13,10 +13,9 @@ def empirical_rn(A: int) -> float:
     Returns
     -------
     float
-        Nuclear radius in MeV^-1, calculated using the empirical relation
-
-
-        ```r_N = 1.2A^1/3``` [MeV^-1].
+        Nuclear radius in MeV^-1, calculated as
+        ``1.2 * A**(1/3) / fmMeV``. The empirical radius before conversion
+        is ``1.2 * A**(1/3)`` fm.
     """
     return 1.2 * A ** (1 / 3) / fmMeV
 

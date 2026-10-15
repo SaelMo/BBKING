@@ -1,3 +1,5 @@
+"""Serialization and plotting helpers for BBKING calculation outputs."""
+
 import json
 from pathlib import Path
 
@@ -19,7 +21,19 @@ plt.rcParams.update(
 
 
 def save_config(cnf: dict) -> None:
-    """Write the resolved run configuration to a JSON file."""
+    """
+    Write the resolved run configuration to JSON.
+
+    Parameters
+    ----------
+    cnf : dict
+        Validated and calculation-ready configuration.
+
+    Notes
+    -----
+    Writes ``config_<project_name>.json`` directly under ``output_folder``.
+    NumPy scalar values are converted to their Python scalar equivalents.
+    """
 
     output_path = Path(cnf["output_folder"]) / f"config_{cnf['project_name']}.json"
 
@@ -51,7 +65,9 @@ def save_scalars(
 
     Notes
     -----
-    Output: ``<output_folder>/scalars_<project_name>.json``
+    Writes ``scalars_<project_name>.json`` directly under ``output_folder``.
+    Phase-space factors are stored in ``value_MeV_inv`` fields; the decay
+    rate and half-life are reported in inverse years and years, respectively.
     """
     rate = decay_rate(
         G,
@@ -99,7 +115,24 @@ def save_spectrum(
     Tee: np.ndarray,
     dGamma_dTee: np.ndarray,
 ) -> None:
-    """Write the summed-electron differential decay spectrum to a CSV file."""
+    """
+    Write the summed-electron differential decay spectrum to CSV.
+
+    Parameters
+    ----------
+    cnf : dict
+        Validated configuration providing ``output_folder`` and
+        ``project_name``.
+    Tee : numpy.ndarray
+        Summed-electron kinetic energy in MeV.
+    dGamma_dTee : numpy.ndarray
+        Differential decay rate per MeV in natural units.
+
+    Notes
+    -----
+    Writes ``spectrum_<project_name>.csv`` with columns ``Tee_MeV`` and
+    ``dGamma_dTee``.
+    """
 
     output_path = Path(cnf["output_folder"]) / f"spectrum_{cnf['project_name']}.csv"
 
@@ -122,7 +155,31 @@ def plot_spectrum(
     G: dict[str, float],
     normalise: bool = False,
 ) -> None:
-    """Plot the summed-electron two-neutrino double-beta-decay spectrum."""
+    """
+    Plot the summed-electron two-neutrino double-beta-decay spectrum.
+
+    Parameters
+    ----------
+    cnf : dict
+        Calculation configuration containing ``output_folder``, ``project_name``,
+        and ``Q``; normalized plots also require the nuclear inputs used by
+        :func:`helpers.integrand.decay_rate`.
+    Tee : numpy.ndarray
+        Summed-electron kinetic energy in MeV.
+    dGamma_dTee : numpy.ndarray
+        Differential decay rate per MeV in natural units.
+    G : dict[str, float]
+        Energy-spectrum phase-space factors. Used to normalize the spectrum
+        when ``normalise`` is true.
+    normalise : bool, default=False
+        If true, plot the unit-normalized spectrum against ``Tee / Q``.
+        Otherwise, convert the rate to inverse years.
+
+    Notes
+    -----
+    Saves a PDF below ``output_folder/plots/`` and displays the figure using
+    Matplotlib. The ``plots`` subdirectory must already exist.
+    """
 
     if normalise:
         total_rate = decay_rate(
@@ -255,12 +312,15 @@ def plot_spectrum(
 
 
 def plot_Teehat():
+    """Reserved placeholder for a normalized summed-energy plot; returns None."""
     return None
 
 
 def plot_kappa_heatmap():
+    """Reserved placeholder for an angular-correlation heatmap; returns None."""
     return None
 
 
 def plot_customV():
+    """Reserved placeholder for a custom-potential plot; returns None."""
     return None

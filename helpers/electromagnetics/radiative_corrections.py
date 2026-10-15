@@ -224,13 +224,19 @@ def gV(Q: float, mu: float) -> tuple[float, float]:
     Q : float
         Double-beta-decay Q value in MeV.
     mu : float
-        Renormalisation scale in MeV. If False, use
-        mu = 2 * (Q + 2 * me).
+        Renormalisation scale in MeV. If exactly ``False``, use
+        ``2 * (Q + 2 * me)``.
 
     Returns
     -------
-    float
-        Renormalised vector coupling g_V(mu).
+    tuple[float, float]
+        The interpolated renormalised vector coupling ``gV(mu)`` and the
+        renormalisation scale actually used.
+
+    Notes
+    -----
+    The scale is interpolated from ``gV.dat``. Scales outside the tabulated
+    interval receive the corresponding endpoint value from ``numpy.interp``.
     """
     if mu is False:
         mu = 2.0 * (Q + 2.0 * me)

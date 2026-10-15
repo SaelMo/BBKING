@@ -10,7 +10,7 @@ Input and output
    :maxdepth: 2
 
    api/input
-   api/temputil
+   api/output
 
 Physics modules
 ---------------

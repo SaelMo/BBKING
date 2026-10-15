@@ -1,3 +1,5 @@
+"""Creation and cleanup of temporary calculation data and energy-factor files."""
+
 import os
 import shutil
 
@@ -10,8 +12,9 @@ def make_temp_dir():
     """
     Create the output directory for the current BBKING run.
 
-    The directory path is obtained from ``helpers.constants.out_dir``. If the
-    directory already exists, it is left unchanged.
+    The directory path is obtained from ``helpers.constants.out_dir``. The
+    function creates missing parent directories and leaves an existing
+    directory and its contents unchanged.
 
     Returns
     -------
@@ -24,7 +27,8 @@ def remove_temp_dir():
     """
     Remove the output directory for the current BBKING run.
 
-    Missing directories are ignored.
+    Missing directories are ignored. Errors during removal are also ignored
+    by the underlying ``shutil.rmtree`` call.
 
     Returns
     -------
@@ -38,9 +42,9 @@ def create_energy_list(custom_input: dict, Q: float, energy_bin_width: float) ->
     Create and save the electron-energy grid for the current run.
 
     If ``custom_input`` contains a ``"custom_energy"`` entry, the energy list
-    is loaded from the corresponding CSV file. Otherwise, an evenly spaced
-    energy grid is generated from ``const.tolE`` to ``Q`` using the specified
-    bin width.
+    is loaded from and copied from the corresponding CSV file. Otherwise, an
+    evenly spaced grid is generated from ``const.tolE`` using the specified
+    bin width and ``Q`` as the upper bound.
 
     Parameters
     ----------
@@ -115,6 +119,7 @@ def save_fne(energy, F, E):
     -----
     The data are saved as ``FnE.csv`` in the output directory specified by
     ``helpers.constants.out_dir``. The columns are energy, ``F``, and ``E``.
+    ``energy`` is expressed in MeV; ``F`` and ``E`` are dimensionless.
     """
     np.savetxt(
         os.path.join(const.out_dir, "FnE.csv"),

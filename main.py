@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 
@@ -40,8 +41,8 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
     -----
     When `cnf["rN"]` is `"empirical"` or `"measured"`, it is replaced in
     place by the corresponding nuclear radius in MeV^-1. The selected nuclear
-    model also adds the leading nuclear matrix element and expansion
-    parameters to `cnf`.
+    model adds its returned parameters to `cnf`; the correction setup then
+    adds `delta0`, `delta2`, and `kappa_wm`.
 
     The generated energy grid is written by `output.create_energy_list`.
     """
@@ -109,10 +110,15 @@ def setup_electromagnetic(
 
     Returns
     -------
-    F : numpy.ndarray
-        Charge-density electron factors evaluated on `energy`.
-    E : numpy.ndarray
-        Current-density electron factors evaluated on `energy`.
+    tuple
+        Four-item tuple `(F, E, radiative, gVmu)`:
+
+        * `F`: charge-density electron factors evaluated on `energy`;
+        * `E`: current-density electron factors evaluated on `energy`;
+        * `radiative`: callable correction factor, or `None` when radiative
+          corrections are disabled;
+        * `gVmu`: renormalised vector coupling, or `1.0` when radiative
+          corrections are disabled.
 
     Raises
     ------
@@ -130,7 +136,8 @@ def setup_electromagnetic(
     - `"finite_size_tf_fermi"`: numerical finite-size,
       Thomas-Fermi-screened Dirac factors;
     - `"custom_potential"`: numerical factors from a user-provided
-      potential and mesh.
+      potential and mesh. This option is not currently wired consistently
+      through the main configuration path.
 
     The calculated factors are saved through `output.save_fne`.
     """
@@ -186,32 +193,36 @@ def setup_electromagnetic(
             custom_potential=None,
             customcsv_mesh=None,
         )
-    # models involving numerical potentials
+    # models involving custom numerical potentials
 
-    elif cnf["electrostatic_model"] in ("custom_potential",):
+    elif cnf["electrostatic_model"] == "custom_potential":
+        custom_input = cnf["custom_input"]
+        custom_pot = Path(custom_input["custom_pot"])
+        custom_mesh_value = custom_input.get("custom_mesh")
+        custom_mesh = Path(custom_mesh_value) if custom_mesh_value else None
+
         F, E = es_numerical.num_pot(
             energy,
             cnf["rN"],
             cnf["kappa"],
             cnf["Zd"],
             cnf["electrostatic_model"],
-            cnf["custom_pot"],
-            cnf["custom_mesh"],
+            custom_pot,
+            custom_mesh,
         )
         # add bound states, analytically already tested to overlap
     else:
         raise ValueError(f"invalid electrostatic_model: {cnf['electrostatic_model']}")
     output.save_fne(energy, F, E)
 
-    ########## add radiative corrections here, note that mu may differ between electrostatic and radiative ##########
-
-    # Fermi functions may be artifically divergent at low energy, need to check before exporting
+    ########## radiative corrections, note that mu may differ between electrostatic and radiative ##########
 
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None
     if cnf["radiative_correction"]:
         gV, mu = rad.gV(cnf["Q"], cnf["renormalisation_scale"])
 
         def _radiative(Ee1, Ee2, y12) -> np.ndarray:
+            """Apply the configured Sirlin correction to electron energies and angle."""
             return rad.radiative_correction(Ee1, Ee2, y12, cnf["Q"], mu)
 
         radiative = _radiative
@@ -258,6 +269,12 @@ def setup_integrand(
         Energy-spectrum phase-space factors `G` and angular-correlation
         phase-space factors `H`. `H` is empty when no angular observable is
         requested.
+
+    Raises
+    ------
+    NotImplementedError
+        If chiral or weak-magnetism corrections are requested together with
+        an angular observable.
     """
     modes = {cnf["output_mode"]} if isinstance(cnf["output_mode"], str) else set(cnf["output_mode"])
     if (cnf["chiral_correction"] or cnf["weak_magnetism"]) and (
@@ -289,16 +306,17 @@ def main():
     Returns
     -------
     list
-        List containing the final configuration dictionary, electron
-        kinetic-energy grid, charge-density factors, and current-density
-        factors, in that order.
+        Four-item list `[cnf, energy, F, E]` containing the resolved
+        configuration, electron kinetic-energy grid in MeV, charge-density
+        factors, and current-density factors.
 
     Notes
     -----
     The function loads and validates the input configuration, creates a
     temporary output directory, resolves nuclear and electromagnetic inputs,
-    evaluates the requested phase-space factors, and removes temporary files
-    unless debug mode is enabled.
+    evaluates phase-space factors and the summed-electron spectrum, and
+    writes the resolved configuration and results to `output_folder`.
+    Temporary files are removed unless debug mode is enabled.
     """
     print("Loading BBKING input configuration...")
     cnf = input.load_config()

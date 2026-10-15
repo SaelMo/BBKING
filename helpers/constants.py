@@ -1,4 +1,9 @@
-# sources for constants
+"""Physical constants, unit conversions, and default paths for BBKING.
+
+Energies are expressed in MeV unless a constant's inline unit note says
+otherwise. Distances used by the physics routines are in MeV^-1.
+"""
+
 import os
 
 from numpy import sqrt
@@ -15,7 +20,7 @@ alpha = 7.2973525643e-3  # fine structure constant, [-], PDG 2026
 Gbeta = (
     1.1663785e-11 * 0.97367
 )  # Fermi coupling constant including V_ud CKM element, [MeV^-2], PDG 2026 * PDG 2026
-Fpi = 130.2 / sqrt(2)  # pion decay constant, PDG 2026 [MeV^-1],
+Fpi = 130.2 / sqrt(2)  # pion decay constant, PDG 2026 [MeV]
 mN = (938.27208943 + 939.56542194) / 2  # nucleon mass, [MeV], PDG 2026
 
 #################################################################

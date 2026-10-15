@@ -1,40 +1,50 @@
-.. filepath: /home/saad/Desktop/BBKING/BBKING/docs/quickstart.rst
-
 Quick start
 ===========
 
 Install
 -------
 
-.. code-block:: bash
+From the repository root, install BBKING and its documentation/development
+tools into the active Python environment:
 
-   python -m venv .venv
-   source .venv/bin/activate
+.. code-block:: console
+
    python -m pip install -e ".[dev,docs]"
 
-Run Xe-136
-----------
+Run the Xe-136 example
+----------------------
 
-.. code-block:: bash
+Before running, edit ``examples/Xe136_Simko_2018.json`` and set
+``output_folder`` to a writable directory on your machine. From the
+repository root, run:
+
+.. code-block:: console
+
+   python main.py --config examples/Xe136_Simko_2018.json
+
+The installed command-line entry point is equivalent:
+
+.. code-block:: console
 
    bbking --config examples/Xe136_Simko_2018.json
 
-The positional form is also accepted:
+The calculation writes ``config_<project_name>.json``,
+``scalars_<project_name>.json``, and
+``spectrum_<project_name>.csv`` directly under ``output_folder``. Temporary
+intermediate files are removed unless ``debug`` is set to ``true``.
 
-.. code-block:: bash
+Configuration and model limitations are described in
+:doc:`configuration`. In particular, the current calculation pipeline
+supports the ``"2nbb"`` interaction; see :doc:`api/nuclear/models` for the
+status of the available nuclear-model functions.
 
-   python main.py examples/Xe136_Simko_2018.json
+Checks and documentation
+------------------------
 
-The configured ``output_folder`` receives a subdirectory named by
-``project_name``. The Xe-136 example writes ``summary.json``,
-``phase_space_factors.json``, ``FnE.csv``, and ``dGamma_dTee.csv``.
-
-Validation
-----------
-
-.. code-block:: bash
+.. code-block:: console
 
    pytest
-   ruff format .
    ruff check .
    sphinx-build -W -b html docs docs/_build/html
+
+The generated site is available at ``docs/_build/html/index.html``.

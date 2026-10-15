@@ -14,7 +14,8 @@ def parse_args():
     -------
     argparse.Namespace
         Parsed command-line arguments. The namespace contains ``config``,
-        which is the path supplied through the ``--config`` argument.
+        which is the path supplied through the ``--config`` argument, or
+        ``None`` if that option was omitted.
     """
     parser = argparse.ArgumentParser(description="Load a JSON configuration file.")
     parser.add_argument(
@@ -41,6 +42,11 @@ def load_config():
     ValueError
         If the configuration path does not refer to an existing JSON file or
         if the file contains invalid JSON.
+
+    Notes
+    -----
+    Relative configuration paths are interpreted from the process's current
+    working directory.
     """
     args = parse_args()
     p = args.config
@@ -236,7 +242,8 @@ def validate_config(cnf):
         if not isinstance(path, str) or not Path(path).is_file():
             raise FileNotFoundError(f"invalid file for {key}: {path}")
         try:
-            data = np.loadtxt(path, delimiter=",")
+            skiprows = 1 if key in {"custom_pot", "custom_mesh"} else 0 # skip header rows
+            data = np.loadtxt(path, delimiter=",", skiprows=skiprows)
         except Exception as e:
             raise ValueError(f"cannot read {key}: {path}") from e
         data = np.atleast_2d(data)

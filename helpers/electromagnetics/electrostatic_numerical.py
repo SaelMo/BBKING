@@ -25,9 +25,9 @@ def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np
     Returns
     -------
     x : numpy.ndarray
-        Radial grid.
+        Dimensionless Thomas-Fermi radial coordinate.
     phi : numpy.ndarray
-        Thomas-Fermi screening function.
+        Dimensionless Thomas-Fermi screening function evaluated at ``x``.
 
     References
     ----------
@@ -61,6 +61,7 @@ def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np
     Qp = np.poly1d(c[::-1])
 
     def Itf(t: float) -> float:
+        """Evaluate the transformed Thomas-Fermi integral at coordinate ``t``."""
         t = float(t)
         val, _ = quad(
             lambda x: float(P(x) / (Qp(x) + 1e-14)),
@@ -101,9 +102,9 @@ def example_pot(
     model : str
         Potential model to use. Supported models are ``"radial_fermi"``,
         ``"finite_size_tf_fermi"``, and ``"custom_potential"``.
-    custom_pot : pathlib.Path
+    custom_pot : pathlib.Path or None
         Path to a user-supplied potential file when using the
-        ``"custom_potential"`` model.
+        ``"custom_potential"`` model; otherwise, pass ``None``.
     rmax : float, optional
         Maximum radius of the grid in MeV^-1. Defaults to
         ``10 * a0 / fmMeV``.
@@ -188,10 +189,11 @@ def num_pot(
         Nuclear charge.
     model : str
         Potential model to use.
-    custom_potential : pathlib.Path
-        Path to a user-supplied electrostatic potential file.
-    customcsv_mesh : pathlib.Path
-        Path to a user-supplied mesh file.
+    custom_potential : pathlib.Path or None
+        Path to a user-supplied electrostatic potential file for the
+        ``"custom_potential"`` model; otherwise, pass ``None``.
+    customcsv_mesh : pathlib.Path or None
+        Optional path to a user-supplied radial mesh file.
 
     Returns
     -------

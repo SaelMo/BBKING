@@ -9,34 +9,26 @@ def pnQRPA_suhon_2015_pion(cnf: dict) -> dict:
 
     Parameters
     ----------
-    Z : int
-        Proton number of the isotope.
-    A : int
-        Mass number of the isotope.
-    mode : str
-        Double-beta decay mode. Currently, only ``"2nbb"`` is supported.
-    double_fermi : bool
-        Select whether the double-Fermi contribution is included in the
-        returned matrix-element dataset.
+    cnf : dict
+        Calculation configuration. Reads ``interaction``, ``proton_number``,
+        ``nucleon_number``, and ``double_fermi``.
 
     Returns
     -------
     dict
-        Nuclear matrix elements and, when requested, the weak-magnetism
-        coupling. The pion-exchange matrix elements are:
+        Pion-exchange matrix elements:
 
         * ``"MGTAA_mpi"``: axial-axial contribution.
         * ``"MGTAP_mpi"``: axial-pseudoscalar contribution.
         * ``"MGTPP_mpi"``: pseudoscalar-pseudoscalar contribution.
-
-        For the double-Fermi dataset, the returned key is
-        ``"MGTVV_mpi"``.
+        * ``"MGTVV_mpi"``: Fermi contribution, included when
+          ``double_fermi`` is true.
 
     Raises
     ------
     ValueError
-        If ``mode`` is unsupported or if the isotope is not available in the
-        dataset.
+        If the interaction is not ``"2nbb"`` or if the isotope is not
+        available in the dataset.
 
     Notes
     -----
@@ -183,6 +175,37 @@ def chiral_shift(cnf, nmes):
 
 
 def chiral_corr(cnf: dict) -> tuple[float, float]:
+    """
+    Calculate nuclear correction shifts and prepare weak-magnetism metadata.
+
+    Parameters
+    ----------
+    cnf : dict
+        Validated calculation configuration. Reads ``chiral_correction``,
+        ``weak_magnetism``, and ``gA``; the pion-exchange calculation also
+        reads isotope, radius, and matrix-element inputs.
+
+    Returns
+    -------
+    tuple[float, float]
+        Multiplicative shifts ``(delta0, delta2)`` for the leading and
+        higher-order energy-spectrum contributions.
+
+    Notes
+    -----
+    The configuration is modified in place: ``kappa_wm`` is set to zero
+    when weak magnetism is disabled; when enabled, ``gM`` and the
+    corresponding ``kappa_wm`` are also stored. Pion-exchange matrix
+    elements are loaded only when ``chiral_correction`` is true.
+
+    Raises
+    ------
+    ValueError
+        If the requested pion-exchange matrix elements are unavailable for
+        the isotope.
+    KeyError
+        If a required configuration value is absent.
+    """
     cnf["kappa_wm"] = 0.0
     if not (cnf["chiral_correction"] or cnf["weak_magnetism"]):
         return 1.0, 1.0
@@ -191,4 +214,3 @@ def chiral_corr(cnf: dict) -> tuple[float, float]:
         cnf["gM"] = 4.7
         cnf["kappa_wm"] = 2 * cnf["gM"] / (3 * mN * cnf["gA"])
     return chiral_shift(cnf, nmes)
-

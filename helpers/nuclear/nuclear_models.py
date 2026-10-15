@@ -110,8 +110,12 @@ def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
     A : int
         Mass number of the isotope.
     mode : str
-        Double-beta decay mode. The model parameters are intended for
-        two-neutrino and neutrinoless double-beta decay modes.
+        Double-beta decay mode. Although the tabulated data are intended for
+        ``"2nbb"`` and ``"0nbb"``, the current mode check rejects both
+        values, so calls currently raise ``ValueError``.
+    order : int
+        Present for consistency with the other model functions; it is not
+        used by this implementation.
 
     Returns
     -------
@@ -127,8 +131,8 @@ def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
     Raises
     ------
     ValueError
-        If ``mode`` is unsupported or if the isotope is not available in the
-        dataset.
+        For every ``mode`` value under the current mode check, or if a
+        supported-mode check is corrected and the isotope is unavailable.
 
     Notes
     -----
@@ -282,6 +286,8 @@ def pnQRPA_suhon_2015(Z: int, A: int, mode: str, order: int) -> dict:
         Mass number of the isotope.
     mode : str
         Double-beta decay mode. Currently, only ``"2nbb"`` is supported.
+    order : int
+        Accepted for model-interface consistency but not used.
 
     Returns
     -------
@@ -290,6 +296,10 @@ def pnQRPA_suhon_2015(Z: int, A: int, mode: str, order: int) -> dict:
 
         * ``"gA"``: axial-vector coupling constant.
         * ``"MGT1"``: Gamow-Teller nuclear matrix element.
+
+        The current implementation returns values only for Xe-136 and does
+        not provide ``"Q"``, so its result is incomplete for
+        :func:`main.setup_nuclear`.
 
     Raises
     ------
@@ -326,6 +336,9 @@ def IBM_kotil_2013(Z: int, A: int, mode: str, order: int) -> dict:
     mode : str
         Double-beta decay mode. Currently, only ``"2nbb"`` for Xe-136 is
         supported.
+    order : int
+        Accepted for model-interface consistency but not used; the
+        implementation always returns both expansion ratios.
 
     Returns
     -------

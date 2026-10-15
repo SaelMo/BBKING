@@ -25,8 +25,15 @@ function computed by :func:`thomas_fermi` via the Majorana expansion
 radial mesh: a dense uniform inner mesh resolves the nuclear interior,
 and a coarser geometric outer mesh covers the atomic region.
 
-For units and the RADIAL interface, see :ref:`custom-input-files` and
-:doc:`radial`.
+For ``"custom_potential"``, provide ``custom_input["custom_pot"]`` as a
+CSV with one header row followed by columns ``r`` [MeV\ :sup:`-1`] and
+dimensionless ``rV(r)``. An optional ``custom_input["custom_mesh"]`` file
+uses the same one-header-row convention and contains one radial-coordinate
+column [MeV\ :sup:`-1`]. The validator and RADIAL reader both skip the
+header. The converted potential and optional mesh are written to the
+temporary ``o/`` directory, matching the locations referenced by RADIAL's
+batch input files. See :ref:`custom-input-files` for the complete format
+and :doc:`radial` for the solver interface.
 
 .. rubric:: Functions
 

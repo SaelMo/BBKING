@@ -29,7 +29,7 @@ These enter :func:`chiral_shift` through
 
    \varepsilon_{GT} = \frac{m_e\, g_A^2}{6 F_\pi^2}
    \frac{1}{4\pi r_N}
-   \left( M_{AA} - M_{AP} + 4 M_{PP} \right),
+   \left( M_{AA} - 2 M_{AP} + 4 M_{PP} \right),
 
 producing multiplicative shifts :math:`\delta_0` and :math:`\delta_2`
 applied to the zeroth- and second-order phase-space contributions
@@ -50,6 +50,10 @@ The NLO diagrams contributing to this correction are shown below.
 
 The tabulated pion-exchange matrix elements for supported isotopes are
 returned by :func:`pnQRPA_suhon_2015_pion`.
+The ``chiral_correction`` and ``weak_magnetism`` flags are applied to the
+energy-spectrum phase-space factors; they are not currently supported with
+angular observables. The configuration is updated with the correction
+shifts and the weak-magnetism coefficient used by the rate calculation.
 
 Weak-magnetism correction
 --------------------------

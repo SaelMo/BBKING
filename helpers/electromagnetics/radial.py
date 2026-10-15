@@ -1,3 +1,5 @@
+"""File conversion and subprocess orchestration for the RADIAL solver."""
+
 import glob
 import os
 import re
@@ -47,18 +49,19 @@ def fortran_input(
         raise ValueError(f"custom_potential file not found: {p}")
 
     def L(x):
+        """Load a headered numeric CSV file used by the RADIAL interface."""
         return np.loadtxt(x, delimiter=",", skiprows=1)
 
     r, V = L(p).T
     r *= fmMeV / a0
-    pot_path = p.with_name("pot")
+    pot_path = Path(out_dir) / "pot"
     pot_path.write_text("\n".join(f"{x:.16E} {y:.16E}" for x, y in zip(r, V)))
 
     msh_path = None
 
     if custom_mesh is not None and Path(custom_mesh).exists():
         m = L(custom_mesh).ravel() * fmMeV / a0
-        msh_path = p.with_name("msh")
+        msh_path = Path(out_dir) / "msh"
         msh_path.write_text("\n".join(f"{x:.16E}" for x in m))
 
     return pot_path, msh_path
@@ -237,6 +240,7 @@ def compute_fermi_function(rN: float):
     wf_dir = os.path.join(out_dir, "wf")
 
     def E_of(f):
+        """Read the free-state energy, in Hartree, from a RADIAL output file."""
         with open(f) as file:
             for ln in file:
                 if "Free state" in ln and "E=" in ln:
@@ -246,12 +250,14 @@ def compute_fermi_function(rN: float):
         return None
 
     def PQ(f):
+        """Interpolate the large and small radial components at ``rN``."""
         r, P, Q = np.loadtxt(f, usecols=(0, 1, 2), unpack=True)
         return float(CubicSpline(r, P, extrapolate=False)(rN)), float(
             CubicSpline(r, Q, extrapolate=False)(rN)
         )
 
     def collect(tag):
+        """Collect and sort energy and radial-component records by filename tag."""
         out = []
         for f in glob.glob(os.path.join(wf_dir, f"{tag}*")):
             E = E_of(f)

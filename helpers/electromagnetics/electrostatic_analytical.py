@@ -217,8 +217,9 @@ def analytical_fermi(
         Relativistic angular-momentum quantum number. Only the leading
         ``|kappa| = 1`` sector is implemented.
     Z : int
-        Daughter nuclear charge number. The original calculation uses
-        its absolute value, irrespective of the input sign.
+        Signed charge argument. The routine uses ``-Z`` as the charge in
+        its Coulomb expressions; the main setup passes the negative daughter
+        charge for the emitted beta-minus electrons.
     hard_radcorr : bool
         Whether to apply the hard UV correction to both electron factors.
     full_pr : bool
@@ -322,4 +323,3 @@ def analytical_fermi(
         E[mask] *= correction
 
     return F, E
-
