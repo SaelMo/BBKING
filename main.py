@@ -95,7 +95,7 @@ def setup_electromagnetic(
     cnf: dict,
     energy: np.ndarray,
 ) -> tuple[
-    np.ndarray, np.ndarray, Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None, float
+    np.ndarray, np.ndarray, Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None
 ]:
     """
     Construct electron electromagnetic factors for the configured model.
@@ -110,15 +110,13 @@ def setup_electromagnetic(
 
     Returns
     -------
-    tuple
-        Four-item tuple `(F, E, radiative, gVmu)`:
+    tuple[np.ndarray, np.ndarray, Callable or None]
+        Three-item tuple `(F, E, radiative)`:
 
         * `F`: charge-density electron factors evaluated on `energy`;
         * `E`: current-density electron factors evaluated on `energy`;
         * `radiative`: callable correction factor, or `None` when radiative
           corrections are disabled;
-        * `gVmu`: renormalised vector coupling, or `1.0` when radiative
-          corrections are disabled.
 
     Raises
     ------
@@ -136,8 +134,8 @@ def setup_electromagnetic(
     - `"finite_size_tf_fermi"`: numerical finite-size,
       Thomas-Fermi-screened Dirac factors;
     - `"custom_potential"`: numerical factors from a user-provided
-      potential and mesh. This option is not currently wired consistently
-      through the main configuration path.
+      potential and optional mesh. If no custom mesh is supplied, the
+      numerical solver generates one.
 
     The calculated factors are saved through `output.save_fne`.
     """
@@ -219,18 +217,13 @@ def setup_electromagnetic(
 
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None
     if cnf["radiative_correction"]:
-        gV, mu = rad.gV(cnf["Q"], cnf["renormalisation_scale"])
-
-        def _radiative(Ee1, Ee2, y12) -> np.ndarray:
-            """Apply the configured Sirlin correction to electron energies and angle."""
-            return rad.radiative_correction(Ee1, Ee2, y12, cnf["Q"], mu)
-
-        radiative = _radiative
+        def _radcorr(Ee1,Ee2,y12):
+            return rad.radiative_correction(Ee1,Ee2,y12,Q=cnf["Q"], mu=cnf["mu"])
+        radiative = _radcorr
     else:
         radiative = None
-        gV = 1.0
 
-    return F, E, radiative, gV
+    return F, E, radiative
 
 
 def setup_integrand(
@@ -239,7 +232,6 @@ def setup_integrand(
     F: np.ndarray,
     E: np.ndarray,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
-    gVmu: float,
 ) -> tuple[dict[str, float], dict[str, float]]:
     """
     Evaluate the configured two-neutrino double-beta-decay phase-space factors.
@@ -259,10 +251,6 @@ def setup_integrand(
         Radiative correction factor with signature
         ``radiative(Ee1, Ee2, y12)``. ``None`` disables radiative
         corrections.
-    gVmu : float
-        Renormalised vector coupling $g_V(mu)$. This is unity when
-        radiative corrections are disabled.
-
     Returns
     -------
     tuple[dict[str, float], dict[str, float]]
@@ -293,19 +281,18 @@ def setup_integrand(
         cnf["output_mode"],
         radiative=radiative,
         weak_magnetism=cnf["weak_magnetism"],
-        gVmu=gVmu,
     )
 
     return G, H
 
 
-def main():
+def main() -> list[dict | np.ndarray]:
     """
     Run the BBKING configuration, electromagnetic, and integration pipeline.
 
     Returns
     -------
-    list
+    list[dict | numpy.ndarray]
         Four-item list `[cnf, energy, F, E]` containing the resolved
         configuration, electron kinetic-energy grid in MeV, charge-density
         factors, and current-density factors.
@@ -331,7 +318,7 @@ def main():
 
     energy: np.ndarray = setup_nuclear(cnf)
     print("Finished setting up nuclear input. Setting up electromagnetic model...")
-    F, E, radiative, gVmu = setup_electromagnetic(cnf, energy)
+    F, E, radiative = setup_electromagnetic(cnf, energy)
     print("Finished setting up electromagnetic model. Setting up integrand...")
     G, H = setup_integrand(
         cnf,
@@ -339,7 +326,6 @@ def main():
         F,
         E,
         radiative,
-        gVmu,
     )
     Tee = energy
     dGamma_dTee = int.spectrum_Tee(
@@ -353,7 +339,6 @@ def main():
         xi51=cnf.get("xi51", 0.0),
         E=E,
         radiative=radiative,
-        gVmu=gVmu,
         delta0=cnf["delta0"],
         delta2=cnf["delta2"],
         kappa_wm=cnf["kappa_wm"],
@@ -363,7 +348,13 @@ def main():
     plots.save_config(cnf)
 
     plots.save_scalars(cnf, G, H)
-    plots.save_spectrum(cnf, Tee, dGamma_dTee)
+    plots.save_spectrum(
+        cnf,
+        Tee,
+        dGamma_dTee,
+        normalise=True,
+        G=G,
+    )
     # plots.plot_spectrum(cnf, Tee, dGamma_dTee, G, normalise=True)
 
     # cleaning up temporary folder o

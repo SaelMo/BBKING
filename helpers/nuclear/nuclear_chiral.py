@@ -1,3 +1,5 @@
+from typing import Any
+
 import numpy as np
 
 from helpers.constants import Fpi, me, mN
@@ -85,7 +87,7 @@ def A_wm(Ee1: np.ndarray, Ee2: np.ndarray, cnf: dict) -> np.ndarray:
     )
 
 
-def chiral_shift(cnf, nmes):
+def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, float]:
     """
     Compute the chiral multiplicative shifts of the 2νββ rate.
 

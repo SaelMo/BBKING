@@ -4,6 +4,7 @@ import glob
 import os
 import re
 import subprocess as sp
+from collections.abc import Iterable
 from pathlib import Path
 
 import numpy as np
@@ -167,16 +168,20 @@ def make_job_batches(
     )
 
 
-def run_numpoten(batch_files) -> None:
+def run_numpoten(
+    batch_files: Iterable[str | os.PathLike[str]]
+    | dict[str, str | os.PathLike[str]],
+) -> None:
     """
     Run RADIAL's NUMPOTEN executable for a collection of batch files.
 
     Parameters
     ----------
-    batch_files : iterable of pathlib.Path or dict
-        Batch input files to execute. If an iterable is provided, the files
-        are assigned automatically generated names. A dictionary may be
-        supplied to associate calculation names with batch-file paths.
+    batch_files : iterable of path-like objects or dictionary of names to paths
+        Batch input files to execute. Strings and ``pathlib.Path`` objects
+        are accepted. If an iterable is provided, the files are assigned
+        automatically generated names; a dictionary can associate calculation
+        names with batch-file paths.
 
     Raises
     ------
@@ -217,7 +222,7 @@ def run_numpoten(batch_files) -> None:
             )
 
 
-def compute_fermi_function(rN: float):
+def compute_fermi_function(rN: float) -> tuple[np.ndarray, np.ndarray]:
     """
     Compute numerical Fermi functions from RADIAL wavefunction outputs.
 
@@ -229,12 +234,11 @@ def compute_fermi_function(rN: float):
 
     Returns
     -------
-    F : numpy.ndarray
-        Numerical Fermi-function values calculated from the Coulomb and free
-        wavefunction densities.
-    E : numpy.ndarray
-        Numerical electron-factor values calculated from the Coulomb
-        wavefunction components and free-wavefunction density.
+    tuple[numpy.ndarray, numpy.ndarray]
+        ``(F, E)`` arrays: numerical Fermi-function values calculated from
+        the Coulomb and free wavefunction densities, followed by numerical
+        electron-factor values calculated from the Coulomb wavefunction
+        components and free-wavefunction density.
     """
 
     wf_dir = os.path.join(out_dir, "wf")

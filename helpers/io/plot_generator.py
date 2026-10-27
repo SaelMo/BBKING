@@ -114,30 +114,44 @@ def save_spectrum(
     cnf: dict,
     Tee: np.ndarray,
     dGamma_dTee: np.ndarray,
+    normalise: bool = False,
+    G: dict[str, float] | None = None,
 ) -> None:
-    """
-    Write the summed-electron differential decay spectrum to CSV.
+    """Write the physical spectrum and, optionally, its normalized form.
 
     Parameters
     ----------
     cnf : dict
         Validated configuration providing ``output_folder`` and
-        ``project_name``.
+        ``project_name`` and ``Q``.
     Tee : numpy.ndarray
         Summed-electron kinetic energy in MeV.
     dGamma_dTee : numpy.ndarray
         Differential decay rate per MeV in natural units.
+    normalise : bool, default=False
+        If true, also write a unit-normalized spectrum against ``Tee / Q``.
+    G : dict[str, float], optional
+        Energy-spectrum phase-space factors. Required when ``normalise`` is
+        true; they are used to calculate the total decay rate consistently
+        with :func:`plot_spectrum`.
 
     Notes
     -----
     Writes ``spectrum_<project_name>.csv`` with columns ``Tee_MeV`` and
-    ``dGamma_dTee``.
+    ``dGamma_dTee``. When ``normalise`` is true, also writes
+    ``spectrum_<project_name>_normalised.csv`` with columns
+    ``Tee_over_Q`` and ``dP_d(Tee_over_Q)``. The normalized ordinate is
+    ``Q * dGamma_dTee / Gamma`` and is dimensionless.
     """
+    normalized_data = None
+    if normalise:
+        if G is None:
+            raise ValueError("G phase-space factors are required to normalize the spectrum.")
+        normalized_data = _normalised_spectrum(cnf, Tee, dGamma_dTee, G)
 
-    output_path = Path(cnf["output_folder"]) / f"spectrum_{cnf['project_name']}.csv"
-
+    output_folder = Path(cnf["output_folder"])
+    output_path = output_folder / f"spectrum_{cnf['project_name']}.csv"
     data = np.column_stack((Tee, dGamma_dTee))
-
     np.savetxt(
         output_path,
         data,
@@ -146,6 +160,39 @@ def save_spectrum(
         comments="",
         fmt="%.18e",
     )
+    if normalized_data is not None:
+        normalized_path = (
+            output_folder / f"spectrum_{cnf['project_name']}_normalised.csv"
+        )
+        np.savetxt(
+            normalized_path,
+            np.column_stack(normalized_data),
+            delimiter=",",
+            header="Tee_over_Q,dP_d(Tee_over_Q)",
+            comments="",
+            fmt="%.18e",
+        )
+
+
+def _normalised_spectrum(
+    cnf: dict,
+    Tee: np.ndarray,
+    dGamma_dTee: np.ndarray,
+    G: dict[str, float],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the summed-energy coordinate and density normalized to unit area."""
+    total_rate = decay_rate(
+        G,
+        gA=cnf["gA"],
+        MGT=cnf["MGT1"],
+        xi31=cnf.get("xi31", 0.0),
+        xi51=cnf.get("xi51", 0.0),
+        delta0=cnf.get("delta0", 1.0),
+        delta2=cnf.get("delta2", 1.0),
+        kappa_wm=cnf.get("kappa_wm", 0.0),
+    )
+    Q = cnf["Q"]
+    return Tee / Q, Q * dGamma_dTee / total_rate
 
 
 def plot_spectrum(
@@ -182,22 +229,7 @@ def plot_spectrum(
     """
 
     if normalise:
-        total_rate = decay_rate(
-            G,
-            gA=cnf["gA"],
-            MGT=cnf["MGT1"],
-            xi31=cnf.get("xi31", 0.0),
-            xi51=cnf.get("xi51", 0.0),
-            delta0=cnf.get("delta0", 1.0),
-            delta2=cnf.get("delta2", 1.0),
-            kappa_wm=cnf.get("kappa_wm", 0.0),
-        )
-
-        x_values = Tee / cnf["Q"]
-
-        # (1 / Gamma) dGamma / d(Tee / Q)
-        y_values = cnf["Q"] * dGamma_dTee / total_rate
-
+        x_values, y_values = _normalised_spectrum(cnf, Tee, dGamma_dTee, G)
         x_label = (
             r"Normalised summed kinetic energy "
             r"$\hat{T}_{ee}=T_{ee}/Q$ [-]"
@@ -299,28 +331,26 @@ def plot_spectrum(
         fontsize=13,
     )
 
-    output_path = (
-        Path(cnf["output_folder"]) / "plots" / f"{cnf['project_name']}_{filename_suffix}.pdf"
-    )
-
-    fig.savefig(
-        output_path,
-        bbox_inches="tight",
-    )
-
-    plt.show()
+    plots_directory = Path(cnf["output_folder"]) / "plots"
+    plots_directory.mkdir(parents=True, exist_ok=True)
+    output_path = plots_directory / f"{cnf['project_name']}_{filename_suffix}.pdf"
+    fig.savefig(output_path, bbox_inches="tight")
+    try:
+        plt.show()
+    finally:
+        plt.close(fig)
 
 
-def plot_Teehat():
+def plot_Teehat() -> None:
     """Reserved placeholder for a normalized summed-energy plot; returns None."""
     return None
 
 
-def plot_kappa_heatmap():
+def plot_kappa_heatmap() -> None:
     """Reserved placeholder for an angular-correlation heatmap; returns None."""
     return None
 
 
-def plot_customV():
+def plot_customV() -> None:
     """Reserved placeholder for a custom-potential plot; returns None."""
     return None

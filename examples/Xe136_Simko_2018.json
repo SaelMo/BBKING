@@ -1,9 +1,9 @@
 {
-    "project_name" : "Xe136_2nbb_chiral_fermi_noweak_norad",
+    "project_name" : "Xe136_2nbb_full",
     "output_folder" : "/Users/ianth/Thesis/BBKING_output",
     "output_mode" :  ["T1/2", "dGamma/dTee"],
     "interaction" : "2nbb",
-    "nuclear_model" : "QRPA_simko_2018",
+    "nuclear_model" : "NSM_menen_2018",
     "proton_number": 54,
     "nucleon_number": 136,
     "rN": "empirical",
@@ -12,8 +12,8 @@
     "full_pr": true,
     "energy_bin_width": 0.001,
     "debug": false,
-    "radiative_correction": false,
+    "radiative_correction": true,
     "chiral_correction": true,
     "weak_magnetism": false,
-    "double_fermi": false
+    "double_fermi": true
 }

@@ -1,9 +1,8 @@
-from pathlib import Path
-
 import numpy as np
+from scipy.integrate import quad
 from scipy.special import spence
 
-from helpers.constants import alpha, me
+from helpers.constants import alpha, me, mmu, mN, mtau
 
 
 def Li2(z: np.ndarray) -> np.ndarray:
@@ -183,6 +182,63 @@ def gSirlin(
     return np.real(term1 + term2 + term3)
 
 
+def n(mu):
+    mu = np.asarray(mu, dtype=float)
+    n = (mu >= me).astype(int) + (mu >= mmu).astype(int) + (mu >= mtau).astype(int)
+    return n
+
+
+def alpha_RG(mu_chi):
+    # Standard MS-bar scale corresponding to the input mu_chi.
+    mu_msbar = np.asarray(mu_chi, dtype=float) / np.sqrt(np.e)
+
+    if np.any(mu_msbar <= 0):
+        raise ValueError("The renormalization scale must be positive.")
+
+    logs = (
+        np.log(np.maximum(mu_msbar, me) / me)
+        + np.log(np.maximum(mu_msbar, mmu) / mmu)
+        + np.log(np.maximum(mu_msbar, mtau) / mtau)
+    )
+    return alpha / (1 - 2 * alpha / (3 * np.pi) * logs)
+
+
+def gamma_of_alphamu(mu):
+    return (-3/4 * alpha_RG(mu)/np.pi + (5 * n(mu)/24 + 5/32 - np.pi**2/6) * (alpha_RG(mu)/np.pi)**2)
+
+
+def gV(mu):        
+    mu = np.asarray(mu, dtype=float) * np.sqrt(np.e)
+    gV0 = 1.01153 # @ mN = 938.918755685
+
+    x0 = np.log(mN)
+    x1 = np.log(mu)
+
+    # Tell the integrator where the anomalous dimension jumps.
+    lower, upper = sorted((x0, x1))
+    masses = np.array([me, mmu, mtau])
+
+    breakpoints = np.concatenate([
+        masses,
+        np.sqrt(np.e) * masses,
+    ])
+
+    thresholds = sorted(
+        np.log(mass)
+        for mass in breakpoints
+        if lower < np.log(mass) < upper
+    )
+
+    integral, _ = quad(
+        lambda x: gamma_of_alphamu(np.exp(x)),
+        x0,
+        x1,
+        points=thresholds,
+    )
+    gV = gV0*np.exp(integral)
+    return gV
+
+
 def radiative_correction(
     Ee1: np.ndarray,
     Ee2: np.ndarray,
@@ -211,40 +267,6 @@ def radiative_correction(
     numpy.ndarray
         Radiative correction factor values.
     """
-
-    return 1 + (alpha / (2 * np.pi)) * gSirlin(Ee1, Ee2, y12, Q, mu)
-
-
-def gV(Q: float, mu: float) -> tuple[float, float]:
-    """
-    Return the renormalised vector coupling g_V(mu).
-
-    Parameters
-    ----------
-    Q : float
-        Double-beta-decay Q value in MeV.
-    mu : float
-        Renormalisation scale in MeV. If exactly ``False``, use
-        ``2 * (Q + 2 * me)``.
-
-    Returns
-    -------
-    tuple[float, float]
-        The interpolated renormalised vector coupling ``gV(mu)`` and the
-        renormalisation scale actually used.
-
-    Notes
-    -----
-    The scale is interpolated from ``gV.dat``. Scales outside the tabulated
-    interval receive the corresponding endpoint value from ``numpy.interp``.
-    """
     if mu is False:
         mu = 2.0 * (Q + 2.0 * me)
-
-    data_path = Path(__file__).resolve().parent / "data" / "gV.dat"
-    data_mu = np.loadtxt(data_path)
-
-    mu_values = data_mu[:, 0]
-    gV_values = data_mu[:, 1]
-
-    return float(np.interp(mu, mu_values, gV_values)), mu
+    return gV(mu)**4 + (alpha_RG(mu) / (2 * np.pi)) * gSirlin(Ee1, Ee2, y12, Q, mu)

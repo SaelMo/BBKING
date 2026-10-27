@@ -4,11 +4,12 @@ import os
 import shutil
 
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
 
 import helpers.constants as const
 
 
-def make_temp_dir():
+def make_temp_dir() -> None:
     """
     Create the output directory for the current BBKING run.
 
@@ -23,7 +24,7 @@ def make_temp_dir():
     os.makedirs(const.out_dir, exist_ok=True)
 
 
-def remove_temp_dir():
+def remove_temp_dir() -> None:
     """
     Remove the output directory for the current BBKING run.
 
@@ -37,14 +38,18 @@ def remove_temp_dir():
     shutil.rmtree(const.out_dir, ignore_errors=True)
 
 
-def create_energy_list(custom_input: dict, Q: float, energy_bin_width: float) -> np.ndarray:
+def create_energy_list(
+    custom_input: dict, Q: float, energy_bin_width: float
+) -> NDArray[np.float64]:
     """
     Create and save the electron-energy grid for the current run.
 
     If ``custom_input`` contains a ``"custom_energy"`` entry, the energy list
     is loaded from and copied from the corresponding CSV file. Otherwise, an
-    evenly spaced grid is generated from ``const.tolE`` using the specified
-    bin width and ``Q`` as the upper bound.
+    evenly spaced grid is generated from ``const.tolE`` in steps of the
+    specified bin width, stopping before ``Q + energy_bin_width``. If the
+    step size does not land exactly on ``Q``, the final generated value may
+    exceed ``Q`` by less than one bin width.
 
     Parameters
     ----------
@@ -98,7 +103,7 @@ def create_energy_list(custom_input: dict, Q: float, energy_bin_width: float) ->
     return energy
 
 
-def save_fne(energy, F, E):
+def save_fne(energy: ArrayLike, F: ArrayLike, E: ArrayLike) -> None:
     """
     Save numerical electron factors to a CSV file.
 

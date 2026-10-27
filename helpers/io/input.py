@@ -2,11 +2,12 @@ import argparse
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 
-def parse_args():
+def parse_args() -> argparse.Namespace:
     """
     Parse command-line arguments for BBKING.
 
@@ -15,7 +16,8 @@ def parse_args():
     argparse.Namespace
         Parsed command-line arguments. The namespace contains ``config``,
         which is the path supplied through the ``--config`` argument, or
-        ``None`` if that option was omitted.
+        ``None`` if that option was omitted. Although omission is accepted
+        while parsing, a configuration path is required to run BBKING.
     """
     parser = argparse.ArgumentParser(description="Load a JSON configuration file.")
     parser.add_argument(
@@ -27,7 +29,7 @@ def parse_args():
     return parser.parse_args()
 
 
-def load_config():
+def load_config() -> dict[str, Any]:
     """
     Load and parse the JSON configuration file specified on the command line.
 
@@ -42,6 +44,9 @@ def load_config():
     ValueError
         If the configuration path does not refer to an existing JSON file or
         if the file contains invalid JSON.
+    AttributeError
+        If ``--config`` is omitted. Pass ``--config PATH`` when running
+        BBKING.
 
     Notes
     -----
@@ -63,7 +68,7 @@ def load_config():
     return cnf
 
 
-def validate_config(cnf):
+def validate_config(cnf: dict[str, Any]) -> None:
     """
     Validate and normalise a BBKING configuration dictionary.
 
@@ -97,6 +102,16 @@ def validate_config(cnf):
         If the output directory cannot be created or is not writable.
     FileNotFoundError
         If a configured custom input file does not exist.
+
+    Notes
+    -----
+    Passing validation does not guarantee that every accepted option can run
+    through the full calculation pipeline. Only the ``"2nbb"`` interaction
+    is implemented; the mapping form of ``nuclear_model`` and the
+    ``"custom_fermi"`` electrostatic model are accepted here but are not
+    currently supported by the corresponding setup routines. Numeric
+    ``rN`` values must be floats when running the calculation; an integer
+    passes this validator but is rejected by ``setup_nuclear``.
     """
 
     # project name
@@ -174,8 +189,9 @@ def validate_config(cnf):
     # nuclear order
 
     nuclear_order = int(cnf.get("nuclear_order", 0))
-    if nuclear_order not in (0, 1, 2):
-        raise ValueError(f"invalid nuclear_order: {nuclear_order}, must be 0, 1, or 2")
+    if type(nuclear_order) is not int or nuclear_order not in (0, 1, 2):
+        raise ValueError(f"nuclear_order: {nuclear_order}, must be 0 an integer (must be 0, 1, or 2)")
+    cnf["nuclear_order"] = nuclear_order
     # nuclear radius, note that this will be unused if the field theory Fermi function is used
 
     rn = cnf.get("rN", "empirical")
@@ -189,6 +205,7 @@ def validate_config(cnf):
             raise ValueError(f"invalid nuclear_radius: {rn}")
     else:
         raise TypeError(f"invalid nuclear_radius type: {type(rn)}")
+    cnf["rN"] = rn
     # electrostatic model
 
     model = str(cnf["electrostatic_model"])
@@ -271,6 +288,7 @@ def validate_config(cnf):
             "wavefunctions",
         ):
             raise ValueError(f"invalid output_mode entry: {x}")
+    cnf["output_mode"] = output_mode
     # higher-order corrections (optional flags)
 
     for f in (
@@ -294,17 +312,17 @@ def validate_config(cnf):
         raise ValueError("hard_radcorr is only valid for kappa=-1")
     debug = cnf.get("debug", False)
 
-    if "renormalisation_scale" not in cnf:
-        cnf["renormalisation_scale"] = False
-    elif cnf["renormalisation_scale"] is not False:
-        if not isinstance(cnf["renormalisation_scale"], (int, float)):
-            raise TypeError("renormalisation_scale must be a number")
+    if "mu" not in cnf:
+        cnf["mu"] = False
+    elif cnf["mu"] is not False:
+        if not isinstance(cnf["mu"], (int, float)):
+            raise TypeError("renormalisation scale mu must be a number")
 
-        if not (1.0 <= cnf["renormalisation_scale"] <= 1e3):
-            raise ValueError("renormalisation_scale must lie between 1 and 1000 MeV")
+        if not (1.0 <= cnf["mu"] <= 1e3):
+            raise ValueError("renormalisation scale mu must lie between 1 and 1000 MeV")
 
-    if cnf["renormalisation_scale"] is not False and not cnf["radiative_correction"]:
-        raise ValueError("renormalisation_scale has no effect when radiative_correction is false")
+    if cnf["mu"] is not False and not cnf["radiative_correction"]:
+        raise ValueError("renormalisation scale mu has no effect when radiative_correction is false")
 
     if not isinstance(debug, bool):
         raise TypeError(f"'debug' must be a boolean (True/False), got {type(debug).__name__}")

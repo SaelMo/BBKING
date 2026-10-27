@@ -16,6 +16,8 @@ citation_dictionary = {
 # PHYSICAL CONSTANTS
 #################################################################
 me = 0.51099895069  # electron mass, [MeV], PDG 2026
+mmu = 105.6583755 # muon mass, [MeV], PDG 2026
+mtau = 1776.93 # tau mass, [MeV], PDG 2026
 alpha = 7.2973525643e-3  # fine structure constant, [-], PDG 2026
 Gbeta = (
     1.1663785e-11 * 0.97367

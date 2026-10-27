@@ -82,21 +82,14 @@ def QRPA_simko_2018(Z: int, A: int, mode: str, order: int) -> dict:
 
     else:
         raise ValueError(f"Unknown isotope (Z={Z}, A={A})")
-
-    if order == 0:
-        return {"gA": par["gA"], "MGT1": par["MGT1"], "Q": par["Q"]}
-    elif order == 1:
-        return {"gA": par["gA"], "MGT1": par["MGT1"], "xi31": par["xi31"], "Q": par["Q"]}
-    elif order == 2:
-        return {
-            "gA": par["gA"],
-            "MGT1": par["MGT1"],
-            "xi31": par["xi31"],
-            "xi51": par["xi51"],
-            "Q": par["Q"],
-        }
-    else:
+        
+    if isinstance(order, bool) or order not in (0, 1, 2):
         raise ValueError(f"Unsupported nuclear_order: {order}")
+
+    return {"gA": par["gA"], "MGT1": par["MGT1"],"Q": par["Q"],
+                "xi31": (par["xi31"] if order >=1 else 0),
+                "xi51": (par["xi51"] if order >=2 else 0),
+                }
 
 
 def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
@@ -110,9 +103,8 @@ def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
     A : int
         Mass number of the isotope.
     mode : str
-        Double-beta decay mode. Although the tabulated data are intended for
-        ``"2nbb"`` and ``"0nbb"``, the current mode check rejects both
-        values, so calls currently raise ``ValueError``.
+        Double-beta decay mode. Intended for
+        ``"2nbb"`` and ``"0nbb"``.
     order : int
         Present for consistency with the other model functions; it is not
         used by this implementation.
@@ -147,7 +139,7 @@ def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
     surface R(N,Z)*,
     https://arxiv.org/pdf/2402.07993
     """
-    if (mode != "2nbb") or (mode != "0nbb"):
+    if mode not in ("2nbb", "0nbb"):
         raise ValueError(f"Unsupported mode {mode}")
     if (Z, A) == (20, 48):
         Q = 4.268121
@@ -266,9 +258,12 @@ def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
     gA = 1.269
     Etilden, Gn = me + Q / 2 + E_n, nme_i * nme_f
 
-    MGT1 = me * np.sum(Gn) / np.sum(Etilden)
-    xi31 = 4 * me**3 * np.sum(Gn / Etilden**3) / MGT1
-    xi51 = 16 * me**5 * np.sum(Gn / Etilden**5) / MGT1
+    if isinstance(order, bool) or order not in (0, 1, 2):
+        raise ValueError(f"Unsupported nuclear_order: {order}")
+
+    MGT1 = me * np.sum(Gn / Etilden)
+    xi31 = (4 * me**3 * np.sum(Gn / Etilden**3) / MGT1 if order >=1 else 0)
+    xi51 = (16 * me**5 * np.sum(Gn / Etilden**5) / MGT1 if order >=2 else 0)
 
     return {"gA": gA, "MGT1": MGT1, "xi31": xi31, "xi51": xi51, "Q": Q}
 

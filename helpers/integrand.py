@@ -201,8 +201,9 @@ def _phase_space_integral(
     ----------
     Q : float
         Double-beta-decay Q value in MeV.
-    label : {"0", "2", "22", "4"}
-        Label of the nuclear-expansion polynomial.
+    label : {"0", "2", "22", "4", "M"}
+        Label of the nuclear-expansion polynomial. ``"M"`` selects the
+        weak-magnetism kernel.
     fermi : Callable
         Interpolator for the charge-density electron factor.
     current : Callable
@@ -234,6 +235,7 @@ def _phase_space_integral(
     """
     if quadrature_order < 8:
         raise ValueError("quadrature_order must be at least 8.")
+    
     lower_sum = 2.0 * tolE
     upper_sum = Q - tolE
     if upper_sum <= lower_sum:
@@ -262,30 +264,41 @@ def _phase_space_integral(
 
     current_pair = current(kinetic_1) * current(kinetic_2)
 
+    if label == "M":
+        energy_polynomial = _wm_kernel(electron_1, electron_2)
+        angular_polynomial = np.zeros_like(energy_polynomial)
+    else:
+        energy_polynomial = tildeIn(
+            neutrino_sum, energy_difference, label
+        )
+
+        if label == "22":
+            i4 = tildeIn(neutrino_sum, energy_difference, "4")
+            angular_polynomial = (5.0 * energy_polynomial - i4) / 3.0
+        else:
+            angular_polynomial = energy_polynomial
+
     if radiative is None:
         if angular:
-            correction = beta_1 * beta_2 * current_pair
+            correction = beta_1 * beta_2 * current_pair * energy_polynomial
         else:
-            correction = fermi_pair
+            correction = fermi_pair * energy_polynomial
 
     else:
         if angular:
-            raise NotImplementedError("Radiatively corrected H factors are not yet implemented.")
-
-        if label != "0":
-            raise ValueError(
-                "The leading radiative correction is implemented only for "
-                "the G_0 phase-space factor."
+            raise NotImplementedError(
+                "Radiatively corrected H factors are not yet implemented."
             )
 
-        angle_nodes, angle_weights = leggauss(quadrature_order)
-
-        y12 = angle_nodes[None, None, :]
-        y12_weights = angle_weights[None, None, :]
+        y12 = nodes[None, None, :]
+        y12_weights = weights[None, None, :]
 
         tree_kernel = (
-            fermi_pair[:, :, None]
-            - y12 * beta_1[:, :, None] * beta_2[:, :, None] * current_pair[:, :, None]
+            (fermi_pair * energy_polynomial)[:, :, None]
+            - y12
+            * (
+                beta_1 * beta_2 * current_pair * angular_polynomial
+            )[:, :, None]
         )
 
         radiative_factor = radiative(
@@ -301,14 +314,10 @@ def _phase_space_integral(
 
     integrand = sum_energy[:, None] * base * correction
 
-    if label == "M":
-        integrand *= _wm_kernel(electron_1, electron_2)
-    else:
-        integrand *= tildeIn(neutrino_sum, energy_difference, label)
-
     prefactor = _phase_space_prefactor()
-
-    integrated = prefactor * np.sum(integrand * difference_weights * sum_weights[:, None])
+    integrated = prefactor * np.sum(
+        integrand * difference_weights * sum_weights[:, None]
+    )
     return float(integrated)
 
 
@@ -321,7 +330,6 @@ def GH(
     output_mode: Sequence[str] | str,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
     weak_magnetism: bool = False,
-    gVmu: float = 1.0,
     quadrature_order: int = 64,
 ) -> tuple[PhaseSpaceFactors, PhaseSpaceFactors]:
     """
@@ -346,12 +354,12 @@ def GH(
         Radiative correction factor with signature
         ``radiative(Ee1, Ee2, y12)``. It returns
 
-        1 + alpha * gSirlin(Ee1, Ee2, y12) / (2 * pi).
+        gV^4 + alpha * gSirlin(Ee1, Ee2, y12) / (2 * pi).
 
         When None, the tree-level phase-space factors are calculated.
-    gVmu : float, default=1.0
-        Renormalised vector coupling g_V(mu). It multiplies the leading
-        tree-level G_0 factor when `radiative` is active.
+    weak_magnetism : bool, default=False
+        If true, include the additional weak-magnetism phase-space factor
+        under the `"M"` label.
     quadrature_order : int, default=64
         Number of Gauss-Legendre nodes used for each integration variable.
 
@@ -384,11 +392,6 @@ def GH(
     if radiative is not None and not callable(radiative):
         raise TypeError("radiative must be a callable or None.")
 
-    if radiative is not None and (not np.isfinite(gVmu) or gVmu <= 0.0):
-        raise ValueError(
-            "gVmu must be a positive finite value when radiative corrections are enabled."
-        )
-
     modes = {output_mode} if isinstance(output_mode, str) else set(output_mode)
     need_h = bool({"ang_cor", "dGamma/dTe1dTe2dy12"} & modes)
 
@@ -398,25 +401,12 @@ def GH(
     fermi = _interpolator(energy_list, F, "F")
     current = _interpolator(energy_list, E, "E")
 
-    G_tree: PhaseSpaceFactors = {}
+    G: PhaseSpaceFactors = {}
 
     for label in _labels(order, weak_magnetism):
-        G_tree[label] = _phase_space_integral(
+        G[label] = _phase_space_integral(
             Q,
             label,
-            fermi,
-            current,
-            angular=False,
-            quadrature_order=quadrature_order,
-            radiative=None,
-        )
-
-    G = G_tree.copy()
-
-    if radiative is not None:
-        G0_radiative = _phase_space_integral(
-            Q,
-            "0",
             fermi,
             current,
             angular=False,
@@ -424,7 +414,6 @@ def GH(
             radiative=radiative,
         )
 
-        G["0"] = G0_radiative + (gVmu**4 - 1.0) * G_tree["0"]
 
     H = (
         {
@@ -509,7 +498,13 @@ def _shape_weights(
         energy_weight = energy_weight + c["M"] * _wm_kernel(electron_1, electron_2)
 
     angular_weight = (
-        1.0 + xi31 * i2 + 5.0 * xi31_squared * i22 / 9.0 + (xi51 + 2.0 * xi31_squared / 9.0) * i4
+        delta0
+        + delta2 * xi31 * i2
+        + 5.0 * delta0 * xi31_squared * i22 / 9.0
+        + (
+            delta2 * xi51
+            + 2.0 * delta0 * xi31_squared / 9.0
+        ) * i4
     )
 
     return energy_weight, angular_weight
@@ -721,7 +716,6 @@ def spectrum_Tee(
     quadrature_order: int = 64,
     E: np.ndarray | None = None,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None = None,
-    gVmu: float = 1.0,
     delta0: float = 1.0,
     delta2: float = 1.0,
     kappa_wm: float = 0.0,
@@ -755,11 +749,17 @@ def spectrum_Tee(
         when radiative corrections are enabled.
     radiative : Callable or None, default=None
         Radiative correction factor with signature
-        ``radiative(Ee1, Ee2, y12)``. The correction is applied to the
-        leading spectrum term, consistently with the radiative `G_0` factor.
-    gVmu : float, default=1.0
-        Renormalised vector coupling. Its fourth power multiplies the
-        tree-level leading spectrum when radiative corrections are active.
+        ``radiative(Ee1, Ee2, y12)``. The correction multiplies the
+        spectrum kernel at the requested expansion order.
+    delta0 : float, default=1.0
+        Multiplicative shift applied to the leading and quadratic-order
+        energy-spectrum contributions.
+    delta2 : float, default=1.0
+        Multiplicative shift applied to the linear and fifth-order
+        energy-spectrum contributions.
+    kappa_wm : float, default=0.0
+        Weak-magnetism coefficient. A nonzero value adds the
+        weak-magnetism contribution to the spectrum.
 
     Returns
     -------
@@ -784,10 +784,6 @@ def spectrum_Tee(
         raise TypeError("radiative must be a callable or None.")
     if radiative is not None and E is None:
         raise ValueError("E is required when radiative corrections are enabled.")
-    if radiative is not None and (not np.isfinite(gVmu) or gVmu <= 0.0):
-        raise ValueError(
-            "gVmu must be a positive finite value when radiative corrections are enabled."
-        )
 
     fermi = _interpolator(energy_list, F, "F")
     teehat = np.asarray(Teehat, dtype=float)
@@ -816,7 +812,7 @@ def spectrum_Tee(
         beta_1 = np.sqrt(np.clip(1.0 - (me / electron_1) ** 2, 0.0, None))
         beta_2 = np.sqrt(np.clip(1.0 - (me / electron_2) ** 2, 0.0, None))
         base = electron_1**2 * electron_2**2 * beta_1 * beta_2 * neutrino_sum**5 / 30.0
-        energy_weight, _ = _shape_weights(
+        energy_weight, angular_weight = _shape_weights(
             neutrino_sum,
             energy_difference,
             xi31,
@@ -829,33 +825,38 @@ def spectrum_Tee(
         )
 
         fermi_pair = fermi(kinetic_1) * fermi(kinetic_2)
-        weighted_correction = fermi_pair * energy_weight
+        
 
         if radiative is not None:
             if current is None:
                 raise RuntimeError("Current-density interpolation was not initialized.")
+            
             current_pair = current(kinetic_1) * current(kinetic_2)
             y12 = angle_nodes[None, :]
-            tree_kernel = (
-                fermi_pair[:, None]
-                - y12 * beta_1[:, None] * beta_2[:, None] * current_pair[:, None]
-            )
+
+            tree_kernel = ((fermi_pair * energy_weight)[:,None]
+                            - y12 
+                            * (beta_1 * beta_2 * current_pair * angular_weight)[:,None])
+
             radiative_factor = radiative(
                 electron_1[:, None],
                 electron_2[:, None],
                 y12,
             )
-            radiative_leading = 0.5 * np.sum(
-                angle_weights[None, :] * tree_kernel * radiative_factor,
+
+            weighted_correction = 0.5 * np.sum(
+                tree_kernel * radiative_factor * angle_weights[None, :],
                 axis=1,
             )
-            radiative_leading += (gVmu**4 - 1.0) * fermi_pair
-            weighted_correction += delta0 * (radiative_leading - fermi_pair)
+
+        else:
+            weighted_correction = fermi_pair * energy_weight
 
         integrand = sum_energy * base * weighted_correction
         integral = 0.5 * maximum_difference * np.sum(weights * integrand)
 
         result[index] = normalization * integral
+
     return result
 
 
@@ -935,9 +936,16 @@ def _combine_factors(
     else:
         coefficients = tuple(_coefficients(xi31, xi51, delta0, delta2, kappa_wm).items())
 
+    order = (
+        2 if ("22" in factors or "4" in factors)
+        else 1 if "2" in factors
+        else 0
+    )
+    active_labels = set(_labels(order, weak_magnetism=kappa_wm != 0.0))
+
     total = 0.0
     for label, coefficient in coefficients:
-        if coefficient == 0.0:
+        if label not in active_labels or coefficient == 0.0:
             continue
         if label not in factors:
             raise KeyError(f"Missing phase-space factor '{label}'.")
