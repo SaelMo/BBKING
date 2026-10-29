@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from scipy.interpolate import CubicSpline
 
-from helpers.constants import RAD_dir, a0, fmMeV, out_dir, tolE
+from helpers.constants import Eh, RAD_dir, a0, fmMeV, me, out_dir, tolE
 
 
 def fortran_input(
@@ -280,9 +280,17 @@ def compute_fermi_function(rN: float) -> tuple[np.ndarray, np.ndarray]:
 
     for i in range(len(cm)):
         density_on = cm[i][1] ** 2 + cp[i][2] ** 2
-        current_on = 2 * cm[i][1] * cp[i][2]
+        current_on = abs(2 * cm[i][1] * cp[i][2])
         density_off = fm[i][1] ** 2 + fp[i][2] ** 2
         F.append(density_on / density_off if density_off != 0 else np.nan)
-        E.append(current_on / density_off if density_off != 0 else np.nan)
+        electron_energy = me + cm[i][0] * Eh / 1e6
+        beta_squared = 1.0 - (me / electron_energy) ** 2
+        if beta_squared <= 0.0:
+            raise ValueError("RADIAL returned an electron energy at or below its rest energy.")
+        E.append(
+            current_on / (density_off * np.sqrt(beta_squared))
+            if density_off != 0
+            else np.nan
+        )
 
     return np.array(F), np.array(E)

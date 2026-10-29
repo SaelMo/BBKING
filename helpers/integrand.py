@@ -452,6 +452,7 @@ def _wm_kernel(electron_1, electron_2):
 def _shape_weights(
     neutrino_sum: ArrayLike,
     energy_difference: ArrayLike,
+    nuclear_order: int,
     xi31: float,
     xi51: float,
     delta0=1.0, delta2=1.0, kappa_wm=0.0, electron_1=None, electron_2=None
@@ -493,18 +494,20 @@ def _shape_weights(
     xi31_squared = xi31**2
 
     c = _coefficients(xi31, xi51, delta0, delta2, kappa_wm)
+
+    active_labels = set(_labels(nuclear_order))
+    for label in ("0", "2", "22", "4"):
+        if label not in active_labels:
+            c[label] = 0.0
     energy_weight = c["0"] + c["2"] * i2 + c["22"] * i22 + c["4"] * i4
     if kappa_wm != 0.0:
         energy_weight = energy_weight + c["M"] * _wm_kernel(electron_1, electron_2)
 
     angular_weight = (
-        delta0
-        + delta2 * xi31 * i2
-        + 5.0 * delta0 * xi31_squared * i22 / 9.0
-        + (
-            delta2 * xi51
-            + 2.0 * delta0 * xi31_squared / 9.0
-        ) * i4
+        c["0"]
+        + c["2"] * i2
+        + c["22"] * (5.0 * i22 - i4) / 3.0
+        + c["4"] * i4
     )
 
     return energy_weight, angular_weight
@@ -543,6 +546,7 @@ def kappa(
     Q: float,
     F: ArrayLike | tuple[ArrayLike, ArrayLike],
     E: ArrayLike | tuple[ArrayLike, ArrayLike],
+    nuclear_order: int,
     xi31: float = 0.0,
     xi51: float = 0.0,
 ) -> FloatArray:
@@ -586,6 +590,7 @@ def kappa(
     energy_weight, angular_weight = _shape_weights(
         neutrino_sum,
         energy_difference,
+        nuclear_order,
         xi31,
         xi51,
     )
@@ -610,6 +615,7 @@ def dGamma(
     gA: float,
     MGT: float,
     Q: float,
+    nuclear_order: int,
     xi31: float = 0.0,
     xi51: float = 0.0,
     F: ArrayLike | tuple[ArrayLike, ArrayLike] = 1.0,
@@ -679,6 +685,7 @@ def dGamma(
     energy_weight, angular_weight = _shape_weights(
         neutrino_sum,
         energy_difference,
+        nuclear_order,
         xi31,
         xi51,
     )
@@ -691,7 +698,7 @@ def dGamma(
     differential_rate = 0.5 * normalization * jacobian * base
     differential_rate *= (
         fermi_1 * fermi_2 * energy_weight
-        - cosine * beta_1 * beta_2 * current_1 * current_2 * angular_weight
+        - beta_1 * beta_2 * cosine * current_1 * current_2 * angular_weight
     )
 
     valid = (
@@ -711,6 +718,7 @@ def spectrum_Tee(
     Q: float,
     energy_list: np.ndarray,
     F: np.ndarray,
+    nuclear_order: int,
     xi31: float = 0.0,
     xi51: float = 0.0,
     quadrature_order: int = 64,
@@ -815,6 +823,7 @@ def spectrum_Tee(
         energy_weight, angular_weight = _shape_weights(
             neutrino_sum,
             energy_difference,
+            nuclear_order,
             xi31,
             xi51,
             delta0=delta0,

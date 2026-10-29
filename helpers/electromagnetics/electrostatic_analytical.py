@@ -274,7 +274,7 @@ def analytical_fermi(
         * np.exp(np.pi * eta)
         * np.abs(gamma(S + 1j * eta)) ** 2
     )
-    E[mask] = F[mask] * p[mask] / Ee[mask]
+    E[mask] = F[mask]
 
     if full_pr:
         kappas: np.ndarray = np.array([-1.0, +1.0])
@@ -315,7 +315,7 @@ def analytical_fermi(
                 prefactors[1] * np.sqrt((Ei - me) / (2.0 * Ei)) * W[1].real
             )
             F[i] = g_minus**2 + f_plus**2
-            E[i] = 2.0 * g_minus * f_plus
+            E[i] = 2.0 * g_minus * f_plus * Ei / pi
 
     if hard_radcorr:
         correction: float = 4.0 * S / (1.0 + S) ** 2

@@ -207,15 +207,17 @@ def num_pot(
     T = np.asarray(T, dtype=float)
     positive_T = T[T > 0.0]
 
+    density = 80
+
     if np.any(T == 0.0):
         coarse_energy = np.concatenate(
             (
                 [0.0],
-                np.geomspace(positive_T[0], T[-1], 79),
+                np.geomspace(positive_T[0], T[-1], density-1),
             )
         )
     else:
-        coarse_energy = np.geomspace(positive_T[0], T[-1], 80)
+        coarse_energy = np.geomspace(positive_T[0], T[-1], density)
     # if no numerical potential is given, we generate one based on the requested model
 
     potcsv_path = example_pot(rN, Z, model, custom_potential)
