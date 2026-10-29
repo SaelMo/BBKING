@@ -491,7 +491,6 @@ def _shape_weights(
     i2 = tildeIn(neutrino_sum, energy_difference, "2")
     i22 = tildeIn(neutrino_sum, energy_difference, "22")
     i4 = tildeIn(neutrino_sum, energy_difference, "4")
-    xi31_squared = xi31**2
 
     c = _coefficients(xi31, xi51, delta0, delta2, kappa_wm)
 
