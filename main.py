@@ -335,6 +335,7 @@ def main() -> list[dict | np.ndarray]:
         cnf["Q"],
         energy,
         F,
+        cnf["nuclear_order"],
         xi31=cnf.get("xi31", 0.0),
         xi51=cnf.get("xi51", 0.0),
         E=E,
