@@ -1,0 +1,22 @@
+{
+    "project_name": "Ge76_literature_validation_defaults",
+    "output_folder": "./BBKING_output",
+    "output_mode": ["T1/2", "dGamma/dTee"],
+    "interaction": "2nbb",
+    "nuclear_model": "QRPA_simko_2018",
+    "proton_number": 32,
+    "nucleon_number": 76,
+    "rN": "empirical",
+    "nuclear_order": 2,
+    "electrostatic_model": "analytical_fermi",
+    "kappa": -1,
+    "energy_bin_width": 0.001,
+    "full_pr": false,
+    "radiative_correction": false,
+    "renormalisation_scale": false,
+    "chiral_correction": false,
+    "weak_magnetism": false,
+    "double_fermi": false,
+    "hard_radcorr": false,
+    "debug": false
+}
