@@ -60,7 +60,7 @@ def QRPA_simko_2018(Z: int, A: int, mode: str, order: int) -> dict:
         par = {"gA": 1.269, "MGT1": 0.0214, "xi31": 0.2514, "xi51": 0.0295, "Q": 4.268121}
 
     elif (Z, A) == (32, 76): # Ge
-        par = {"gA": 1.269, "MGT1": 0.689, "xi31": 0.1040, "xi51": 0.0170, "Q": 2.039061}
+        par = {"gA": 1.269, "MGT1": 0.069, "xi31": 0.11, "xi51": 0.021, "Q": 2.039061}
 
     elif (Z, A) == (34, 82): # Se
         par = {"gA": 1.269, "MGT1": 0.0498, "xi31": 0.1290, "xi51": 0.0272, "Q": 2.9979}
@@ -74,11 +74,15 @@ def QRPA_simko_2018(Z: int, A: int, mode: str, order: int) -> dict:
     elif (Z, A) == (48, 116): # Cd
         par = {"gA": 1.269, "MGT1": 0.0651, "xi31": 0.3370, "xi51": 0.1000, "Q": 2.8135} 
 
-    elif (Z, A) == (48, 130): # Te
+    elif (Z, A) == (52, 130): # Te
         par = {"gA": 1.269, "MGT1": 0.0185, "xi31": 0.2015, "xi51": 0.0420, "Q": 2.527518}         
 
     elif (Z, A) == (54, 136): # Xe
-        par = {"gA": 1.269, "MGT1": 0.01040, "xi31": 0.3867, "xi51": 0.1207, "Q": 2.457830}
+        par = {"gA": 1.269, "MGT1": 0.01040, "xi31": 0.32, "xi51": 0.10, "Q": 2.457830}
+    
+    elif (Z, A) == (60, 150): # Nd
+        par = {"gA": 1.269, "MGT1": 0.0255, "xi31": 0.7412, "xi51": 0.2314, "Q": 3.37138}
+
 
     else:
         raise ValueError(f"Unknown isotope (Z={Z}, A={A})")
@@ -256,7 +260,27 @@ def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
         raise ValueError(f"Unknown isotope (Z={Z}, A={A})")
 
     gA = 1.269
-    Etilden, Gn = me + Q / 2 + E_n, nme_i * nme_f
+
+    # Gamow-Teller quenching factors from el Morabit et al.
+    q_GT = {
+        (32, 76): 0.60,
+        (54, 136): 0.45,
+    }
+
+    try:
+        q = q_GT[(Z, A)]
+    except KeyError:
+        raise ValueError(
+            f"No GT quenching factor defined for (Z={Z}, A={A})."
+        ) from None
+
+    Etilden = me + Q / 2 + E_n
+
+    # Quench both single-beta transition matrix elements.
+    nme_i_eff = q * nme_i
+    nme_f_eff = q * nme_f
+
+    Gn = nme_i_eff * nme_f_eff
 
     if isinstance(order, bool) or order not in (0, 1, 2):
         raise ValueError(f"Unsupported nuclear_order: {order}")
