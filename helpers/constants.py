@@ -44,7 +44,7 @@ RAD_dir = os.path.abspath(os.path.join(base_dir, "..", "radial"))
 #################################################################
 # DEFAULT ALGORITHM PARAMETERS
 #################################################################
-tolE = 1e-3  # tolerance for energy in MeV
+tolE = 1e-5  # tolerance for energy in MeV
 tsteps = 100 # Number of radial evaluation points.
-Nmax = 5000 #  Maximum number of expansion coefficients.
+Nmax = 80 #  Maximum number of expansion coefficients.
 rsteps = 25000 # Number of radial grid points.

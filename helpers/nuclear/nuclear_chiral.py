@@ -5,62 +5,64 @@ import numpy as np
 from helpers.constants import Fpi, me, mN
 
 
-def pnQRPA_suhon_2015_pion(cnf: dict) -> dict:
+def chiral_pion_nmes(cnf: dict) -> dict:
     """
-    Return pion-exchange nuclear matrix elements for a supported isotope.
+    Return pion-exchange NMEs for the selected nuclear model
+    and isotope.
 
-    Parameters
-    ----------
-    cnf : dict
-        Calculation configuration. Reads ``interaction``, ``proton_number``,
-        ``nucleon_number``, and ``double_fermi``.
-
-    Returns
-    -------
-    dict
-        Pion-exchange matrix elements:
-
-        * ``"MGTAA_mpi"``: axial-axial contribution.
-        * ``"MGTAP_mpi"``: axial-pseudoscalar contribution.
-        * ``"MGTPP_mpi"``: pseudoscalar-pseudoscalar contribution.
-        * ``"MGTVV_mpi"``: Fermi contribution, included when
-          ``double_fermi`` is true.
-
-    Raises
-    ------
-    ValueError
-        If the interaction is not ``"2nbb"`` or if the isotope is not
-        available in the dataset.
-
-    Notes
-    -----
-    The matrix elements are taken from a QRPA nuclear-matrix-element dataset
-    consistent with the framework of Šimkovic et al.
+    Values are taken from Table 1 of el Morabit et al.,
+    arXiv:2412.14160.
     """
 
     if cnf["interaction"] != "2nbb":
-        raise ValueError(f"Unsupported mode: {cnf['interaction']}")
+        raise ValueError("Only 2nbb is supported.")
 
-    isotopes = {
-        (32, 76): {
-            False: {"MGTAA_mpi": 3.57, "MGTAP_mpi": -1.47, "MGTPP_mpi": 0.50},
-            True:  {"MGTAA_mpi": 3.57, "MGTAP_mpi": -1.47, "MGTPP_mpi": 0.50, "MGTVV_mpi": -1.16},
+    CHIRAL_PION_NMES = {
+        "QRPA_simko_2018": {
+            (32, 76): {
+                "MGTAA_mpi": 3.57,
+                "MGTAP_mpi": -1.47,
+                "MGTPP_mpi": 0.50,
+                "MGTVV_mpi": -1.16,
+            },
+            (54, 136): {
+                "MGTAA_mpi": 2.03,
+                "MGTAP_mpi": -0.83,
+                "MGTPP_mpi": 0.29,
+                "MGTVV_mpi": -0.56,
+            },
         },
-        (54, 136): {
-            False: {"MGTAA_mpi": 2.03, "MGTAP_mpi": -0.83, "MGTPP_mpi": 0.29},
-            True:  {"MGTAA_mpi": 2.03, "MGTAP_mpi": -0.83, "MGTPP_mpi": 0.29, "MGTVV_mpi": -0.56},
+        "NSM_menen_2018": {
+            (32, 76): {
+                "MGTAA_mpi": 1.91,
+                "MGTAP_mpi": -0.66,
+                "MGTPP_mpi": 0.22,
+                "MGTVV_mpi": -0.42,
+            },
+            (54, 136): {
+                "MGTAA_mpi": 1.55,
+                "MGTAP_mpi": -0.56,
+                "MGTPP_mpi": 0.19,
+                "MGTVV_mpi": -0.38,
+            },
         },
     }
-    
+
+    model = cnf["nuclear_model"]
+
+    isotope = (
+        cnf["proton_number"],
+        cnf["nucleon_number"],
+    )
+
     try:
-        nmes = isotopes[(cnf['proton_number'], cnf['nucleon_number'])][False].copy()
-        if cnf["double_fermi"]:
-            nmes["MGTVV_mpi"] = isotopes[(cnf['proton_number'], cnf['nucleon_number'])][True]["MGTVV_mpi"]
+        return CHIRAL_PION_NMES[model][isotope].copy()
+
     except KeyError:
-        raise ValueError(f"Chiral corrections are not implemented for (Z={cnf['proton_number']}, A={cnf['nucleon_number']})") from None
-
-    return nmes
-
+        raise ValueError(
+            f"Chiral pion-exchange NMEs unavailable for "
+            f"model={model}, isotope={isotope}."
+        ) from None
 
 def A_wm(Ee1: np.ndarray, Ee2: np.ndarray, cnf: dict) -> np.ndarray:
     """
@@ -211,7 +213,7 @@ def chiral_corr(cnf: dict) -> tuple[float, float]:
     cnf["kappa_wm"] = 0.0
     if not (cnf["chiral_correction"] or cnf["weak_magnetism"]):
         return 1.0, 1.0
-    nmes = pnQRPA_suhon_2015_pion(cnf) if cnf["chiral_correction"] else {}
+    nmes = chiral_pion_nmes(cnf) if cnf["chiral_correction"] else {}
     if cnf["weak_magnetism"]:
         cnf["gM"] = 4.7
         cnf["kappa_wm"] = 2 * cnf["gM"] / (3 * mN * cnf["gA"])

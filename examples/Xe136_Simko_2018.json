@@ -1,13 +1,13 @@
 {
-    "project_name" : "Xe136_2nbb_norad_0",
-    "output_folder" : "/Users/ianth/Thesis/BBKING_output",
+    "project_name" : "Xe136_2nbb_test",
+    "output_folder" : "./BBKING_output",
     "output_mode" :  ["T1/2", "dGamma/dTee"],
     "interaction" : "2nbb",
-    "nuclear_model" : "NSM_menen_2018",
+    "nuclear_model" : "QPRA_simko_2018",
     "proton_number": 54,
     "nucleon_number": 136,
     "rN": "empirical",
-    "nuclear_order" : 0,
+    "nuclear_order" : 2,
     "electrostatic_model": "analytical_fermi",
     "full_pr": false,
     "energy_bin_width": 0.001,
@@ -15,5 +15,6 @@
     "radiative_correction": false,
     "chiral_correction": false,
     "weak_magnetism": false,
-    "double_fermi": false
+    "double_fermi": false,
+    "hard_radcorr": false
 }

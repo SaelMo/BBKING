@@ -105,6 +105,40 @@ def _phase_space_prefactor() -> float:
     return float(me * (Gbeta * me**2) ** 4 / (8.0 * np.pi**7 * np.log(2.0) * me**11))
 
 
+def electron_factor_grid(
+    output_energy: ArrayLike,
+    Q: float,
+    points: int = 800,
+) -> FloatArray:
+    """Construct a threshold-resolving electron kinetic-energy grid.
+
+    Parameters
+    ----------
+    output_energy : ArrayLike
+        Configured spectrum output energies in MeV.
+    Q : float
+        Decay Q value in MeV.
+    points : int, default=800
+        Number of logarithmically spaced electron energies.
+
+    Returns
+    -------
+    FloatArray
+        Sorted, unique electron energies, starting at ``tolE``.
+    """
+    output_energy = np.asarray(output_energy, dtype=float).reshape(-1)
+    upper_energy = Q
+
+    return np.unique(
+        np.concatenate(
+            (
+                np.geomspace(tolE, upper_energy, points),
+                output_energy[output_energy >= tolE],
+            )
+        )
+    )
+
+
 def _interpolator(
     energy_list: np.ndarray,
     values: np.ndarray,
