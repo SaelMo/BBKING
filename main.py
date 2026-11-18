@@ -316,7 +316,8 @@ def main() -> list[dict | np.ndarray]:
 
     # we output the energy to feed to the electrostatic model
 
-    energy: np.ndarray = setup_nuclear(cnf)
+    Tee: np.ndarray = setup_nuclear(cnf)
+    energy: np.ndarray = int.electron_factor_grid(Tee, cnf["Q"])
     print("Finished setting up nuclear input. Setting up electromagnetic model...")
     F, E, radiative = setup_electromagnetic(cnf, energy)
     print("Finished setting up electromagnetic model. Setting up integrand...")
@@ -327,7 +328,6 @@ def main() -> list[dict | np.ndarray]:
         E,
         radiative,
     )
-    Tee = energy
     dGamma_dTee = int.spectrum_Tee(
         Tee / cnf["Q"],
         cnf["gA"],
