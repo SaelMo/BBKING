@@ -8,16 +8,14 @@ import numpy as np
 
 
 def parse_args() -> argparse.Namespace:
-    """
-    Parse command-line arguments for BBKING.
+    """Parse the command-line arguments for a BBKING run.
 
     Returns
     -------
     argparse.Namespace
-        Parsed command-line arguments. The namespace contains ``config``,
-        which is the path supplied through the ``--config`` argument, or
-        ``None`` if that option was omitted. Although omission is accepted
-        while parsing, a configuration path is required to run BBKING.
+        Parsed arguments. ``config`` is a :class:`pathlib.Path` when
+        ``--config`` is supplied and ``None`` otherwise. The parser itself
+        does not require the option; :func:`load_config` does.
     """
     parser = argparse.ArgumentParser(description="Load a JSON configuration file.")
     parser.add_argument(
@@ -30,28 +28,25 @@ def parse_args() -> argparse.Namespace:
 
 
 def load_config() -> dict[str, Any]:
-    """
-    Load and parse the JSON configuration file specified on the command line.
+    """Load the JSON configuration named by ``--config``.
 
     Returns
     -------
-    dict
-        Parsed configuration dictionary. The additional key
-        ``"json_filename"`` contains the name of the configuration file.
+    dict[str, Any]
+        Parsed configuration with ``json_filename`` added as the input
+        file's basename.
 
     Raises
     ------
-    ValueError
-        If the configuration path does not refer to an existing JSON file or
-        if the file contains invalid JSON.
     AttributeError
-        If ``--config`` is omitted. Pass ``--config PATH`` when running
-        BBKING.
+        If ``--config`` is omitted; the loader dereferences the missing path.
+    ValueError
+        If the path is not an existing JSON file or the file contains invalid
+        JSON.
 
     Notes
     -----
-    Relative configuration paths are interpreted from the process's current
-    working directory.
+    Relative paths are resolved from the process working directory.
     """
     args = parse_args()
     p = args.config
@@ -69,49 +64,47 @@ def load_config() -> dict[str, Any]:
 
 
 def validate_config(cnf: dict[str, Any]) -> None:
-    """
-    Validate and normalise a BBKING configuration dictionary.
+    """Validate and normalize a configuration dictionary in place.
 
-    The configuration is modified in place. This function validates the
-    nuclear model, interaction, isotope identifiers, nuclear radius,
-    electrostatic model, custom input files, output modes, correction flags,
-    and other numerical settings. It also applies defaults and normalises
-    selected values, including ``project_name``, ``output_folder``,
-    ``kappa``, ``energy_bin_width``, and ``debug``.
+    The function applies defaults, resolves ``output_folder`` to an absolute
+    path, creates that directory if needed, and checks the configuration
+    fields used by the current 2νββ calculation pipeline.
 
     Parameters
     ----------
-    cnf : dict
-        BBKING configuration dictionary. The dictionary is expected to contain
-        the configuration fields required by the selected calculation.
+    cnf : dict[str, Any]
+        Configuration dictionary. Required fields depend on the selected
+        calculation and include isotope identifiers, interaction, nuclear
+        model, electrostatic model, and output directory.
 
     Returns
     -------
     None
-        The validated configuration is modified in place.
+        The dictionary is updated in place.
 
     Raises
     ------
-    ValueError
-        If a configuration value is invalid, required data are missing, an
-        unsupported model or interaction is selected, or a custom input file
-        has an invalid format.
+    KeyError
+        If a directly accessed required configuration key is missing.
     TypeError
-        If a configuration value has an invalid type.
+        If a checked field has an unsupported type.
+    ValueError
+        If a field has an unsupported value, a required custom input is
+        missing, or an option is incompatible with another option.
+    FileNotFoundError
+        If a supplied custom input file does not exist.
     PermissionError
         If the output directory cannot be created or is not writable.
-    FileNotFoundError
-        If a configured custom input file does not exist.
 
     Notes
     -----
-    Passing validation does not guarantee that every accepted option can run
-    through the full calculation pipeline. Only the ``"2nbb"`` interaction
-    is implemented; the mapping form of ``nuclear_model`` and the
-    ``"custom_fermi"`` electrostatic model are accepted here but are not
-    currently supported by the corresponding setup routines. Numeric
-    ``rN`` values must be floats when running the calculation; an integer
-    passes this validator but is rejected by ``setup_nuclear``.
+    Validation is not a guarantee that every accepted value is supported
+    downstream. The current setup pipeline requires ``interaction="2nbb"``
+    and a string nuclear-model name. Although validation accepts a mapping
+    for ``nuclear_model`` and the ``custom_fermi`` electrostatic option, the
+    current setup routines do not implement them. An integer ``rN`` passes
+    the numeric check here but is rejected by :func:`main.setup_nuclear`,
+    which requires a float radius or a recognized string label.
     """
 
     # project name
@@ -169,7 +162,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
         "0nbbMAJ7",
     ):
         raise ValueError(f"invalid interaction: {cnf['interaction']}")
-    
+
     if str(cnf["interaction"]) != "2nbb":
         raise ValueError("For version 0.5 only 2νββ has been implemented")
     # proton number
@@ -190,7 +183,9 @@ def validate_config(cnf: dict[str, Any]) -> None:
 
     nuclear_order = int(cnf.get("nuclear_order", 0))
     if type(nuclear_order) is not int or nuclear_order not in (0, 1, 2):
-        raise ValueError(f"nuclear_order: {nuclear_order}, must be 0 an integer (must be 0, 1, or 2)")
+        raise ValueError(
+            f"nuclear_order: {nuclear_order}, must be 0 an integer (must be 0, 1, or 2)"
+        )
     cnf["nuclear_order"] = nuclear_order
     # nuclear radius, note that this will be unused if the field theory Fermi function is used
 
@@ -259,7 +254,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
         if not isinstance(path, str) or not Path(path).is_file():
             raise FileNotFoundError(f"invalid file for {key}: {path}")
         try:
-            skiprows = 1 if key in {"custom_pot", "custom_mesh"} else 0 # skip header rows
+            skiprows = 1 if key in {"custom_pot", "custom_mesh"} else 0  # skip header rows
             data = np.loadtxt(path, delimiter=",", skiprows=skiprows)
         except Exception as e:
             raise ValueError(f"cannot read {key}: {path}") from e
@@ -307,7 +302,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
         raise ValueError("double_fermi has no effect when chiral_correction is false")
     if (cnf["chiral_correction"] or cnf["weak_magnetism"]) and str(cnf["interaction"]) != "2nbb":
         raise ValueError("chiral_correction and weak_magnetism are only implemented for 2nbb")
-    
+
     if cnf["hard_radcorr"] and kappa != -1:
         raise ValueError("hard_radcorr is only valid for kappa=-1")
     debug = cnf.get("debug", False)
@@ -322,7 +317,9 @@ def validate_config(cnf: dict[str, Any]) -> None:
             raise ValueError("renormalisation scale mu must lie between 1 and 1000 MeV")
 
     if cnf["mu"] is not False and not cnf["radiative_correction"]:
-        raise ValueError("renormalisation scale mu has no effect when radiative_correction is false")
+        raise ValueError(
+            "renormalisation scale mu has no effect when radiative_correction is false"
+        )
 
     if not isinstance(debug, bool):
         raise TypeError(f"'debug' must be a boolean (True/False), got {type(debug).__name__}")

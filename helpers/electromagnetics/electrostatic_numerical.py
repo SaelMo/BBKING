@@ -1,3 +1,5 @@
+"""Generate electrostatic potentials and obtain numerical electron factors."""
+
 import os
 from pathlib import Path
 
@@ -11,28 +13,25 @@ from . import radial
 
 
 def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np.ndarray]:
-    """
-    Compute the semi-analytical Thomas-Fermi screening function using the
-    Majorana expansion method.
+    """Calculate the Thomas-Fermi screening function by the Majorana expansion.
 
     Parameters
     ----------
-    tsteps : int, optional
-        Number of radial evaluation points. Defaults to ``100``.
-    Nmax : int, optional
-        Maximum number of expansion coefficients. Defaults to ``5000``.
+    tsteps : int, default=100
+        Number of transformed-coordinate samples.
+    Nmax : int, default=80
+        Number-of-terms setting used to construct the Majorana expansion.
 
     Returns
     -------
-    x : numpy.ndarray
-        Dimensionless Thomas-Fermi radial coordinate.
-    phi : numpy.ndarray
-        Dimensionless Thomas-Fermi screening function evaluated at ``x``.
+    tuple[numpy.ndarray, numpy.ndarray]
+        Dimensionless Thomas-Fermi coordinate ``x`` and screening function
+        ``phi(x)``.
 
     References
     ----------
-    Majorana solution of the Thomas-Fermi equation:
-    https://arxiv.org/abs/physics/0111167
+    O. E. Rössler, *Majorana solution of the Thomas-Fermi equation*,
+    https://arxiv.org/abs/physics/0111167.
     """
 
     a: list[float] = [1.0, float(9.0 - np.sqrt(73.0))]
@@ -90,38 +89,41 @@ def example_pot(
     rmax: float = 10 * a0 / fmMeV,
     rsteps: int = rsteps,
 ) -> Path:
-    """
-    Generate a radial electrostatic potential grid and write it to a CSV file.
+    """Create a radial potential file for the selected electrostatic model.
 
     Parameters
     ----------
     rN : float
         Nuclear radius in MeV^-1.
     Z : int
-        Nuclear charge.
+        Signed charge number used to construct the potential.
     model : str
-        Potential model to use. Supported models are ``"radial_fermi"``,
-        ``"finite_size_tf_fermi"``, and ``"custom_potential"``.
+        One of ``radial_fermi``, ``finite_size_tf_fermi``, or
+        ``custom_potential``.
     custom_pot : pathlib.Path or None
-        Path to a user-supplied potential file when using the
-        ``"custom_potential"`` model; otherwise, pass ``None``.
-    rmax : float, optional
-        Maximum radius of the grid in MeV^-1. Defaults to
-        ``10 * a0 / fmMeV``.
-    rsteps : int, optional
-        Number of radial grid points. Defaults to ``25 000``.
+        Existing CSV potential path required for ``custom_potential``.
+    rmax : float, default=10 * a0 / fmMeV
+        Maximum generated radius in MeV^-1.
+    rsteps : int, default=25000
+        Number of radial samples for generated potential grids.
 
     Returns
     -------
     pathlib.Path
-        Path to the generated or user-supplied potential file.
+        Generated potential path, or the supplied path for
+        ``custom_potential``.
 
     Raises
     ------
     ValueError
-        If ``custom_pot`` does not exist when using the
-        ``"custom_potential"`` model, or if an unsupported potential model is
-        specified.
+        If the model is unsupported or the required custom potential is
+        absent or does not exist.
+
+    Notes
+    -----
+    Generated CSV files contain radius and ``rV`` columns. The finite-size
+    Thomas-Fermi option uses a dense inner radial mesh and a geometric outer
+    mesh.
     """
 
     pot_path, header = Path(out_dir) / "rV.csv", "r[MeV^-1],rV[-]"
@@ -173,34 +175,37 @@ def num_pot(
     custom_potential: Path | None,
     customcsv_mesh: Path | None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """
-    Generate an electrostatic potential and prepare the mesh and potential
-    files required by RADIAL's NUMPOTEN program.
+    """Run RADIAL NUMPOTEN and interpolate the resulting electron factors.
 
     Parameters
     ----------
     T : numpy.ndarray
-        Electron kinetic energies in MeV.
+        Electron kinetic energies in MeV at which factors are required.
     rN : float
         Nuclear radius in MeV^-1.
     kappa : int
         Relativistic angular-momentum quantum number.
     Z : int
-        Nuclear charge.
+        Signed Coulomb charge number.
     model : str
-        Potential model to use.
+        Potential model passed to :func:`example_pot`.
     custom_potential : pathlib.Path or None
-        Path to a user-supplied electrostatic potential file for the
-        ``"custom_potential"`` model; otherwise, pass ``None``.
+        Potential CSV path for the custom-potential model.
     customcsv_mesh : pathlib.Path or None
-        Optional path to a user-supplied radial mesh file.
+        Optional custom radial mesh CSV path.
 
     Returns
     -------
-    F : numpy.ndarray
-        Numerical Fermi-function values.
-    E : numpy.ndarray
-        Numerical electron-factor values.
+    tuple[numpy.ndarray, numpy.ndarray]
+        Interpolated dimensionless factors ``(F, E)`` on the requested
+        energies.
+
+    Notes
+    -----
+    RADIAL is run on an internal grid of up to 80 energies, and cubic splines
+    with extrapolation enabled are used to evaluate the requested grid.
+    Energy and radius inputs are converted to the atomic units expected by
+    RADIAL.
     """
     # reduce energy density to speed up code, interpolate later
 
@@ -213,7 +218,7 @@ def num_pot(
         coarse_energy = np.concatenate(
             (
                 [0.0],
-                np.geomspace(positive_T[0], T[-1], density-1),
+                np.geomspace(positive_T[0], T[-1], density - 1),
             )
         )
     else:

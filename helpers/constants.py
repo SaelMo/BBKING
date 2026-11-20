@@ -1,7 +1,8 @@
 """Physical constants, unit conversions, and default paths for BBKING.
 
-Energies are expressed in MeV unless a constant's inline unit note says
-otherwise. Distances used by the physics routines are in MeV^-1.
+Energy-valued constants are in MeV unless their inline unit comment says
+otherwise. The RADIAL interface uses atomic units; nuclear radii and
+coordinates in the BBKING physics routines are generally in MeV^-1.
 """
 
 import os
@@ -16,8 +17,8 @@ citation_dictionary = {
 # PHYSICAL CONSTANTS
 #################################################################
 me = 0.51099895069  # electron mass, [MeV], PDG 2026
-mmu = 105.6583755 # muon mass, [MeV], PDG 2026
-mtau = 1776.93 # tau mass, [MeV], PDG 2026
+mmu = 105.6583755  # muon mass, [MeV], PDG 2026
+mtau = 1776.93  # tau mass, [MeV], PDG 2026
 alpha = 7.2973525643e-3  # fine structure constant, [-], PDG 2026
 Gbeta = (
     1.1663785e-11 * 0.97367
@@ -31,7 +32,7 @@ mN = (938.27208943 + 939.56542194) / 2  # nucleon mass, [MeV], PDG 2026
 fmMeV = 197.3269804  # fmMeV value to turn distance to inverse energy, PDG 2026
 hbar = 6.582119569e-22  # hbar in MeV*s, PDG 2026
 sectoyr = 1 / (3600 * 24 * 365.25)  # seconds to years conversion factor, Julian year
-Eh = alpha**2*me*1e6  # Hartree energy in eV, PDG 2026
+Eh = alpha**2 * me * 1e6  # Hartree energy in eV, PDG 2026
 a0 = 0.529177210544e-10 * 1e15  # Bohr radius in fm, PDG 2026
 
 #################################################################
@@ -45,6 +46,6 @@ RAD_dir = os.path.abspath(os.path.join(base_dir, "..", "radial"))
 # DEFAULT ALGORITHM PARAMETERS
 #################################################################
 tolE = 1e-5  # tolerance for energy in MeV
-tsteps = 100 # Number of radial evaluation points.
-Nmax = 80 #  Maximum number of expansion coefficients.
-rsteps = 25000 # Number of radial grid points.
+tsteps = 100  # Number of radial evaluation points.
+Nmax = 80  #  Maximum number of expansion coefficients.
+rsteps = 25000  # Number of radial grid points.

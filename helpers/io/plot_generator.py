@@ -1,4 +1,4 @@
-"""Serialization and plotting helpers for BBKING calculation outputs."""
+"""Serialize BBKING results and plot the summed-electron spectrum."""
 
 import json
 from pathlib import Path
@@ -21,18 +21,22 @@ plt.rcParams.update(
 
 
 def save_config(cnf: dict) -> None:
-    """
-    Write the resolved run configuration to JSON.
+    """Write the resolved configuration as JSON.
 
     Parameters
     ----------
     cnf : dict
-        Validated and calculation-ready configuration.
+        Configuration to serialize.
+
+    Returns
+    -------
+    None
 
     Notes
     -----
-    Writes ``config_<project_name>.json`` directly under ``output_folder``.
-    NumPy scalar values are converted to their Python scalar equivalents.
+    Writes ``config_.json`` under ``output_folder``. NumPy
+    scalar values are converted to Python scalars; other non-JSON values are
+    serialized using ``str``.
     """
 
     output_path = Path(cnf["output_folder"]) / f"config_{cnf['project_name']}.json"
@@ -51,23 +55,30 @@ def save_scalars(
     G: dict[str, float],
     H: dict[str, float],
 ) -> None:
-    """
-    Write all scalar outputs to a JSON file.
+    """Write phase-space factors, decay rate, and half-life as JSON.
 
     Parameters
     ----------
     cnf : dict
-        Validated BBKING configuration dictionary.
+        Calculation configuration, including nuclear parameters and output
+        directory.
     G : dict[str, float]
-        Energy phase-space factors.
+        Energy-spectrum phase-space integrals keyed by expansion label.
     H : dict[str, float]
-        Angular-correlation phase-space factors. May be empty.
+        Angular-correlation phase-space integrals; may be empty.
+
+    Returns
+    -------
+    None
 
     Notes
     -----
-    Writes ``scalars_<project_name>.json`` directly under ``output_folder``.
-    Phase-space factors are stored in ``value_MeV_inv`` fields; the decay
-    rate and half-life are reported in inverse years and years, respectively.
+    Writes ``scalars_.json`` under ``output_folder``. The JSON
+    separates phase-space-factor records from decay observables. The stored
+    weak-magnetism record is ``kappa_wm * G["M"]``; other G values and all H
+    values are written as supplied. Decay rate and half-life are converted
+    to yr^-1 and years, respectively. The field name ``value_MeV_inv`` is
+    retained by the current output format.
     """
     rate = decay_rate(
         G,
@@ -117,31 +128,38 @@ def save_spectrum(
     normalise: bool = False,
     G: dict[str, float] | None = None,
 ) -> None:
-    """Write the physical spectrum and, optionally, its normalized form.
+    """Write the physical summed-energy spectrum and optionally its normalized form.
 
     Parameters
     ----------
     cnf : dict
-        Validated configuration providing ``output_folder`` and
-        ``project_name`` and ``Q``.
+        Configuration providing ``output_folder``, ``project_name``, and
+        ``Q``; normalization also uses nuclear parameters.
     Tee : numpy.ndarray
-        Summed-electron kinetic energy in MeV.
+        Summed-electron kinetic energies in MeV.
     dGamma_dTee : numpy.ndarray
         Differential decay rate per MeV in natural units.
     normalise : bool, default=False
-        If true, also write a unit-normalized spectrum against ``Tee / Q``.
+        If true, also write the unit-area spectrum against ``Tee / Q``.
     G : dict[str, float], optional
-        Energy-spectrum phase-space factors. Required when ``normalise`` is
-        true; they are used to calculate the total decay rate consistently
-        with :func:`plot_spectrum`.
+        G phase-space factors required when ``normalise`` is true.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    ValueError
+        If normalization is requested without G factors.
 
     Notes
     -----
-    Writes ``spectrum_<project_name>.csv`` with columns ``Tee_MeV`` and
-    ``dGamma_dTee``. When ``normalise`` is true, also writes
-    ``spectrum_<project_name>_normalised.csv`` with columns
-    ``Tee_over_Q`` and ``dP_d(Tee_over_Q)``. The normalized ordinate is
-    ``Q * dGamma_dTee / Gamma`` and is dimensionless.
+    Writes ``spectrum_.csv`` with ``Tee_MeV`` and
+    ``dGamma_dTee`` columns. If normalized, also writes
+    ``spectrum__normalised.csv`` with ``Tee_over_Q`` and
+    ``dP_d(Tee_over_Q)`` columns. The normalized ordinate is
+    ``Q * dGamma_dTee / Gamma``.
     """
     normalized_data = None
     if normalise:
@@ -161,9 +179,7 @@ def save_spectrum(
         fmt="%.18e",
     )
     if normalized_data is not None:
-        normalized_path = (
-            output_folder / f"spectrum_{cnf['project_name']}_normalised.csv"
-        )
+        normalized_path = output_folder / f"spectrum_{cnf['project_name']}_normalised.csv"
         np.savetxt(
             normalized_path,
             np.column_stack(normalized_data),
@@ -180,7 +196,26 @@ def _normalised_spectrum(
     dGamma_dTee: np.ndarray,
     G: dict[str, float],
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Return the summed-energy coordinate and density normalized to unit area."""
+    """Return the normalized summed-energy coordinate and probability density.
+
+    Parameters
+    ----------
+    cnf : dict
+        Configuration containing Q and the nuclear inputs used by
+        :func:`helpers.integrand.decay_rate`.
+    Tee : numpy.ndarray
+        Summed-electron kinetic energies in MeV.
+    dGamma_dTee : numpy.ndarray
+        Differential rate per MeV in natural units.
+    G : dict[str, float]
+        Energy-spectrum phase-space factors.
+
+    Returns
+    -------
+    tuple[numpy.ndarray, numpy.ndarray]
+        ``(Tee / Q, Q * dGamma_dTee / Gamma)``. The second array is a density
+        with respect to ``Tee / Q`` and is dimensionless.
+    """
     total_rate = decay_rate(
         G,
         gA=cnf["gA"],
@@ -202,30 +237,31 @@ def plot_spectrum(
     G: dict[str, float],
     normalise: bool = False,
 ) -> None:
-    """
-    Plot the summed-electron two-neutrino double-beta-decay spectrum.
+    """Plot and save the summed-electron 2νββ spectrum.
 
     Parameters
     ----------
     cnf : dict
-        Calculation configuration containing ``output_folder``, ``project_name``,
-        and ``Q``; normalized plots also require the nuclear inputs used by
-        :func:`helpers.integrand.decay_rate`.
+        Configuration providing the output location, project name, Q value,
+        and (for normalization) nuclear inputs.
     Tee : numpy.ndarray
-        Summed-electron kinetic energy in MeV.
+        Summed-electron kinetic energies in MeV.
     dGamma_dTee : numpy.ndarray
-        Differential decay rate per MeV in natural units.
+        Differential rate per MeV in natural units.
     G : dict[str, float]
-        Energy-spectrum phase-space factors. Used to normalize the spectrum
-        when ``normalise`` is true.
+        Energy-spectrum phase-space factors used for normalization.
     normalise : bool, default=False
-        If true, plot the unit-normalized spectrum against ``Tee / Q``.
-        Otherwise, convert the rate to inverse years.
+        If true, plot the unit-area density against ``Tee / Q``. Otherwise,
+        plot the physical differential rate in yr^-1 MeV^-1.
+
+    Returns
+    -------
+    None
 
     Notes
     -----
-    Saves a PDF below ``output_folder/plots/`` and displays the figure using
-    Matplotlib. The ``plots`` subdirectory must already exist.
+    Saves a PDF in ``output_folder/plots/`` (creating the directory if
+    needed), displays the figure, and then closes it.
     """
 
     if normalise:

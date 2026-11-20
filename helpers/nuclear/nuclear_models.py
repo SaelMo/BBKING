@@ -1,56 +1,40 @@
+"""Tabulated nuclear-model inputs and derived 2νββ expansion parameters."""
+
 import numpy as np
 
 from helpers.constants import me
 
 
 def QRPA_simko_2018(Z: int, A: int, mode: str, order: int) -> dict:
-    """
-    Return QRPA parameters for a supported isotope and decay mode.
+    """Return tabulated Šimković QRPA parameters for a supported isotope.
 
     Parameters
     ----------
     Z : int
-        Proton number of the isotope.
+        Parent proton number.
     A : int
-        Mass number of the isotope.
+        Parent mass number.
     mode : str
-        Double-beta decay mode. Currently, only ``"2nbb"`` is supported.
+        Interaction; only ``"2nbb"`` is supported.
     order : int
-        Order of the nuclear-matrix-element expansion:
-
-        * ``0``: leading-order parameters.
-        * ``1``: leading- and third-order parameters.
-        * ``2``: leading-, third-, and fifth-order parameters.
+        Expansion order 0, 1, or 2.
 
     Returns
     -------
     dict
-        Dictionary containing the requested QRPA parameters:
-
-        * ``"gA"``: axial-vector coupling constant.
-        * ``"MGT1"``: Gamow-Teller nuclear matrix element.
-        * ``"xi31"``: ratio associated with the third-order contribution,
-          returned for ``order >= 1``.
-        * ``"xi51"``: ratio associated with the fifth-order contribution,
-          returned for ``order >= 2``.
-        * ``"Q"``: decay energy release in MeV.
+        ``gA``, ``MGT1``, and ``Q`` in their model conventions, plus ``xi31``
+        for order at least 1 and ``xi51`` for order 2. Ratios not requested
+        by the order are returned as zero.
 
     Raises
     ------
     ValueError
-        If ``mode`` or ``order`` is unsupported, or if the isotope is not
-        available in the dataset.
+        If the interaction, order, or isotope is unsupported.
 
     References
     ----------
-    F. Šimkovic, R. Dvornický, D. Štefánik, and A. Faessler,
-    *Improved description of the 2vββ-decay and a possibility to determine
-    the effective axial-vector coupling constant*,
-    https://arxiv.org/pdf/1804.04227
-
-    O. Niţescu, R. Dvornický, S. Stoica, and F. Šimkovic,
-    *Angular distributions of emitted electrons in the two-neutrino ββ decay*,
-    https://www.mdpi.com/2218-1997/7/5/147
+    F. Šimković et al., Physical Review C, 97, 034315 (2018).
+    O. Niţescu et al., Universe, 7, 147 (2021).
     """
     if mode != "2nbb":
         raise ValueError(f"Unsupported mode {mode}")
@@ -97,43 +81,34 @@ def QRPA_simko_2018(Z: int, A: int, mode: str, order: int) -> dict:
 
 
 def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
-    """
-    Compute nuclear-shell-model parameters for a supported isotope.
+    """Calculate expansion parameters from the tabulated shell-model data.
 
     Parameters
     ----------
     Z : int
-        Proton number of the isotope.
+        Parent proton number.
     A : int
-        Mass number of the isotope.
+        Parent mass number.
     mode : str
-        Double-beta decay mode. Intended for
-        ``"2nbb"`` and ``"0nbb"``.
+        Accepted values are ``"2nbb"`` and ``"0nbb"``; the implemented
+        intermediate-state sums are the ones used to construct the returned
+        2νββ parameters.
     order : int
-        Present for consistency with the other model functions; it is not
-        used by this implementation.
+        Expansion order 0, 1, or 2. Controls whether ``xi31`` and ``xi51``
+        are returned as nonzero values.
 
     Returns
     -------
     dict
-        Dictionary containing the nuclear-shell-model parameters:
-
-        * ``"gA"``: axial-vector coupling constant.
-        * ``"MGT1"``: Gamow-Teller nuclear matrix element.
-        * ``"xi31"``: ratio associated with the third-order contribution.
-        * ``"xi51"``: ratio associated with the fifth-order contribution.
-        * ``"Q"``: decay energy release in MeV.
+        ``gA``, ``MGT1``, ``xi31``, ``xi51``, and ``Q``. The matrix-element
+        sums use the tabulated intermediate-state energies and matrix
+        elements, with the isotope-specific GT quenching factor.
 
     Raises
     ------
     ValueError
-        For every ``mode`` value under the current mode check, or if a
-        supported-mode check is corrected and the isotope is unavailable.
-
-    Notes
-    -----
-    The matrix elements are computed from tabulated intermediate-state
-    energies and nuclear matrix elements for the supported isotopes.
+        If the mode or order is unsupported, the isotope data are absent, or
+        no GT quenching factor is defined for the isotope.
 
     References
     ----------
@@ -293,43 +268,30 @@ def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
 
 
 def pnQRPA_suhon_2015(Z: int, A: int, mode: str, order: int) -> dict:
-    """
-    Return QRPA nuclear matrix elements for a supported isotope and decay
-    mode.
+    """Return the implemented pnQRPA parameters for Xe-136.
 
     Parameters
     ----------
     Z : int
-        Proton number of the isotope.
+        Parent proton number.
     A : int
-        Mass number of the isotope.
+        Parent mass number.
     mode : str
-        Double-beta decay mode. Currently, only ``"2nbb"`` is supported.
+        Interaction; only ``"2nbb"`` is supported.
     order : int
-        Accepted for model-interface consistency but not used.
+        Accepted for interface consistency; it does not change the result.
 
     Returns
     -------
     dict
-        Dictionary containing:
-
-        * ``"gA"``: axial-vector coupling constant.
-        * ``"MGT1"``: Gamow-Teller nuclear matrix element.
-
-        The current implementation returns values only for Xe-136 and does
-        not provide ``"Q"``, so its result is incomplete for
-        :func:`main.setup_nuclear`.
+        ``gA`` and ``MGT1`` for Xe-136. The current return value does not
+        contain ``Q`` or the expansion ratios required by the full setup
+        pipeline.
 
     Raises
     ------
     ValueError
-        If ``mode`` is unsupported or if the isotope is not available in the
-        dataset.
-
-    Notes
-    -----
-    The matrix elements are taken from a QRPA nuclear-matrix-element dataset
-    consistent with the framework of Šimkovic et al.
+        If the interaction or isotope is unsupported.
     """
 
     if mode != "2nbb":
@@ -342,58 +304,40 @@ def pnQRPA_suhon_2015(Z: int, A: int, mode: str, order: int) -> dict:
 
 
 def IBM_kotil_2013(Z: int, A: int, mode: str, order: int) -> dict:
-    """
-    Return interacting-boson-model parameters for a supported isotope and
-    decay mode.
+    """Return the implemented IBM-2 parameters for supported 2νββ isotopes.
 
     Parameters
     ----------
     Z : int
-        Proton number of the isotope.
+        Parent proton number.
     A : int
-        Mass number of the isotope.
+        Parent mass number.
     mode : str
-        Double-beta decay mode. Currently, only ``"2nbb"`` for Xe-136 is
-        supported.
+        Interaction; currently only ``"2nbb"`` is supported.
     order : int
-        Accepted for model-interface consistency but not used; the
-        implementation always returns both expansion ratios.
+        Accepted for interface consistency; it does not affect the result.
 
     Returns
     -------
     dict
-        Dictionary containing:
-
-        * ``"gA"``: quenched axial-vector coupling constant.
-        * ``"MGT1"``: Gamow-Teller nuclear matrix element.
-        * ``"xi31"``: ratio associated with the third-order contribution.
-        * ``"xi51"``: ratio associated with the fifth-order contribution.
-        * ``"Q"``: decay energy release in MeV.
+        ``gA``, convention-adjusted ``MGT1``, zero-valued ``xi31`` and
+        ``xi51``, and ``Q`` in MeV. Values are implemented for Xe-136 and
+        Ge-76.
 
     Raises
     ------
     ValueError
-        If the isotope or decay mode is not available in the dataset.
+        If the isotope or interaction is unsupported.
 
     Notes
     -----
-    The Gamow-Teller matrix element includes the convention factor
-
-    .. math::
-
-       c_f = \\frac{m_e}{1.12}\\sqrt{A}.
-
-    The axial coupling uses the IBM-2 maximal-quenching prescription
-
-    .. math::
-
-       g_A = 1.269 A^{-0.18}.
+    The conversion uses ``cf = me * sqrt(A) / 1.12`` and the coupling
+    prescription ``gA = 1.269 * A**(-0.18)``.
 
     References
     ----------
     J. Barea, J. Kotila, and F. Iachello,
     *Nuclear matrix elements for double-β decay*,
-    
     """
     # convention factor
     cf = me / 1.12 * np.sqrt(A)

@@ -1,3 +1,5 @@
+"""Pion-exchange and weak-magnetism correction inputs for 2νββ."""
+
 from typing import Any
 
 import numpy as np
@@ -6,12 +8,29 @@ from helpers.constants import Fpi, me, mN
 
 
 def chiral_pion_nmes(cnf: dict) -> dict:
-    """
-    Return pion-exchange NMEs for the selected nuclear model
-    and isotope.
+    """Return tabulated pion-exchange NMEs for the configured model and isotope.
 
-    Values are taken from Table 1 of el Morabit et al.,
-    arXiv:2412.14160.
+    Parameters
+    ----------
+    cnf : dict
+        Configuration containing ``interaction``, ``nuclear_model``,
+        ``proton_number``, and ``nucleon_number``.
+
+    Returns
+    -------
+    dict
+        A copy of the tabulated axial-axial, axial-pseudoscalar,
+        pseudoscalar-pseudoscalar, and Fermi pion-exchange matrix elements.
+
+    Raises
+    ------
+    ValueError
+        If the interaction is not ``"2nbb"`` or the model/isotope has no
+        tabulated values.
+
+    References
+    ----------
+    S. el Morabit et al., arXiv:2412.14160.
     """
 
     if cnf["interaction"] != "2nbb":
@@ -60,29 +79,25 @@ def chiral_pion_nmes(cnf: dict) -> dict:
 
     except KeyError:
         raise ValueError(
-            f"Chiral pion-exchange NMEs unavailable for "
-            f"model={model}, isotope={isotope}."
+            f"Chiral pion-exchange NMEs unavailable for model={model}, isotope={isotope}."
         ) from None
 
+
 def A_wm(Ee1: np.ndarray, Ee2: np.ndarray, cnf: dict) -> np.ndarray:
-    """
-    Compute the weak-magnetism correction factor for two-neutrino
-    double-beta decay.
+    """Evaluate the energy-dependent weak-magnetism correction kernel.
 
     Parameters
     ----------
-    Ee1 : numpy.ndarray
-        Total energy of electron 1 in MeV.
-    Ee2 : numpy.ndarray
-        Total energy of electron 2 in MeV.
+    Ee1, Ee2 : array-like
+        Total electron energies in MeV.
     cnf : dict
-        Calculation configuration containing the axial coupling ``"gA"`` and
-        the weak-magnetism coupling ``"gM"``.
+        Configuration containing ``gA`` and ``gM``.
 
     Returns
     -------
     numpy.ndarray
-        Weak-magnetism correction-factor values.
+        Correction values ``2*gM/(3*mN*gA) * (Ee1 + Ee2) *
+        (2*Ee1*Ee2 - me**2)/(Ee1*Ee2)``.
     """
     return (
         2 * cnf["gM"] / (3 * mN * cnf["gA"]) * (Ee1 + Ee2) * (2 * Ee1 * Ee2 - me**2) / (Ee1 * Ee2)
@@ -90,68 +105,33 @@ def A_wm(Ee1: np.ndarray, Ee2: np.ndarray, cnf: dict) -> np.ndarray:
 
 
 def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, float]:
-    """
-    Compute the chiral multiplicative shifts of the 2νββ rate.
+    """Calculate the multiplicative chiral and weak-magnetism rate shifts.
 
     Parameters
     ----------
-    cnf : dict
-        BBKING configuration dictionary. The following entries are read:
-
-        * ``"chiral_correction"`` (bool): include the pion-exchange shift.
-        * ``"double_fermi"`` (bool): include the Fermi pion-exchange term
-          ``epsilon_F`` together with ``epsilon_GT``.
-        * ``"weak_magnetism"`` (bool): include the weak-magnetism shift.
-        * ``"Q"`` (float): decay Q value in MeV.
-        * ``"gA"`` (float): axial-vector coupling.
-        * ``"rN"`` (float): nuclear radius in MeV^-1.
-        * ``"MGT1"`` (float): leading Gamow-Teller matrix element
-          ``M_GT^(-1)``.
-        * ``"gM"`` (float): weak-magnetism coupling, required if
-          ``weak_magnetism`` is ``True``.
-    nmes : dict
-        Pion-exchange nuclear matrix elements evaluated at the pion mass.
-        Required when ``cnf["chiral_correction"]`` is ``True``:
-
-        * ``"MGTAA_mpi"``: axial-axial contribution.
-        * ``"MGTAP_mpi"``: axial-pseudoscalar contribution.
-        * ``"MGTPP_mpi"``: pseudoscalar-pseudoscalar contribution.
-        * ``"MGTVV_mpi"``: Fermi contribution, required only if
-          ``cnf["double_fermi"]`` is ``True``.
+    cnf : dict[str, Any]
+        Configuration containing the correction flags, ``Q``, ``gA``,
+        ``rN``, ``MGT1``, and, if weak magnetism is enabled, ``gM``.
+    nmes : dict[str, float]
+        Pion-exchange matrix elements. Required when chiral corrections are
+        enabled; the Fermi matrix element is used only when ``double_fermi``
+        is true.
 
     Returns
     -------
-    delta0 : float
-        Shift Delta_0 multiplying the leading phase-space factor G_0 and,
-        through the overall prefactor, the xi_31^2 terms.
-    delta2 : float
-        Shift Delta_2 multiplying the xi_31 G_2 and xi_51 G_4 terms.
+    tuple[float, float]
+        ``(delta0, delta2)`` multiplying the leading/quadratic and
+        linear/fifth-order energy-spectrum contributions, respectively.
 
     Raises
     ------
     KeyError
-        If a required configuration entry or matrix element is missing.
-
-    Notes
-    -----
-    With ``x = (3 eps_GT - eps_F) / M_GT^(-1)``,
-
-    ``Delta_0 = 1 + 4 x / gA^2 - 2 gM (Q + 2 m_e) / (3 m_N gA)``,
-
-    ``Delta_2 = 1 + 2 x / gA^2``,
-
-    where
-
-    ``eps_GT = m_e gA^2 / (6 F_pi^2) / (4 pi R) (M_AA - 2 M_AP + 4 M_PP)``,
-
-    ``eps_F = m_e gV^2 / (2 F_pi^2) / (4 pi R) M_F(m_pi)``.
-
-    The vector coupling is fixed to its tree-level value ``gV = 1``. The
-    weak-magnetism term enters only ``Delta_0``.
+        If an enabled correction requires a missing configuration value or
+        matrix element.
 
     References
     ----------
-    S. el Morabit et al., arXiv:2412.14160, Eqs. (14), (15), (29).
+    S. el Morabit et al., arXiv:2412.14160, Eqs. (14), (15), and (29).
     """
     delta0, delta2 = 1.0, 1.0
     gA = cnf["gA"]
@@ -161,10 +141,7 @@ def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, fl
         pion = me / (4 * np.pi * cnf["rN"] * Fpi**2)
 
         epsGT = (
-            pion
-            * gA**2
-            / 6
-            * (nmes["MGTAA_mpi"] - 2 * nmes["MGTAP_mpi"] + 4 * nmes["MGTPP_mpi"])
+            pion * gA**2 / 6 * (nmes["MGTAA_mpi"] - 2 * nmes["MGTAP_mpi"] + 4 * nmes["MGTPP_mpi"])
         )
         epsF = pion * gV**2 / 2 * nmes["MGTVV_mpi"] if cnf["double_fermi"] else 0.0
 
@@ -179,36 +156,27 @@ def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, fl
 
 
 def chiral_corr(cnf: dict) -> tuple[float, float]:
-    """
-    Calculate nuclear correction shifts and prepare weak-magnetism metadata.
+    """Prepare correction metadata and calculate the energy-spectrum shifts.
 
     Parameters
     ----------
     cnf : dict
-        Validated calculation configuration. Reads ``chiral_correction``,
-        ``weak_magnetism``, and ``gA``; the pion-exchange calculation also
-        reads isotope, radius, and matrix-element inputs.
+        Configuration with chiral/weak-magnetism flags and the nuclear inputs
+        required by any enabled correction.
 
     Returns
     -------
     tuple[float, float]
-        Multiplicative shifts ``(delta0, delta2)`` for the leading and
-        higher-order energy-spectrum contributions.
-
-    Notes
-    -----
-    The configuration is modified in place: ``kappa_wm`` is set to zero
-    when weak magnetism is disabled; when enabled, ``gM`` and the
-    corresponding ``kappa_wm`` are also stored. Pion-exchange matrix
-    elements are loaded only when ``chiral_correction`` is true.
+        Multipliers ``(delta0, delta2)``. The configuration is updated with
+        ``kappa_wm``; when weak magnetism is enabled it also receives ``gM``.
 
     Raises
     ------
     ValueError
-        If the requested pion-exchange matrix elements are unavailable for
-        the isotope.
+        If pion-exchange matrix elements are unavailable for the selected
+        model and isotope.
     KeyError
-        If a required configuration value is absent.
+        If a required configuration value is missing.
     """
     cnf["kappa_wm"] = 0.0
     if not (cnf["chiral_correction"] or cnf["weak_magnetism"]):

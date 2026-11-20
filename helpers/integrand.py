@@ -1,4 +1,4 @@
-"""Phase-space integrations and differential observables for 2nu beta beta decay."""
+"""Integrate 2νββ phase space and evaluate differential decay observables."""
 
 from __future__ import annotations
 
@@ -17,32 +17,30 @@ PhaseSpaceFactors: TypeAlias = dict[str, float]
 
 
 def tildeIn(a: ArrayLike, b: ArrayLike, n: str) -> FloatArray:
-    """
-    Evaluate a neutrino-energy-integrated polynomial in the Šimković expansion.
+    """Evaluate a neutrino-integrated polynomial in the Šimković expansion.
 
     Parameters
     ----------
-    a : ArrayLike
-        Total neutrino energy in MeV.
-    b : ArrayLike
+    a : array-like
+        Sum of the two neutrino energies in MeV.
+    b : array-like
         Difference between the total electron energies in MeV.
     n : {"0", "2", "22", "4"}
-        Label of the expansion polynomial.
+        Expansion-polynomial label.
 
     Returns
     -------
     FloatArray
-        Dimensionless polynomial values with the broadcast shape of `a` and
-        `b`.
+        Dimensionless polynomial values, broadcast over ``a`` and ``b``.
 
     Raises
     ------
     ValueError
-        If `n` is not a supported expansion label.
+        If ``n`` is not a supported label.
 
     References
     ----------
-    Šimković et al., Phys. Rev. C 97, 034315 (2018).
+    F. Šimković et al., Physical Review C, 97, 034315 (2018).
     """
     a, b = np.broadcast_arrays(np.asarray(a, dtype=float), np.asarray(b, dtype=float))
     m2 = (2.0 * me) ** 2
@@ -57,30 +55,26 @@ def tildeIn(a: ArrayLike, b: ArrayLike, n: str) -> FloatArray:
     raise ValueError("n must be one of: '0', '2', '22', or '4'.")
 
 
-def _labels(order: int, weak_magnetism: bool =False) -> tuple[str, ...]:
-    """
-    Return the phase-space-factor labels required at a nuclear expansion order.
+def _labels(order: int, weak_magnetism: bool = False) -> tuple[str, ...]:
+    """Return the factor labels used at the requested expansion order.
 
     Parameters
     ----------
     order : int
-        Nuclear expansion order. Supported values are 0, 1, and 2.
+        Nuclear expansion order: 0, 1, or 2.
     weak_magnetism : bool, default=False
-        If true, include the additional weak-magnetism label ``"M"``.
+        If true, append the weak-magnetism label ``"M"``.
 
     Returns
     -------
     tuple[str, ...]
-        Labels required at the requested order:
-
-        - `("0",)` for order 0;
-        - `("0", "2")` for order 1;
-        - `("0", "2", "22", "4")` for order 2.
+        Labels ``("0",)``, ``("0", "2")``, or
+        ``("0", "2", "22", "4")``, optionally followed by ``"M"``.
 
     Raises
     ------
     ValueError
-        If `order` is not an integer in {0, 1, 2}.
+        If ``order`` is not 0, 1, or 2, or is a boolean.
     """
     if isinstance(order, bool) or order not in (0, 1, 2):
         raise ValueError("nuclear order must be 0, 1, or 2.")
@@ -89,18 +83,13 @@ def _labels(order: int, weak_magnetism: bool =False) -> tuple[str, ...]:
 
 
 def _phase_space_prefactor() -> float:
-    """
-    Return the common two-neutrino double-beta-decay phase-space prefactor.
+    """Return the common natural-unit normalization for the G and H integrals.
 
     Returns
     -------
     float
-        Common phase-space normalisation factor in natural MeV units.
-
-    Notes
-    -----
-    The prefactor contains the electron mass, weak coupling constant, and
-    numerical factors common to the G and H phase-space integrals.
+        Common prefactor formed from the electron mass, weak coupling, and
+        numerical constants.
     """
     return float(me * (Gbeta * me**2) ** 4 / (8.0 * np.pi**7 * np.log(2.0) * me**11))
 
@@ -110,21 +99,22 @@ def electron_factor_grid(
     Q: float,
     points: int = 800,
 ) -> FloatArray:
-    """Construct a threshold-resolving electron kinetic-energy grid.
+    """Build a kinetic-energy grid for evaluating electron factors.
 
     Parameters
     ----------
-    output_energy : ArrayLike
-        Configured spectrum output energies in MeV.
+    output_energy : array-like
+        Requested summed-electron output grid in MeV. Its positive values are
+        added to the interpolation grid.
     Q : float
-        Decay Q value in MeV.
+        Decay Q value in MeV; the logarithmic part of the grid ends at Q.
     points : int, default=800
-        Number of logarithmically spaced electron energies.
+        Number of logarithmically spaced points from ``tolE`` to Q.
 
     Returns
     -------
     FloatArray
-        Sorted, unique electron energies, starting at ``tolE``.
+        Sorted unique electron kinetic energies in MeV.
     """
     output_energy = np.asarray(output_energy, dtype=float).reshape(-1)
     upper_energy = Q
@@ -144,35 +134,30 @@ def _interpolator(
     values: np.ndarray,
     name: str,
 ) -> Callable[[ArrayLike], FloatArray]:
-    """
-    Construct a bounded cubic-spline interpolator for an electron factor.
+    """Create a cubic-spline interpolator that does not extrapolate.
 
     Parameters
     ----------
     energy_list : numpy.ndarray
-        Strictly increasing kinetic-electron-energy grid in MeV.
+        Strictly increasing kinetic-energy grid in MeV.
     values : numpy.ndarray
-        Factor values tabulated on `energy_list`.
+        Factor values tabulated on the grid.
     name : str
-        Name of the factor used in validation error messages.
+        Factor name used in error messages.
 
     Returns
     -------
-    collections.abc.Callable
-        Function accepting scalar or array-like kinetic energies in MeV and
-        returning interpolated factor values.
+    callable
+        A function that evaluates the interpolated factor at scalar or
+        array-like kinetic energies in MeV.
 
     Raises
     ------
     ValueError
-        If the energy and factor arrays have incompatible lengths, contain
-        fewer than two points, contain non-finite values, or if the energy
-        grid is not strictly increasing.
-
-    Notes
-    -----
-    Extrapolation is not permitted. Energies outside the tabulated interval,
-    apart from floating-point endpoint round-off, raise `ValueError`.
+        If the arrays have incompatible lengths, contain non-finite values,
+        contain fewer than two points, or the energy grid is not strictly
+        increasing. Evaluation also raises this error outside the tabulated
+        range, apart from floating-point endpoint tolerance.
     """
     energy = np.asarray(energy_list, dtype=float).reshape(-1)
     factor = np.asarray(values, dtype=float).reshape(-1)
@@ -228,48 +213,48 @@ def _phase_space_integral(
     quadrature_order: int,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
 ) -> float:
-    """
-    Integrate one two-neutrino double-beta-decay G or H phase-space factor.
+    """Integrate one G or H phase-space factor using Gauss-Legendre quadrature.
 
     Parameters
     ----------
     Q : float
-        Double-beta-decay Q value in MeV.
+        Decay Q value in MeV.
     label : {"0", "2", "22", "4", "M"}
-        Label of the nuclear-expansion polynomial. ``"M"`` selects the
-        weak-magnetism kernel.
-    fermi : Callable
-        Interpolator for the charge-density electron factor.
-    current : Callable
-        Interpolator for the current-density electron factor.
+        Expansion label; ``"M"`` selects the weak-magnetism kernel.
+    fermi : callable
+        Interpolator for the charge-density electron factor F.
+    current : callable
+        Interpolator for the current-density electron factor E.
     angular : bool
-        If `False`, calculate a G factor. If `True`, calculate an H factor.
+        If true, calculate H; otherwise, calculate G.
     quadrature_order : int
-        Number of Gauss-Legendre nodes used for each integration variable.
-    radiative : Callable or None
-        Radiative correction factor with signature
-        ``radiative(Ee1, Ee2, y12)``. When None, evaluate the tree-level
-        G or H phase-space integrand.
+        Number of Gauss-Legendre nodes per integration variable.
+    radiative : callable or None
+        Optional correction callback with signature
+        ``radiative(Ee1, Ee2, y12)``. Radiative H integration is unsupported.
 
     Returns
     -------
     float
-        Integrated phase-space factor.
+        Integrated phase-space factor in natural units.
 
     Raises
     ------
     ValueError
-        If `quadrature_order` is smaller than 8 or if `Q` is incompatible
-        with the configured endpoint tolerance.
+        If the quadrature order is below 8 or Q is too small for the endpoint
+        tolerance.
+    NotImplementedError
+        If a radiative correction is supplied for an H integral.
 
     Notes
     -----
-    The integration uses Gauss-Legendre quadrature over the summed electron
-    kinetic energy and the electron-energy asymmetry.
+    The quadrature covers summed-electron kinetic energy and the electron
+    energy asymmetry. When radiative corrections are active for G, the
+    electron opening-angle cosine is integrated over [-1, 1].
     """
     if quadrature_order < 8:
         raise ValueError("quadrature_order must be at least 8.")
-    
+
     lower_sum = 2.0 * tolE
     upper_sum = Q - tolE
     if upper_sum <= lower_sum:
@@ -302,9 +287,7 @@ def _phase_space_integral(
         energy_polynomial = _wm_kernel(electron_1, electron_2)
         angular_polynomial = np.zeros_like(energy_polynomial)
     else:
-        energy_polynomial = tildeIn(
-            neutrino_sum, energy_difference, label
-        )
+        energy_polynomial = tildeIn(neutrino_sum, energy_difference, label)
 
         if label == "22":
             i4 = tildeIn(neutrino_sum, energy_difference, "4")
@@ -320,20 +303,14 @@ def _phase_space_integral(
 
     else:
         if angular:
-            raise NotImplementedError(
-                "Radiatively corrected H factors are not yet implemented."
-            )
+            raise NotImplementedError("Radiatively corrected H factors are not yet implemented.")
 
         y12 = nodes[None, None, :]
         y12_weights = weights[None, None, :]
 
-        tree_kernel = (
-            (fermi_pair * energy_polynomial)[:, :, None]
-            - y12
-            * (
-                beta_1 * beta_2 * current_pair * angular_polynomial
-            )[:, :, None]
-        )
+        tree_kernel = (fermi_pair * energy_polynomial)[:, :, None] - y12 * (
+            beta_1 * beta_2 * current_pair * angular_polynomial
+        )[:, :, None]
 
         radiative_factor = radiative(
             electron_1[:, :, None],
@@ -349,9 +326,7 @@ def _phase_space_integral(
     integrand = sum_energy[:, None] * base * correction
 
     prefactor = _phase_space_prefactor()
-    integrated = prefactor * np.sum(
-        integrand * difference_weights * sum_weights[:, None]
-    )
+    integrated = prefactor * np.sum(integrand * difference_weights * sum_weights[:, None])
     return float(integrated)
 
 
@@ -366,59 +341,52 @@ def GH(
     weak_magnetism: bool = False,
     quadrature_order: int = 64,
 ) -> tuple[PhaseSpaceFactors, PhaseSpaceFactors]:
-    """
-    Compute two-neutrino double-beta-decay G and H phase-space factors.
+    """Calculate the 2νββ energy-spectrum G factors and optional angular H factors.
 
     Parameters
     ----------
     energy_list : numpy.ndarray
-        Strictly increasing kinetic-electron-energy grid in MeV.
+        Strictly increasing electron kinetic-energy grid in MeV.
     Q : float
-        Double-beta-decay Q value in MeV.
+        Decay Q value in MeV.
     F : numpy.ndarray
-        Charge-density electron factors evaluated on `energy_list`.
+        Charge-density factors evaluated on ``energy_list``.
     E : numpy.ndarray
-        Current-density electron factors evaluated on `energy_list`.
+        Current-density factors evaluated on ``energy_list``.
     order : int
         Nuclear expansion order: 0, 1, or 2.
-    output_mode : Sequence[str] or str
-        Requested observables. H factors are calculated when this contains
-        `"ang_cor"` or `"dGamma/dTe1dTe2dy12"`.
-    radiative : Callable or None
-        Radiative correction factor with signature
-        ``radiative(Ee1, Ee2, y12)``. It returns
-
-        gV^4 + alpha * gSirlin(Ee1, Ee2, y12) / (2 * pi).
-
-        When None, the tree-level phase-space factors are calculated.
+    output_mode : sequence of str or str
+        H factors are requested if this contains ``"ang_cor"`` or
+        ``"dGamma/dTe1dTe2dy12"``.
+    radiative : callable or None
+        Optional correction callback with signature
+        ``radiative(Ee1, Ee2, y12)``. It supplies the combined radiative and
+        running-coupling factor used in the G integrals.
     weak_magnetism : bool, default=False
-        If true, include the additional weak-magnetism phase-space factor
-        under the `"M"` label.
+        If true, include the raw weak-magnetism integral under label ``"M"``
+        in G. The coefficient is not included in that raw integral.
     quadrature_order : int, default=64
-        Number of Gauss-Legendre nodes used for each integration variable.
+        Number of Gauss-Legendre nodes per integration variable.
 
     Returns
     -------
-    G : PhaseSpaceFactors
-        Energy-spectrum phase-space factors, keyed by `"0"`, `"2"`, `"22"`,
-        and `"4"` as required by `order`; includes `"M"` when
-        `weak_magnetism` is true.
-    H : PhaseSpaceFactors
-        Angular-correlation phase-space factors. An empty dictionary is
-        returned when no angular observable is requested.
+    tuple[PhaseSpaceFactors, PhaseSpaceFactors]
+        ``(G, H)``. G contains factors through the requested order and,
+        optionally, ``"M"``. H is empty unless an angular output was
+        requested; H is evaluated without radiative or weak-magnetism terms.
 
     Raises
     ------
     ValueError
-        If `Q` is not positive and finite, or if the input energy grid or
-        factors are invalid.
+        If Q is not positive and finite or the interpolation data are invalid.
+    TypeError
+        If ``radiative`` is neither callable nor None.
     NotImplementedError
-        If radiative corrections are requested for integrated angular
-        observables.
+        If radiative corrections are requested for H factors.
 
     References
     ----------
-    Šimković et al., Phys. Rev. C 97, 034315 (2018).
+    F. Šimković et al., Physical Review C, 97, 034315 (2018).
     """
     if not np.isfinite(Q) or Q <= 0.0:
         raise ValueError("Q must be a positive finite value.")
@@ -448,7 +416,6 @@ def GH(
             radiative=radiative,
         )
 
-
     H = (
         {
             label: _phase_space_integral(
@@ -468,20 +435,47 @@ def GH(
 
     return G, H
 
+
 def _coefficients(xi31, xi51, delta0, delta2, kappa_wm):
-    """Return the energy-spectrum coefficients for each expansion factor."""
+    """Return coefficients multiplying the energy-spectrum phase-space factors.
+
+    ``delta0`` multiplies the leading and xi31-squared terms; ``delta2``
+    multiplies the xi31 and xi51 terms; ``kappa_wm`` multiplies the M term.
+
+    Returns
+    -------
+    dict[str, float]
+        Coefficients keyed by expansion label.
+    """
     x2 = xi31**2
     return {
         "0": delta0,
         "2": delta2 * xi31,
         "22": delta0 * x2 / 3.0,
         "4": delta2 * xi51 + delta0 * x2 / 3.0,
-        "M": kappa_wm,                      # 2 gM / (3 mN gA), 0 if WM is off
+        "M": kappa_wm,  # 2 gM / (3 mN gA), 0 if WM is off
     }
 
+
 def _wm_kernel(electron_1, electron_2):
-    """Return the energy-dependent weak-magnetism kernel for two electrons."""
-    return (electron_1 + electron_2) * (2 * electron_1 * electron_2 - me**2) / (electron_1 * electron_2)
+    """Evaluate the energy-dependent weak-magnetism kernel.
+
+    Parameters
+    ----------
+    electron_1, electron_2 : array-like
+        Total electron energies in MeV.
+
+    Returns
+    -------
+    array-like
+        Kernel values with energy units.
+    """
+    return (
+        (electron_1 + electron_2)
+        * (2 * electron_1 * electron_2 - me**2)
+        / (electron_1 * electron_2)
+    )
+
 
 def _shape_weights(
     neutrino_sum: ArrayLike,
@@ -489,38 +483,37 @@ def _shape_weights(
     nuclear_order: int,
     xi31: float,
     xi51: float,
-    delta0=1.0, delta2=1.0, kappa_wm=0.0, electron_1=None, electron_2=None
+    delta0=1.0,
+    delta2=1.0,
+    kappa_wm=0.0,
+    electron_1=None,
+    electron_2=None,
 ) -> tuple[FloatArray, FloatArray]:
-    """
-    Calculate nuclear-expansion weights for energy and angular observables.
+    """Evaluate expansion weights for energy and angular kernels.
 
     Parameters
     ----------
-    neutrino_sum : ArrayLike
-        Total neutrino energy in MeV.
-    energy_difference : ArrayLike
-        Difference between the total electron energies in MeV.
-    xi31 : float
-        Nuclear ratio associated with the first higher-order correction.
-    xi51 : float
-        Nuclear ratio associated with the next higher-order correction.
-    delta0 : float, default=1.0
-        Multiplicative shift applied to the leading and quadratic-order terms.
-    delta2 : float, default=1.0
-        Multiplicative shift applied to the linear and fifth-order terms.
+    neutrino_sum : array-like
+        Sum of neutrino energies in MeV.
+    energy_difference : array-like
+        Difference between total electron energies in MeV.
+    nuclear_order : int
+        Nuclear expansion order: 0, 1, or 2.
+    xi31, xi51 : float
+        Nuclear expansion ratios.
+    delta0, delta2 : float, default=1.0
+        Multipliers for the leading/quadratic and linear/fifth-order energy
+        contributions, respectively.
     kappa_wm : float, default=0.0
-        Weak-magnetism coefficient. A nonzero value adds the weak-magnetism
-        kernel using ``electron_1`` and ``electron_2``.
-    electron_1, electron_2 : ArrayLike, optional
-        Total electron energies in MeV, required when ``kappa_wm`` is
-        nonzero.
+        Weak-magnetism coefficient. If nonzero, the energy weight includes
+        the weak-magnetism kernel.
+    electron_1, electron_2 : array-like, optional
+        Total electron energies in MeV, used when ``kappa_wm`` is nonzero.
 
     Returns
     -------
-    energy_weight : FloatArray
-        Nuclear-expansion weight for energy-spectrum observables.
-    angular_weight : FloatArray
-        Nuclear-expansion weight for angular-correlation observables.
+    tuple[FloatArray, FloatArray]
+        Energy-spectrum and angular-correlation weights.
     """
     i2 = tildeIn(neutrino_sum, energy_difference, "2")
     i22 = tildeIn(neutrino_sum, energy_difference, "22")
@@ -536,12 +529,7 @@ def _shape_weights(
     if kappa_wm != 0.0:
         energy_weight = energy_weight + c["M"] * _wm_kernel(electron_1, electron_2)
 
-    angular_weight = (
-        c["0"]
-        + c["2"] * i2
-        + c["22"] * (5.0 * i22 - i4) / 3.0
-        + c["4"] * i4
-    )
+    angular_weight = c["0"] + c["2"] * i2 + c["22"] * (5.0 * i22 - i4) / 3.0 + c["4"] * i4
 
     return energy_weight, angular_weight
 
@@ -549,21 +537,18 @@ def _shape_weights(
 def _factor_pair(
     values: ArrayLike | tuple[ArrayLike, ArrayLike],
 ) -> tuple[np.ndarray, np.ndarray]:
-    """
-    Convert shared or electron-specific factors into an electron-factor pair.
+    """Interpret a shared factor or a pair of electron-specific factors.
 
     Parameters
     ----------
-    values : ArrayLike or tuple[ArrayLike, ArrayLike]
-        A factor shared by both electrons, an array with leading dimension
-        two, or an explicit `(electron_1, electron_2)` pair.
+    values : array-like or pair of array-like
+        A shared factor, an array whose leading dimension is two, or an
+        explicit pair ``(electron_1, electron_2)``.
 
     Returns
     -------
-    electron_1 : numpy.ndarray
-        Factor associated with the first electron.
-    electron_2 : numpy.ndarray
-        Factor associated with the second electron.
+    tuple[numpy.ndarray, numpy.ndarray]
+        Factors associated with electrons 1 and 2.
     """
     if isinstance(values, (tuple, list)) and len(values) == 2:
         return np.asarray(values[0], dtype=float), np.asarray(values[1], dtype=float)
@@ -583,30 +568,30 @@ def kappa(
     xi31: float = 0.0,
     xi51: float = 0.0,
 ) -> FloatArray:
-    """
-    Calculate the differential electron angular-correlation coefficient.
+    """Calculate the differential electron angular-correlation coefficient.
 
     Parameters
     ----------
-    Teehat : ArrayLike
-        Summed electron kinetic energy divided by `Q`.
-    Tdhat : ArrayLike
+    Teehat : array-like
+        Summed electron kinetic energy divided by Q.
+    Tdhat : array-like
         Electron kinetic-energy asymmetry.
     Q : float
-        Double-beta-decay Q value in MeV.
-    F : ArrayLike or tuple[ArrayLike, ArrayLike]
-        Charge-density factors for one shared factor or for the two electrons.
-    E : ArrayLike or tuple[ArrayLike, ArrayLike]
-        Current-density factors for one shared factor or for the two electrons.
-    xi31 : float, default=0.0
-        Nuclear ratio associated with the first higher-order correction.
-    xi51 : float, default=0.0
-        Nuclear ratio associated with the next higher-order correction.
+        Decay Q value in MeV.
+    F : array-like or pair of array-like
+        Charge-density factors for the two electrons, shared or separate.
+    E : array-like or pair of array-like
+        Current-density factors for the two electrons, shared or separate.
+    nuclear_order : int
+        Nuclear expansion order: 0, 1, or 2.
+    xi31, xi51 : float, default=0.0
+        Nuclear expansion ratios.
 
     Returns
     -------
     FloatArray
-        Differential angular-correlation coefficient.
+        Differential angular-correlation coefficient, broadcast over the
+        input coordinates.
     """
     teehat, tdhat = np.broadcast_arrays(
         np.asarray(Teehat, dtype=float),
@@ -655,46 +640,40 @@ def dGamma(
     E: ArrayLike | tuple[ArrayLike, ArrayLike] = 1.0,
     y12: ArrayLike = 0.0,
 ) -> FloatArray:
-    """
-    Calculate the differential two-neutrino double-beta-decay rate.
+    """Evaluate the differential 2νββ rate in normalized energy coordinates.
 
     Parameters
     ----------
-    Teehat : ArrayLike
-        Summed electron kinetic energy divided by `Q`.
-    Tdhat : ArrayLike
+    Teehat : array-like
+        Summed electron kinetic energy divided by Q.
+    Tdhat : array-like
         Electron kinetic-energy asymmetry.
     gA : float
         Axial-vector coupling constant.
     MGT : float
         Leading Gamow-Teller nuclear matrix element.
     Q : float
-        Double-beta-decay Q value in MeV.
-    xi31 : float, default=0.0
-        Nuclear ratio associated with the first higher-order correction.
-    xi51 : float, default=0.0
-        Nuclear ratio associated with the next higher-order correction.
-    F : ArrayLike or tuple[ArrayLike, ArrayLike], default=1.0
-        Charge-density electron factors.
-    E : ArrayLike or tuple[ArrayLike, ArrayLike], default=1.0
-        Current-density electron factors.
-    y12 : ArrayLike, default=0.0
-        Cosine of the opening angle between the two electron momenta.
+        Decay Q value in MeV.
+    nuclear_order : int
+        Nuclear expansion order: 0, 1, or 2.
+    xi31, xi51 : float, default=0.0
+        Nuclear expansion ratios.
+    F, E : array-like or pair of array-like, default=1.0
+        Charge- and current-density factors for the two electrons.
+    y12 : array-like, default=0.0
+        Cosine of the angle between the electron momenta.
 
     Returns
     -------
     FloatArray
-        Differential rate with respect to `Teehat`, `Tdhat`, and `y12`, in
-        natural MeV units.
+        Differential rate with respect to ``Teehat``, ``Tdhat``, and
+        ``y12`` in natural units. Points outside the physical energy domain
+        are returned as zero.
 
     Raises
     ------
     ValueError
-        If any value of `y12` lies outside the interval [-1, 1].
-
-    Notes
-    -----
-    Values outside the physical kinematic region are returned as zero.
+        If any ``y12`` value lies outside [-1, 1].
     """
     teehat, tdhat, cosine = np.broadcast_arrays(
         np.asarray(Teehat, dtype=float),
@@ -761,61 +740,57 @@ def spectrum_Tee(
     delta2: float = 1.0,
     kappa_wm: float = 0.0,
 ) -> FloatArray:
-    """
-    Calculate the summed-electron kinetic-energy spectrum.
+    """Calculate the spectrum in summed-electron kinetic energy.
 
     Parameters
     ----------
-    Teehat : ArrayLike
-        Summed electron kinetic energy divided by `Q`.
+    Teehat : array-like
+        Requested summed kinetic energies divided by Q.
     gA : float
         Axial-vector coupling constant.
     MGT : float
         Leading Gamow-Teller nuclear matrix element.
     Q : float
-        Double-beta-decay Q value in MeV.
+        Decay Q value in MeV.
     energy_list : numpy.ndarray
-        Strictly increasing kinetic-electron-energy grid in MeV.
+        Strictly increasing electron kinetic-energy grid in MeV.
     F : numpy.ndarray
-        Charge-density electron factors evaluated on `energy_list`.
-    xi31 : float, default=0.0
-        Nuclear ratio associated with the first higher-order correction.
-    xi51 : float, default=0.0
-        Nuclear ratio associated with the next higher-order correction.
+        Charge-density factors on ``energy_list``.
+    nuclear_order : int
+        Nuclear expansion order: 0, 1, or 2.
+    xi31, xi51 : float, default=0.0
+        Nuclear expansion ratios.
     quadrature_order : int, default=64
-        Number of Gauss-Legendre nodes used to integrate over the
-        kinetic-energy asymmetry.
+        Number of Gauss-Legendre nodes for electron-energy asymmetry; must
+        be at least 8.
     E : numpy.ndarray, optional
-        Current-density electron factors evaluated on `energy_list`. Required
-        when radiative corrections are enabled.
-    radiative : Callable or None, default=None
-        Radiative correction factor with signature
-        ``radiative(Ee1, Ee2, y12)``. The correction multiplies the
-        spectrum kernel at the requested expansion order.
-    delta0 : float, default=1.0
-        Multiplicative shift applied to the leading and quadratic-order
-        energy-spectrum contributions.
-    delta2 : float, default=1.0
-        Multiplicative shift applied to the linear and fifth-order
-        energy-spectrum contributions.
+        Current-density factors on ``energy_list``. Required when radiative
+        corrections are enabled.
+    radiative : callable or None, default=None
+        Optional correction callback with signature
+        ``radiative(Ee1, Ee2, y12)``. When supplied, the electron opening angle
+        is integrated in the spectrum calculation.
+    delta0, delta2 : float, default=1.0
+        Multipliers for the leading/quadratic and linear/fifth-order energy
+        contributions, respectively.
     kappa_wm : float, default=0.0
-        Weak-magnetism coefficient. A nonzero value adds the
-        weak-magnetism contribution to the spectrum.
+        Weak-magnetism coefficient included in the energy-spectrum weight.
 
     Returns
     -------
     FloatArray
-        Differential decay-rate spectrum with respect to the physical summed
-        electron kinetic energy, in natural units per MeV.
+        Differential rate per unit physical summed kinetic energy, in natural
+        units per MeV. The output shape follows ``Teehat``; values outside the
+        integration interval are zero.
 
     Raises
     ------
     ValueError
-        If `quadrature_order` is smaller than 8, if `E` is missing while
-        radiative corrections are enabled, or if the interpolation data are
-        invalid.
+        If Q is not positive and finite, the quadrature order is below 8,
+        radiative corrections are enabled without E, or interpolation data
+        are invalid.
     TypeError
-        If `radiative` is neither callable nor None.
+        If ``radiative`` is neither callable nor None.
     """
     if quadrature_order < 8:
         raise ValueError("quadrature_order must be at least 8.")
@@ -867,18 +842,17 @@ def spectrum_Tee(
         )
 
         fermi_pair = fermi(kinetic_1) * fermi(kinetic_2)
-        
 
         if radiative is not None:
             if current is None:
                 raise RuntimeError("Current-density interpolation was not initialized.")
-            
+
             current_pair = current(kinetic_1) * current(kinetic_2)
             y12 = angle_nodes[None, :]
 
-            tree_kernel = ((fermi_pair * energy_weight)[:,None]
-                            - y12 
-                            * (beta_1 * beta_2 * current_pair * angular_weight)[:,None])
+            tree_kernel = (fermi_pair * energy_weight)[:, None] - y12 * (
+                beta_1 * beta_2 * current_pair * angular_weight
+            )[:, None]
 
             radiative_factor = radiative(
                 electron_1[:, None],
@@ -903,8 +877,7 @@ def spectrum_Tee(
 
 
 def spectrum_Tdiff(td: float, T: float, cnf: dict[str, object]) -> None:
-    """
-    Placeholder for the electron kinetic-energy-asymmetry spectrum.
+    """Placeholder for the electron energy-asymmetry spectrum.
 
     Parameters
     ----------
@@ -913,16 +886,12 @@ def spectrum_Tdiff(td: float, T: float, cnf: dict[str, object]) -> None:
     T : float
         Summed electron kinetic energy in MeV.
     cnf : dict[str, object]
-        Validated BBKING configuration dictionary.
+        Calculation configuration.
 
     Returns
     -------
     None
-        This function is not implemented yet.
-
-    Notes
-    -----
-    The function is retained as a placeholder for the public spectrum API.
+        The spectrum calculation is not implemented.
     """
     return None
 
@@ -932,40 +901,35 @@ def _combine_factors(
     xi31: float,
     xi51: float,
     angular: bool,
-    delta0=1.0, delta2=1.0, kappa_wm=0.0
+    delta0=1.0,
+    delta2=1.0,
+    kappa_wm=0.0,
 ) -> float:
-    """
-    Combine expansion phase-space factors into a total G or H factor.
+    """Combine expansion-labelled integrals into a total G or H factor.
 
     Parameters
     ----------
     factors : PhaseSpaceFactors
-        Phase-space factors keyed by their expansion labels.
-    xi31 : float
-        Nuclear ratio associated with the first higher-order correction.
-    xi51 : float
-        Nuclear ratio associated with the next higher-order correction.
+        Factors keyed by expansion label.
+    xi31, xi51 : float
+        Nuclear expansion ratios.
     angular : bool
-        If `False`, use energy-spectrum coefficients. If `True`, use
-        angular-correlation coefficients.
-    delta0 : float, default=1.0
-        Leading contribution correction multiplier, used for energy
-        observables.
-    delta2 : float, default=1.0
-        Higher-order correction multiplier, used for energy observables.
+        Select angular coefficients for H when true; otherwise use energy
+        coefficients for G.
+    delta0, delta2 : float, default=1.0
+        Energy-spectrum correction multipliers. They do not modify H.
     kappa_wm : float, default=0.0
-        Weak-magnetism coefficient, used for energy observables.
+        Coefficient multiplying the ``"M"`` energy factor.
 
     Returns
     -------
     float
-        Total expansion-corrected phase-space factor.
+        Combined phase-space factor.
 
     Raises
     ------
     KeyError
-        If a non-zero expansion coefficient requires a factor that is absent
-        from `factors`.
+        If a required nonzero-coefficient factor is missing.
     """
     if angular:
         xi31_squared = xi31**2
@@ -978,11 +942,7 @@ def _combine_factors(
     else:
         coefficients = tuple(_coefficients(xi31, xi51, delta0, delta2, kappa_wm).items())
 
-    order = (
-        2 if ("22" in factors or "4" in factors)
-        else 1 if "2" in factors
-        else 0
-    )
+    order = 2 if ("22" in factors or "4" in factors) else 1 if "2" in factors else 0
     active_labels = set(_labels(order, weak_magnetism=kappa_wm != 0.0))
 
     total = 0.0
@@ -1001,31 +961,28 @@ def K_total(
     xi31: float = 0.0,
     xi51: float = 0.0,
 ) -> float:
-    """
-    Calculate the integrated electron angular-correlation coefficient.
+    """Calculate the integrated electron angular-correlation coefficient.
 
     Parameters
     ----------
     G : PhaseSpaceFactors
-        Energy-spectrum phase-space factors.
+        Energy-spectrum factors.
     H : PhaseSpaceFactors
-        Angular-correlation phase-space factors.
-    xi31 : float, default=0.0
-        Nuclear ratio associated with the first higher-order correction.
-    xi51 : float, default=0.0
-        Nuclear ratio associated with the next higher-order correction.
+        Angular-correlation factors.
+    xi31, xi51 : float, default=0.0
+        Nuclear expansion ratios.
 
     Returns
     -------
     float
-        Integrated electron angular-correlation coefficient.
+        Negative ratio of the combined H and G factors, ``-H_total/G_total``.
 
     Raises
     ------
     ZeroDivisionError
-        If the total energy-spectrum phase-space factor is zero.
+        If the combined G factor is zero.
     KeyError
-        If a required phase-space factor is absent.
+        If a required phase-space factor is missing.
     """
     denominator = _combine_factors(G, xi31, xi51, angular=False)
     numerator = _combine_factors(H, xi31, xi51, angular=True)
@@ -1045,41 +1002,39 @@ def decay_rate(
     delta2: float = 1.0,
     kappa_wm: float = 0.0,
 ) -> float:
-    """
-    Calculate the total two-neutrino double-beta-decay rate.
+    """Calculate the total 2νββ decay rate.
 
     Parameters
     ----------
     G : PhaseSpaceFactors
-        Energy-spectrum phase-space factors.
+        Energy-spectrum phase-space integrals.
     gA : float
         Axial-vector coupling constant.
     MGT : float
         Leading Gamow-Teller nuclear matrix element.
-    xi31 : float, default=0.0
-        Nuclear ratio associated with the first higher-order correction.
-    xi51 : float, default=0.0
-        Nuclear ratio associated with the next higher-order correction.
-    delta0 : float, default=1.0
-        Leading contribution correction multiplier.
-    delta2 : float, default=1.0
-        Higher-order contribution correction multiplier.
+    xi31, xi51 : float, default=0.0
+        Nuclear expansion ratios.
+    delta0, delta2 : float, default=1.0
+        Multipliers for the leading/quadratic and linear/fifth-order energy
+        contributions, respectively.
     kappa_wm : float, default=0.0
-        Weak-magnetism coefficient.
+        Weak-magnetism coefficient multiplying the ``"M"`` factor.
 
     Returns
     -------
     float
-        Total decay rate in natural MeV units.
+        Total rate in natural units (MeV).
 
     Raises
     ------
     ValueError
-        If the calculated decay rate is not positive and finite.
+        If the computed rate is not positive and finite.
     KeyError
-        If a required phase-space factor is absent.
+        If a required phase-space factor is missing.
     """
-    total_factor = _combine_factors(G, xi31, xi51, angular=False, delta0=delta0, delta2=delta2, kappa_wm=kappa_wm)
+    total_factor = _combine_factors(
+        G, xi31, xi51, angular=False, delta0=delta0, delta2=delta2, kappa_wm=kappa_wm
+    )
     rate = np.log(2.0) * gA**4 * MGT**2 * total_factor
 
     if not np.isfinite(rate) or rate <= 0.0:
@@ -1088,13 +1043,12 @@ def decay_rate(
 
 
 def half_life(decay_rate: float) -> float:
-    """
-    Convert a decay rate in natural units to a half-life in years.
+    """Convert a natural-unit decay rate to a half-life in years.
 
     Parameters
     ----------
     decay_rate : float
-        Total decay rate in natural MeV units.
+        Decay rate in MeV.
 
     Returns
     -------
@@ -1104,7 +1058,7 @@ def half_life(decay_rate: float) -> float:
     Raises
     ------
     ValueError
-        If `decay_rate` is not positive and finite.
+        If ``decay_rate`` is not positive and finite.
     """
     if not np.isfinite(decay_rate) or decay_rate <= 0.0:
         raise ValueError("decay_rate must be positive and finite.")

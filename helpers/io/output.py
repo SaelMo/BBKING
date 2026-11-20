@@ -1,4 +1,4 @@
-"""Creation and cleanup of temporary calculation data and energy-factor files."""
+"""Write temporary run data and electron-factor tables for BBKING."""
 
 import os
 import shutil
@@ -10,26 +10,18 @@ import helpers.constants as const
 
 
 def make_temp_dir() -> None:
-    """
-    Create the output directory for the current BBKING run.
-
-    The directory path is obtained from ``helpers.constants.out_dir``. The
-    function creates missing parent directories and leaves an existing
-    directory and its contents unchanged.
+    """Create the configured temporary output directory if it is absent.
 
     Returns
     -------
     None
+        Existing directory contents are left unchanged.
     """
     os.makedirs(const.out_dir, exist_ok=True)
 
 
 def remove_temp_dir() -> None:
-    """
-    Remove the output directory for the current BBKING run.
-
-    Missing directories are ignored. Errors during removal are also ignored
-    by the underlying ``shutil.rmtree`` call.
+    """Remove the configured temporary output directory, ignoring errors.
 
     Returns
     -------
@@ -41,41 +33,35 @@ def remove_temp_dir() -> None:
 def create_energy_list(
     custom_input: dict, Q: float, energy_bin_width: float
 ) -> NDArray[np.float64]:
-    """
-    Create and save the electron-energy grid for the current run.
-
-    If ``custom_input`` contains a ``"custom_energy"`` entry, the energy list
-    is loaded from and copied from the corresponding CSV file. Otherwise, an
-    evenly spaced grid is generated from ``const.tolE`` in steps of the
-    specified bin width, stopping before ``Q + energy_bin_width``. If the
-    step size does not land exactly on ``Q``, the final generated value may
-    exceed ``Q`` by less than one bin width.
+    """Load or generate the summed-electron kinetic-energy output grid.
 
     Parameters
     ----------
     custom_input : dict
-        Dictionary containing optional custom input-file paths. The
-        ``"custom_energy"`` entry specifies a custom energy-list file.
+        Custom input mapping. If it contains ``custom_energy``, that CSV file
+        supplies the grid.
     Q : float
-        Maximum electron-energy value in MeV.
+        Decay Q value in MeV.
     energy_bin_width : float
-        Width of the generated energy bins in MeV.
+        Spacing in MeV used for a generated grid.
 
     Returns
     -------
     numpy.ndarray
-        Electron-energy values in MeV.
+        Energy values in MeV. A custom grid is loaded from the file; otherwise
+        values are generated from ``tolE`` up to, but not including,
+        ``Q + energy_bin_width``.
 
     Raises
     ------
     ValueError
-        If the custom energy list is empty or its final value does not match
-        ``Q``.
+        If a custom grid is empty or its final value is not close to ``Q``.
 
     Notes
     -----
-    The energy list is saved as ``energy_list.csv`` in the output directory
-    specified by ``helpers.constants.out_dir``.
+    The selected grid is written to ``energy_list.csv`` in the configured
+    temporary output directory. The function does not otherwise validate a
+    custom grid's ordering or spacing.
     """
 
     output_file = os.path.join(const.out_dir, "energy_list.csv")
@@ -104,17 +90,16 @@ def create_energy_list(
 
 
 def save_fne(energy: ArrayLike, F: ArrayLike, E: ArrayLike) -> None:
-    """
-    Save numerical electron factors to a CSV file.
+    """Save electron factors on their kinetic-energy grid.
 
     Parameters
     ----------
     energy : array-like
-        Electron energies in MeV.
+        Electron kinetic energies in MeV.
     F : array-like
-        Numerical Fermi-function values.
+        Charge-density electron factors.
     E : array-like
-        Numerical electron-factor values.
+        Current-density electron factors.
 
     Returns
     -------
@@ -122,9 +107,8 @@ def save_fne(energy: ArrayLike, F: ArrayLike, E: ArrayLike) -> None:
 
     Notes
     -----
-    The data are saved as ``FnE.csv`` in the output directory specified by
-    ``helpers.constants.out_dir``. The columns are energy, ``F``, and ``E``.
-    ``energy`` is expressed in MeV; ``F`` and ``E`` are dimensionless.
+    Writes ``FnE.csv`` to the configured temporary output directory, with
+    columns ``energy[MeV]``, ``F``, and ``E``. The factors are dimensionless.
     """
     np.savetxt(
         os.path.join(const.out_dir, "FnE.csv"),

@@ -1,50 +1,47 @@
+"""Return empirical or tabulated nuclear charge radii in MeV^-1."""
+
 from helpers.constants import fmMeV
 
 
 def empirical_rn(A: int) -> float:
-    """
-    Compute the nuclear radius using empirical mass-number scaling.
+    """Calculate the empirical radius ``1.2 * A**(1/3)`` and convert to MeV^-1.
 
     Parameters
     ----------
     A : int
-        Mass number of the nucleus.
+        Nuclear mass number.
 
     Returns
     -------
     float
-        Nuclear radius in MeV^-1, calculated as
-        ``1.2 * A**(1/3) / fmMeV``. The empirical radius before conversion
-        is ``1.2 * A**(1/3)`` fm.
+        Radius in MeV^-1.
     """
     return 1.2 * A ** (1 / 3) / fmMeV
 
 
 def measured_rn(Z: int, A: int) -> float:
-    """
-    Return the measured nuclear root-mean-square charge radius for a
-    supported isotope.
+    """Return a tabulated rms charge radius converted to MeV^-1.
 
     Parameters
     ----------
     Z : int
-        Proton number of the isotope.
+        Proton number.
     A : int
-        Mass number of the isotope.
+        Mass number.
 
     Returns
     -------
     float
-        Nuclear root-mean-square charge radius in MeV^-1.
+        Tabulated rms charge radius in MeV^-1.
 
     Raises
     ------
     ValueError
-        If the isotope is not available in the tabulated dataset.
+        If ``(Z, A)`` is not in the internal radius table.
 
     References
     ----------
-    I. Angeli, measured nuclear charge radii:
+    I. Angeli, measured nuclear charge radii,
     https://discovery.phys.virginia.edu/research/groups/ncd/rms.html
     """
     radii = {

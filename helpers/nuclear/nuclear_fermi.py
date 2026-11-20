@@ -1,30 +1,24 @@
 def pnQRPA_suhon_2015_fermi(Z: int, A: int, mode: str) -> dict:
-    """
-    Return the vector coupling constant and leading Fermi nuclear matrix
-    element for a supported isotope.
+    """Return the tabulated vector coupling and Fermi NME for an isotope.
 
     Parameters
     ----------
     Z : int
-        Proton number of the parent isotope.
+        Parent proton number.
     A : int
-        Mass number of the parent isotope.
+        Parent mass number.
     mode : str
-        Decay interaction. Only ``"2nbb"`` is supported.
+        Interaction; only ``"2nbb"`` is supported.
 
     Returns
     -------
     dict
-        Dictionary containing:
-
-        * ``"gV"``: vector coupling constant.
-        * ``"M_VV"``: vector-vector nuclear matrix element.
+        ``gV`` and ``M_VV`` for Xe-136.
 
     Raises
     ------
     ValueError
-        If ``mode`` is unsupported or if the isotope is not available in the
-        dataset.
+        If the mode or isotope is unsupported.
     """
 
     if mode != "2nbb":

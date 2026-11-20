@@ -10,7 +10,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1] # Allow importing BBKING modules regardless of the working directory.
+PROJECT_ROOT = (
+    Path(__file__).resolve().parents[1]
+)  # Allow importing BBKING modules regardless of the working directory.
 sys.path.insert(0, str(PROJECT_ROOT))
 
 import main
@@ -22,24 +24,27 @@ def load_json(filename):
         d = json.load(f)
     return d
 
+
 def _generate_test_json(cnf):
-    filename = cnf["output_folder"]+f"/INPUT_{cnf['project_name']}.json"
-    with open(filename, 'w') as fp:
-        json.dump(cnf,fp)
+    filename = cnf["output_folder"] + f"/INPUT_{cnf['project_name']}.json"
+    with open(filename, "w") as fp:
+        json.dump(cnf, fp)
     return filename
 
+
 def run_BBKING(input_file):
-    old_stdout = sys.stdout # backup old stdout and argv
+    old_stdout = sys.stdout  # backup old stdout and argv
     old_argv = sys.argv
 
     with open(os.devnull, "w") as sink:
         try:
-            sys.stdout = sink # make new stdout and argv to mute BBKING prints
+            sys.stdout = sink  # make new stdout and argv to mute BBKING prints
             sys.argv = ["main.py", "--config", str(input_file)]
             main.main()
         finally:
-            sys.stdout = old_stdout # go back to old stdout and argv
+            sys.stdout = old_stdout  # go back to old stdout and argv
             sys.argv = old_argv
+
 
 def rel_dev(comp, ref):
     comp, ref = np.broadcast_arrays(
@@ -49,15 +54,12 @@ def rel_dev(comp, ref):
 
     result = np.full(comp.shape, np.nan)
 
-    valid = (
-        np.isfinite(comp)
-        & np.isfinite(ref)
-        & (ref > 0)
-    )
+    valid = np.isfinite(comp) & np.isfinite(ref) & (ref > 0)
 
     np.divide(comp, ref, out=result, where=valid)
 
     return 100.0 * (result - 1.0)
+
 
 def compare_to_literature(x, y, x_lit, y_lit):
     """
@@ -72,10 +74,7 @@ def compare_to_literature(x, y, x_lit, y_lit):
     x_lit = np.asarray(x_lit, dtype=float)
     y_lit = np.asarray(y_lit, dtype=float)
 
-    valid = (
-        np.isfinite(x)
-        & np.isfinite(y)
-    )
+    valid = np.isfinite(x) & np.isfinite(y)
 
     x_model = x[valid]
     y_model = y[valid]
@@ -92,10 +91,7 @@ def compare_to_literature(x, y, x_lit, y_lit):
     y_lit = y_lit[valid_lit]
 
     # Do not extrapolate beyond the BBKING energy grid.
-    inside = (
-        (x_lit >= x_model[0])
-        & (x_lit <= x_model[-1])
-    )
+    inside = (x_lit >= x_model[0]) & (x_lit <= x_model[-1])
 
     x_lit = x_lit[inside]
     y_lit = y_lit[inside]
@@ -119,6 +115,7 @@ def compare_to_literature(x, y, x_lit, y_lit):
     }
 
     return metrics, residuals, x_lit
+
 
 def validate_fermi_func_single_case(main_path, input_params, validation, case="A"):
     case_settings = {
@@ -152,45 +149,37 @@ def validate_fermi_func_single_case(main_path, input_params, validation, case="A
     cnf.update(case_settings[case])
 
     # Compare without corrections absent from these benchmarks.
-    cnf.update({
-        "radiative_correction": False,
-        "chiral_correction": False,
-        "weak_magnetism": False,
-        "double_fermi": False,
-        "hard_radcorr": False,
-    })
+    cnf.update(
+        {
+            "radiative_correction": False,
+            "chiral_correction": False,
+            "weak_magnetism": False,
+            "double_fermi": False,
+            "hard_radcorr": False,
+        }
+    )
 
     filename = _generate_test_json(cnf)
     run_BBKING(filename)
 
-    output = load_json(
-        main_path / f"scalars_{cnf['project_name']}.json"
-    )["phase_space_factors"]
+    output = load_json(main_path / f"scalars_{cnf['project_name']}.json")["phase_space_factors"]
 
-    computed = {
-        psf["order"]: psf["value_MeV_inv"] / (hbar * sectoyr)
-        for psf in output
-    }
-    reference = validation["nitescu_etal_(2021)"][
-        f"phase_space_factors_{case}"
-    ]["values_yr_inv"]
+    computed = {psf["order"]: psf["value_MeV_inv"] / (hbar * sectoyr) for psf in output}
+    reference = validation["nitescu_etal_(2021)"][f"phase_space_factors_{case}"]["values_yr_inv"]
 
     # Match by label, not by the order of JSON records.
-    return {
-        order: rel_dev(computed[order], value)
-        for order, value in reference.items()
-    }
+    return {order: rel_dev(computed[order], value) for order, value in reference.items()}
+
 
 def validate_fermi_func_all_cases(main_path, input_params, literature):
     deviations = {}
     temporary_path = Path(main_path) / "tmp"
     temporary_path.mkdir(exist_ok=False)
 
-    print("\nFermi function validation:",
-          "\n-------------------------------")
+    print("\nFermi function validation:", "\n-------------------------------")
 
     try:
-        for case in ("A","B","C"):
+        for case in ("A", "B", "C"):
             deviations[case] = validate_fermi_func_single_case(
                 temporary_path,
                 input_params,
@@ -209,73 +198,78 @@ def validate_fermi_func_all_cases(main_path, input_params, literature):
         return deviations
     finally:
         shutil.rmtree(temporary_path)
-    
+
+
 def validate_radiative_corrections(main_path, input_params, literature):
     cnf = deepcopy(input_params)
     temporary_path = Path(main_path) / "tmp"
-    temporary_path.mkdir(exist_ok= False)
+    temporary_path.mkdir(exist_ok=False)
 
     cnf["output_folder"] = str(temporary_path)
-    cnf["electrostatic_model"] = "analytical_fermi" # Used by de Vries et al
-    cnf["nuclear_model"] = "NSM_menen_2018" # Used by de Vries et al
+    cnf["electrostatic_model"] = "analytical_fermi"  # Used by de Vries et al
+    cnf["nuclear_model"] = "NSM_menen_2018"  # Used by de Vries et al
     cnf["full_pr"] = False
 
-    orders = [0,1]
+    orders = [0, 1]
     radiative = [False, True]
 
     Tee_lit = literature["de_vries_etal_(2026)"]["spectral_distortions"]["Tee"]
-    dS_rad_lit = literature["de_vries_etal_(2026)"]["spectral_distortions"]["dS"]["alpha_photon_escapes"]
+    dS_rad_lit = literature["de_vries_etal_(2026)"]["spectral_distortions"]["dS"][
+        "alpha_photon_escapes"
+    ]
 
     try:
-
         S_BBK = []
 
         for order in orders:
             for rad in radiative:
-
                 project_name = (
-                        f"{cnf['interaction']}_BBKING_radcorr_validation"
-                        f"_Z_{cnf['proton_number']}_A_{cnf['nucleon_number']}"
-                        f"_order_{order}_radcorr_{rad}"
-                    )
+                    f"{cnf['interaction']}_BBKING_radcorr_validation"
+                    f"_Z_{cnf['proton_number']}_A_{cnf['nucleon_number']}"
+                    f"_order_{order}_radcorr_{rad}"
+                )
 
-                cnf.update({
-                    "nuclear_order": order,
-                    "radiative_correction": rad,
-                    "project_name": project_name,
-                })
-                
+                cnf.update(
+                    {
+                        "nuclear_order": order,
+                        "radiative_correction": rad,
+                        "project_name": project_name,
+                    }
+                )
+
                 filename = _generate_test_json(cnf)
                 run_BBKING(filename)
 
-                S = pd.read_csv(temporary_path / f"spectrum_{project_name}_normalised.csv")["dP_d(Tee_over_Q)"].to_numpy()
+                S = pd.read_csv(temporary_path / f"spectrum_{project_name}_normalised.csv")[
+                    "dP_d(Tee_over_Q)"
+                ].to_numpy()
                 Q = load_json(temporary_path / f"config_{project_name}.json")["Q"]
-                Tee = pd.read_csv(temporary_path / f"spectrum_{project_name}_normalised.csv")["Tee_over_Q"].to_numpy()*Q
+                Tee = (
+                    pd.read_csv(temporary_path / f"spectrum_{project_name}_normalised.csv")[
+                        "Tee_over_Q"
+                    ].to_numpy()
+                    * Q
+                )
 
                 S_BBK.append(S)
 
         S_0 = S_BBK[0]
         S_rad = S_BBK[3]
-    
+
         dS_rad = rel_dev(S_rad, S_0)
 
         metrics_rad, residuals_rad, _ = compare_to_literature(Tee, dS_rad, Tee_lit, dS_rad_lit)
 
         validation_tolerance_pp = 1.0
 
-        print(
-            "\nRadiative corrections validation:"
-            "\n---------------------------------"
-        )
+        print("\nRadiative corrections validation:\n---------------------------------")
 
         print("\nRadiative corrections:")
         for name, value in metrics_rad.items():
             print(f"{name:>20}: {value:+.6f} pp")
 
         # Check that all metrics are finite.
-        metrics_finite = np.all(
-            np.isfinite(list(metrics_rad.values()))
-        )
+        metrics_finite = np.all(np.isfinite(list(metrics_rad.values())))
 
         if metrics_rad["max_abs_pp"] > validation_tolerance_pp:
             raise ValueError(
@@ -291,12 +285,12 @@ def validate_radiative_corrections(main_path, input_params, literature):
 
         if not metrics_finite:
             raise ValueError(
-                "Radiative corrections validation failed: "
-                "non-finite metrics encountered."
+                "Radiative corrections validation failed: non-finite metrics encountered."
             )
         return metrics_rad, residuals_rad
     finally:
         shutil.rmtree(temporary_path)
+
 
 def validate_chiral_corrections(main_path, input_params, literature):
 
@@ -307,20 +301,21 @@ def validate_chiral_corrections(main_path, input_params, literature):
     try:
         cnf = deepcopy(input_params)
 
-        cnf.update({
-            "output_folder": str(temporary_path),
-            "electrostatic_model": "analytical_fermi",
-            "full_pr": False,
-            "nuclear_order": 2,
-            "output_mode": ["T1/2"],
-
-            # Disable corrections absent from the benchmark.
-            "radiative_correction": False,
-            "hard_radcorr": False,
-            "chiral_correction": False,
-            "weak_magnetism": False,
-            "double_fermi": False,
-        })
+        cnf.update(
+            {
+                "output_folder": str(temporary_path),
+                "electrostatic_model": "analytical_fermi",
+                "full_pr": False,
+                "nuclear_order": 2,
+                "output_mode": ["T1/2"],
+                # Disable corrections absent from the benchmark.
+                "radiative_correction": False,
+                "hard_radcorr": False,
+                "chiral_correction": False,
+                "weak_magnetism": False,
+                "double_fermi": False,
+            }
+        )
 
         nuclear_models = [
             "QRPA_simko_2018",
@@ -351,23 +346,16 @@ def validate_chiral_corrections(main_path, input_params, literature):
         }
 
         # Retrieve Table 2 reference half-lives.
-        reference = (
-            literature["el_morabit_(2024)"]
-            ["decay_rates"]["values_yr"]
-        )
+        reference = literature["el_morabit_(2024)"]["decay_rates"]["values_yr"]
 
         results = {}
 
-        print(
-            "\nChiral corrections validation:"
-            "\n--------------------------------"
-        )
+        print("\nChiral corrections validation:\n--------------------------------")
 
         for model, (case, corrections) in product(
             nuclear_models,
             correction_cases.items(),
         ):
-
             project_name = (
                 f"{cnf['interaction']}_BBKING_chiral_validation"
                 f"_Z_{cnf['proton_number']}"
@@ -375,19 +363,18 @@ def validate_chiral_corrections(main_path, input_params, literature):
                 f"_model_{model}_{case}"
             )
 
-            cnf.update({
-                "nuclear_model": model,
-                "project_name": project_name,
-                **corrections,
-            })
+            cnf.update(
+                {
+                    "nuclear_model": model,
+                    "project_name": project_name,
+                    **corrections,
+                }
+            )
 
             filename = _generate_test_json(cnf)
             run_BBKING(filename)
 
-            scalar_file = (
-                temporary_path /
-                f"scalars_{project_name}.json"
-            )
+            scalar_file = temporary_path / f"scalars_{project_name}.json"
 
             scalar_output = load_json(scalar_file)
 
@@ -407,17 +394,15 @@ def validate_chiral_corrections(main_path, input_params, literature):
 
         # Print results, grouped by nuclear model.
         for model in nuclear_models:
-
             print(f"\n{model}:")
 
             for case in correction_cases:
-
                 result = results[(model, case)]
 
                 print(
                     f"{case:>5}: "
-                    f"BBKING = {result['T_half_BBKING_yr']/1e21:.4f}, "
-                    f"Literature = {result['T_half_literature_yr']/1e21:.4f}, "
+                    f"BBKING = {result['T_half_BBKING_yr'] / 1e21:.4f}, "
+                    f"Literature = {result['T_half_literature_yr'] / 1e21:.4f}, "
                     f"Deviation = {result['deviation_percent']:+.4f}%"
                 )
 
@@ -429,8 +414,7 @@ def validate_chiral_corrections(main_path, input_params, literature):
             for key, result in results.items()
             if (
                 not np.isfinite(result["deviation_percent"])
-                or abs(result["deviation_percent"])
-                >= validation_tolerance_percent
+                or abs(result["deviation_percent"]) >= validation_tolerance_percent
             )
         }
 
@@ -438,10 +422,7 @@ def validate_chiral_corrections(main_path, input_params, literature):
             print("\nFailed comparisons:")
 
             for (model, case), deviation in failures.items():
-                print(
-                    f"{model:>20} | {case:>6}: "
-                    f"{deviation:+.4f}%"
-                )
+                print(f"{model:>20} | {case:>6}: {deviation:+.4f}%")
 
             raise ValueError(
                 "Chiral corrections validation failed: "
@@ -460,6 +441,7 @@ def validate_chiral_corrections(main_path, input_params, literature):
     finally:
         shutil.rmtree(temporary_path)
 
+
 if __name__ == "__main__":
     main_path = Path(__file__).resolve().parent
 
@@ -474,4 +456,3 @@ if __name__ == "__main__":
     validate_fermi_func_all_cases(main_path, input_params, literature)
     # validate_radiative_corrections(main_path, input_params, literature)
     # validate_chiral_corrections(main_path, input_params, literature)
-

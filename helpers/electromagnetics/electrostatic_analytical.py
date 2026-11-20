@@ -1,3 +1,5 @@
+"""Analytic point-Coulomb Dirac wavefunctions and electron factors."""
+
 import numpy as np
 from scipy.special import factorial, gamma
 
@@ -10,25 +12,20 @@ def hyp1f1_approx(
     c: float | complex | np.ndarray,
     nmax: int = 10,
 ) -> np.ndarray:
-    """
-    Approximate the confluent hypergeometric function using its power-series
-    expansion.
+    """Approximate the confluent hypergeometric function by a finite series.
 
     Parameters
     ----------
-    a : float, complex, or numpy.ndarray
-        First parameter of the confluent hypergeometric function.
-    b : float, complex, or numpy.ndarray
-        Second parameter of the confluent hypergeometric function.
-    c : float, complex, or numpy.ndarray
-        Argument of the confluent hypergeometric function.
-    nmax : int, optional
-        Maximum number of terms retained in the series. Defaults to ``10``.
+    a, b, c : scalar or numpy.ndarray
+        First parameter, second parameter, and argument of 1F1(a; b; c).
+    nmax : int, default=10
+        Highest series index retained; terms from zero through ``nmax`` are
+        included.
 
     Returns
     -------
     numpy.ndarray
-        Approximation to the confluent hypergeometric function.
+        Complex-valued series approximation.
     """
 
     result = np.zeros_like(c, dtype=complex)
@@ -41,32 +38,24 @@ def hyp1f1_approx(
 def dirac_coulomb_bound_wavefunctions(
     r: float, n: int, kappa: int, Z: int
 ) -> tuple[np.ndarray, np.ndarray, float]:
-    """
-    Compute Dirac-Coulomb bound-state radial wavefunctions for a hydrogen-like
-    nucleus.
-
-    The calculation returns the large and small radial components and the
-    bound-state energy.
+    """Evaluate point-Coulomb Dirac bound-state radial components.
 
     Parameters
     ----------
-    r : float
-        Radial coordinate in MeV^-1.
+    r : float or array-like
+        Radius in MeV^-1.
     n : int
         Principal quantum number.
     kappa : int
         Relativistic angular-momentum quantum number.
     Z : int
-        Nuclear charge.
+        Coulomb charge number used in the point-Coulomb solution.
 
     Returns
     -------
-    P : numpy.ndarray
-        Large radial component.
-    Q : numpy.ndarray
-        Small radial component.
-    Enk : float
-        Bound-state energy in MeV.
+    tuple
+        ``(P, Q, Enk)``: large and small radial components and bound-state
+        total energy in MeV. The component outputs follow the shape of ``r``.
     """
     nr: int = int(n - abs(kappa))
     S = np.sqrt(kappa**2 - (alpha * Z) ** 2)
@@ -97,29 +86,29 @@ def dirac_coulomb_bound_wavefunctions(
 def dirac_coulomb_scattering_wavefunctions(
     T: float, r: float, kappa: int, Z: int
 ) -> tuple[float, float]:
-    """
-    Compute Dirac-Coulomb scattering radial wavefunctions for an outgoing
-    relativistic electron in a Coulomb field.
+    """Evaluate point-Coulomb Dirac scattering components at a radius.
 
     Parameters
     ----------
     T : float
-        Kinetic energy of the outgoing electron in MeV.
+        Electron kinetic energy in MeV.
     r : float
-        Radius at which to evaluate the wavefunction, in MeV^-1.
+        Radius in MeV^-1.
     kappa : int
         Relativistic angular-momentum quantum number.
     Z : int
-        Nuclear charge of the daughter nucleus.
+        Signed Coulomb charge number.
 
     Returns
     -------
-    g : float
-        Large radial component of the scattering wavefunction.
-    f : float
-        Small radial component of the scattering wavefunction.
-    """
+    tuple[float, float]
+        Real large and small radial components ``(g, f)``.
 
+    Notes
+    -----
+    The momentum magnitude is floored at a small positive value in the
+    implementation, including at threshold.
+    """
 
     flip: int = -1 if (Z < 0 and kappa < 0) else 1
 
@@ -150,28 +139,25 @@ def dirac_coulomb_scattering_wavefunctions(
 
 
 def f_e_analytic(T: np.ndarray, rN: float, kappa: int, Z: int) -> tuple[np.ndarray, np.ndarray]:
-    """
-    Compute electron factors from Coulomb and free Dirac scattering
-    wavefunctions evaluated at a finite nuclear radius.
+    """Calculate electron factors from analytic Coulomb and free wavefunctions.
 
     Parameters
     ----------
     T : numpy.ndarray
         Electron kinetic energies in MeV.
     rN : float
-        Nuclear radius in MeV^-1.
+        Evaluation radius in MeV^-1.
     kappa : int
         Relativistic angular-momentum quantum number.
     Z : int
-        Nuclear charge.
+        Charge argument; the routine evaluates Coulomb solutions using
+        ``-(Z + 2)``.
 
     Returns
     -------
-    F : numpy.ndarray
-        Dimensionless Fermi-function values.
-    E : numpy.ndarray
-        Dimensionless electron-factor values constructed from the radial
-        wavefunction components.
+    tuple[numpy.ndarray, numpy.ndarray]
+        Dimensionless factors ``(F, E)`` formed from the Coulomb and free
+        radial components.
     """
 
     n = len(T)
@@ -204,57 +190,41 @@ def analytical_fermi(
     hard_radcorr: bool,
     full_pr: bool,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """
-    Compute analytic point-Coulomb electron factors.
+    """Calculate analytic point-Coulomb electron factors on an energy grid.
 
     Parameters
     ----------
     T : numpy.ndarray
         One-dimensional electron kinetic-energy grid in MeV.
     rN : float
-        Nuclear radius in MeV^-1.
+        Nuclear evaluation radius in MeV^-1.
     kappa : int
-        Relativistic angular-momentum quantum number. Only the leading
-        ``|kappa| = 1`` sector is implemented.
+        Relativistic angular-momentum quantum number. Only ``|kappa|=1`` is
+        implemented.
     Z : int
-        Signed charge argument. The routine uses ``-Z`` as the charge in
-        its Coulomb expressions; the main setup passes the negative daughter
-        charge for the emitted beta-minus electrons.
+        Signed charge argument. The routine uses ``-Z`` in the Coulomb
+        expressions.
     hard_radcorr : bool
-        Whether to apply the hard UV correction to both electron factors.
+        If true, multiply both factors by ``4*S/(1 + S)**2``.
     full_pr : bool
-        Whether to retain full finite ``p rN`` dependence. If False,
-        use the original leading long-wavelength expression.
+        If true, retain the finite ``p*rN`` dependence of the radial
+        functions; otherwise use the leading long-wavelength expression.
 
     Returns
     -------
-    F : numpy.ndarray
-        Charge-density electron factor.
-    E : numpy.ndarray
-        Current-density electron factor in the original convention:
-        ``F * p / Ee`` in the long-wavelength branch and
-        ``2 * g_minus * f_plus`` in the full-radius branch.
+    tuple[numpy.ndarray, numpy.ndarray]
+        Dimensionless factors ``(F, E)``. In the long-wavelength branch,
+        ``E`` is set equal to ``F``. In the full-radius branch, ``E`` is
+        calculated from the large/small radial components as
+        ``2*g_minus*f_plus*Ee/p``. Entries at zero momentum are zero.
 
     Raises
     ------
     ValueError
-        If ``|kappa|`` is not one.
-
-    Notes
-    -----
-    The original formulas, charge handling, and zero-momentum mask are
-    retained. Entries with zero momentum are returned as zero.
-
-    The full-radius prefactor is obtained from the shared Coulomb factor
-    using ``|Gamma(1 + S + i eta)|^2 =
-    (S^2 + eta^2) |Gamma(S + i eta)|^2``. This avoids computing a second
-    gamma-function normalization. Small floating-point differences from
-    the original full-radius implementation are expected.
+        If ``abs(kappa)`` is not one.
     """
     if abs(kappa) != 1:
-        raise ValueError(
-            "analytical_fermi is implemented only for the leading |kappa| = 1 sector."
-        )
+        raise ValueError("analytical_fermi is implemented only for the leading |kappa| = 1 sector.")
 
     T = np.asarray(T, dtype=float)
     Ee: np.ndarray = T + me
@@ -302,18 +272,12 @@ def analytical_fermi(
                 1.0 + 2.0 * S,
                 complex(0.0, -2.0 * pi * rN),
             )
-            e_izeta = np.sqrt(
-                (kappas - 1j * eta_i * me / Ei) / (S - 1j * eta_i)
-            )
+            e_izeta = np.sqrt((kappas - 1j * eta_i * me / Ei) / (S - 1j * eta_i))
             W = np.exp(1j * pi * rN) * e_izeta * hyp
             prefactors = kappas * common_prefactor
 
-            g_minus = (
-                prefactors[0] * np.sqrt((Ei + me) / (2.0 * Ei)) * W[0].imag
-            )
-            f_plus = (
-                prefactors[1] * np.sqrt((Ei - me) / (2.0 * Ei)) * W[1].real
-            )
+            g_minus = prefactors[0] * np.sqrt((Ei + me) / (2.0 * Ei)) * W[0].imag
+            f_plus = prefactors[1] * np.sqrt((Ei - me) / (2.0 * Ei)) * W[1].real
             F[i] = g_minus**2 + f_plus**2
             E[i] = 2.0 * g_minus * f_plus * Ei / pi
 

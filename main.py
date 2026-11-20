@@ -1,3 +1,5 @@
+"""Coordinate configuration, model setup, phase-space integration, and output."""
+
 from collections.abc import Callable
 from pathlib import Path
 
@@ -16,35 +18,35 @@ import helpers.nuclear.nuclear_radius as nuc_rad
 
 
 def setup_nuclear(cnf: dict) -> np.ndarray:
-    """
-    Resolve nuclear inputs and create the electron kinetic-energy grid.
+    """Resolve nuclear inputs and create the requested summed-energy grid.
 
     Parameters
     ----------
     cnf : dict
-        Validated BBKING configuration dictionary. The dictionary is updated
-        in place with the nuclear radius and nuclear-model quantities.
+        Validated configuration. Updated with the resolved radius, nuclear
+        model parameters, and correction metadata.
 
     Returns
     -------
     numpy.ndarray
-        Electron kinetic-energy grid in MeV.
+        Summed-electron kinetic-energy grid in MeV, written to the temporary
+        output directory by :func:`output.create_energy_list`.
 
     Raises
     ------
     ValueError
-        If `cnf["rN"]` is neither a floating-point radius nor a supported
-        radius-model label, or if the resulting nuclear inputs lie outside
-        the configured sanity-check ranges.
+        If the radius specification is unsupported or the resolved ``gA``,
+        ``Q``, or ``MGT1`` lies outside the setup sanity-check range.
+    TypeError
+        If the nuclear-model name cannot be used as a module attribute.
 
     Notes
     -----
-    When `cnf["rN"]` is `"empirical"` or `"measured"`, it is replaced in
-    place by the corresponding nuclear radius in MeV^-1. The selected nuclear
-    model adds its returned parameters to `cnf`; the correction setup then
-    adds `delta0`, `delta2`, and `kappa_wm`.
-
-    The generated energy grid is written by `output.create_energy_list`.
+    ``rN="empirical"`` and ``rN="measured"`` are replaced in place by radii
+    in MeV^-1. The selected nuclear-model function adds its parameters to
+    ``cnf``. Chiral and weak-magnetism setup then adds ``delta0``, ``delta2``,
+    and ``kappa_wm``. The current routine expects the nuclear model to be a
+    string naming a function in ``nuclear_models``.
     """
 
     # we first set the nuclear radius if it hasn't already
@@ -83,9 +85,9 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
         raise ValueError(f"invalid Q: {cnf['Q']}, must be between 0.1 and 5")
     if not (10 > cnf["MGT1"] > 0.01):
         raise ValueError(f"invalid MGT1: {cnf['MGT1']}, must be between 0.01 and 10")
-    
+
     # chiral corrections
-    
+
     cnf["delta0"], cnf["delta2"] = chiral.chiral_corr(cnf)
 
     return energy
@@ -97,47 +99,36 @@ def setup_electromagnetic(
 ) -> tuple[
     np.ndarray, np.ndarray, Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None
 ]:
-    """
-    Construct electron electromagnetic factors for the configured model.
+    """Calculate electron factors and prepare the optional radiative callback.
 
     Parameters
     ----------
     cnf : dict
-        Validated BBKING configuration dictionary. The daughter charge
-        `cnf["Zd"]` is set in place according to the selected interaction.
+        Validated configuration. The daughter-charge argument ``Zd`` is set
+        in place.
     energy : numpy.ndarray
-        Electron kinetic-energy grid in MeV.
+        Electron kinetic-energy grid in MeV on which to calculate the factors.
 
     Returns
     -------
-    tuple[np.ndarray, np.ndarray, Callable or None]
-        Three-item tuple `(F, E, radiative)`:
-
-        * `F`: charge-density electron factors evaluated on `energy`;
-        * `E`: current-density electron factors evaluated on `energy`;
-        * `radiative`: callable correction factor, or `None` when radiative
-          corrections are disabled;
+    tuple
+        ``(F, E, radiative)``. ``F`` and ``E`` are dimensionless charge- and
+        current-density factors on ``energy``. ``radiative`` is a callable
+        accepting total electron energies and the electron opening-angle
+        cosine, or ``None`` when radiative corrections are disabled.
 
     Raises
     ------
     ValueError
-        If `cnf["electrostatic_model"]` is not a supported electrostatic
-        model.
+        If the selected electrostatic model has no setup implementation.
 
     Notes
     -----
-    The available electrostatic models are:
-
-    - `"none"`: free-electron factors, with `F = E = 1`;
-    - `"analytical_fermi"`: analytic point-Coulomb Dirac factors;
-    - `"radial_fermi"`: numerical point-Coulomb Dirac factors;
-    - `"finite_size_tf_fermi"`: numerical finite-size,
-      Thomas-Fermi-screened Dirac factors;
-    - `"custom_potential"`: numerical factors from a user-provided
-      potential and optional mesh. If no custom mesh is supplied, the
-      numerical solver generates one.
-
-    The calculated factors are saved through `output.save_fne`.
+    Implemented electrostatic choices are ``none``, ``analytical_fermi``,
+    ``radial_fermi``, ``finite_size_tf_fermi``, and ``custom_potential``.
+    The factors are saved through :func:`output.save_fne`. The validator
+    currently accepts ``custom_fermi``, but this setup routine does not
+    implement that option.
     """
 
     # the daughter charge, capture process only involve negative
@@ -217,8 +208,10 @@ def setup_electromagnetic(
 
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None
     if cnf["radiative_correction"]:
-        def _radcorr(Ee1,Ee2,y12):
-            return rad.radiative_correction(Ee1,Ee2,y12,Q=cnf["Q"], mu=cnf["mu"])
+
+        def _radcorr(Ee1, Ee2, y12):
+            return rad.radiative_correction(Ee1, Ee2, y12, Q=cnf["Q"], mu=cnf["mu"])
+
         radiative = _radcorr
     else:
         radiative = None
@@ -233,36 +226,35 @@ def setup_integrand(
     E: np.ndarray,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
 ) -> tuple[dict[str, float], dict[str, float]]:
-    """
-    Evaluate the configured two-neutrino double-beta-decay phase-space factors.
+    """Calculate the requested G and, when needed, H phase-space factors.
 
     Parameters
     ----------
     cnf : dict
-        Validated BBKING configuration dictionary containing the decay Q
-        value, nuclear expansion order, and requested output modes.
+        Configuration containing the Q value, nuclear expansion order,
+        output modes, and correction flags.
     energy : numpy.ndarray
-        Electron kinetic-energy grid in MeV.
+        Electron kinetic-energy interpolation grid in MeV.
     F : numpy.ndarray
-        Charge-density electron factors evaluated on `energy`.
+        Charge-density electron factors on ``energy``.
     E : numpy.ndarray
-        Current-density electron factors evaluated on `energy`.
-    radiative : Callable or None
-        Radiative correction factor with signature
-        ``radiative(Ee1, Ee2, y12)``. ``None`` disables radiative
-        corrections.
+        Current-density electron factors on ``energy``.
+    radiative : callable or None
+        Optional correction callback with signature
+        ``radiative(Ee1, Ee2, y12)``; ``Ee1`` and ``Ee2`` are total energies.
+
     Returns
     -------
     tuple[dict[str, float], dict[str, float]]
-        Energy-spectrum phase-space factors `G` and angular-correlation
-        phase-space factors `H`. `H` is empty when no angular observable is
-        requested.
+        ``(G, H)``. ``G`` contains the requested energy-spectrum factors;
+        ``H`` is empty unless an angular observable was requested.
 
     Raises
     ------
     NotImplementedError
-        If chiral or weak-magnetism corrections are requested together with
-        an angular observable.
+        If radiative corrections are requested with an angular observable, or
+        if chiral/weak-magnetism corrections are requested with an angular
+        observable.
     """
     modes = {cnf["output_mode"]} if isinstance(cnf["output_mode"], str) else set(cnf["output_mode"])
     if (cnf["chiral_correction"] or cnf["weak_magnetism"]) and (
@@ -287,23 +279,22 @@ def setup_integrand(
 
 
 def main() -> list[dict | np.ndarray]:
-    """
-    Run the BBKING configuration, electromagnetic, and integration pipeline.
+    """Run the configured BBKING calculation and write its output files.
 
     Returns
     -------
-    list[dict | numpy.ndarray]
-        Four-item list `[cnf, energy, F, E]` containing the resolved
-        configuration, electron kinetic-energy grid in MeV, charge-density
-        factors, and current-density factors.
+    list
+        ``[cnf, energy, F, E]``: the resolved configuration, electron-factor
+        interpolation grid in MeV, and the charge- and current-density
+        factors on that grid.
 
     Notes
     -----
-    The function loads and validates the input configuration, creates a
-    temporary output directory, resolves nuclear and electromagnetic inputs,
-    evaluates phase-space factors and the summed-electron spectrum, and
-    writes the resolved configuration and results to `output_folder`.
-    Temporary files are removed unless debug mode is enabled.
+    The pipeline loads and validates the configuration, creates temporary
+    files, resolves nuclear and electromagnetic inputs, calculates G/H and
+    the summed-electron spectrum, and writes the resolved configuration,
+    scalar observables, and spectrum under ``output_folder``. Temporary data
+    are removed unless ``debug`` is true.
     """
     print("Loading BBKING input configuration...")
     cnf = input.load_config()
