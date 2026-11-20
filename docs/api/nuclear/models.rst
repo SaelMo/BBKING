@@ -25,23 +25,31 @@ Available functions
      - Current scope
    * - :func:`QRPA_simko_2018`
      - QRPA, Šimković et al.
-     - Returns complete inputs for :math:`^{48}`Ca, :math:`^{76}`Ge,
-       :math:`^{82}`Se, :math:`^{96}`Zr, :math:`^{100}`Mo,
-       :math:`^{116}`Cd, :math:`^{130}`Te, and :math:`^{136}`Xe.
+     - Returns complete inputs for :math:`{}^{48}\mathrm{Ca}`,
+       :math:`{}^{76}\mathrm{Ge}`, :math:`{}^{82}\mathrm{Se}`,
+       :math:`{}^{96}\mathrm{Zr}`, :math:`{}^{100}\mathrm{Mo}`,
+       :math:`{}^{116}\mathrm{Cd}`, :math:`{}^{130}\mathrm{Te}`,
+       :math:`{}^{136}\mathrm{Xe}` and :math:`{}^{150}\mathrm{Nd}`.
        ``order`` controls which expansion ratios are returned.
    * - :func:`IBM_kotil_2013`
      - IBM-2, Kotila et al.
-     - Returns complete inputs for :math:`^{76}`Ge and :math:`^{136}`Xe.
+     - Returns complete inputs for :math:`{}^{76}\mathrm{Ge}` and
+       :math:`{}^{136}\mathrm{Xe}`.
        Uses :math:`g_A=1.269 A^{-0.18}` and returns zero expansion ratios.
    * - :func:`pnQRPA_suhon_2015`
      - QRPA, Suhonen et al.
-     - Currently returns only ``gA`` and ``MGT1`` for :math:`^{136}`Xe; it
-       does not return the ``Q`` value required by the main setup pipeline.
+     - Currently returns only ``gA`` and ``MGT1`` for
+       :math:`{}^{136}\mathrm{Xe}`; it does not return the ``Q`` value
+       required by the main setup pipeline.
    * - :func:`NSM_menen_2018`
      - Nuclear shell model
-     - Contains tabulated intermediate-state data, but its current mode
-       check rejects both ``"2nbb"`` and ``"0nbb"``. Treat this function as
-       unavailable in the calculation pipeline.
+     - Accepts both ``"2nbb"`` and ``"0nbb"`` as mode arguments, but
+       currently uses the same intermediate-state sums for both.
+       The implemented calculation returns 2νββ expansion parameters.
+       Complete outputs are available for :math:`{}^{76}\mathrm{Ge}` and
+       :math:`{}^{136}\mathrm{Xe}`. Although :math:`{}^{48}\mathrm{Ca}`
+       data are present, no GT quenching factor is defined for this
+       isotope, so the function raises a ``ValueError``.
 
 ``QRPA_simko_2018`` is the nuclear-model function used in the Xe-136
 end-to-end example. The configuration validator also accepts a dictionary
