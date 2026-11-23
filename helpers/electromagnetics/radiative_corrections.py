@@ -49,7 +49,7 @@ def Ieps(b1: np.ndarray, b2: np.ndarray, y12: np.ndarray) -> np.ndarray:
     Parameters
     ----------
     b1, b2 : array-like
-        Speeds of electrons 1 and 2 in units where c=1.
+        Velocity of electrons 1 and 2.
     y12 : array-like
         Cosine of the angle between the electron momenta.
 

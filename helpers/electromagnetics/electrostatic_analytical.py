@@ -49,7 +49,7 @@ def dirac_coulomb_bound_wavefunctions(
     kappa : int
         Relativistic angular-momentum quantum number.
     Z : int
-        Coulomb charge number used in the point-Coulomb solution.
+        Nuclear charge used in the point-Coulomb solution.
 
     Returns
     -------
