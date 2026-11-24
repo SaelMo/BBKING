@@ -77,8 +77,7 @@ def save_scalars(
     separates phase-space-factor records from decay observables. The stored
     weak-magnetism record is ``kappa_wm * G["M"]``; other G values and all H
     values are written as supplied. Decay rate and half-life are converted
-    to yr^-1 and years, respectively. The field name ``value_MeV_inv`` is
-    retained by the current output format.
+    to yr^-1 and years, respectively.
     """
     rate = decay_rate(
         G,
@@ -94,7 +93,7 @@ def save_scalars(
     phase_space_factors = [
         {
             "order": f"G_{label}",
-            "value_MeV_inv": float(cnf["kappa_wm"] * value if label == "M" else value),
+            "value_MeV": float(cnf["kappa_wm"] * value if label == "M" else value),
         }
         for label, value in G.items()
     ]
@@ -102,7 +101,7 @@ def save_scalars(
     phase_space_factors.extend(
         {
             "order": f"H_{label}",
-            "value_MeV_inv": float(value),
+            "value_MeV": float(value),
         }
         for label, value in H.items()
     )

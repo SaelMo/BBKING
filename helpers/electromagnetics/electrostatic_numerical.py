@@ -9,7 +9,7 @@ from scipy.interpolate import CubicSpline
 
 from helpers.constants import Eh, Nmax, a0, fmMeV, out_dir, rsteps, tsteps
 
-from . import radial
+from . import dhfs, radial
 
 
 def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np.ndarray]:
@@ -154,6 +154,44 @@ def example_pot(
         rV = (rV + 2.0) * phi_r(r) - 2.0
 
         np.savetxt(pot_path, np.c_[r, rV], delimiter=",", header=header, comments="")
+    elif model == "DHFS":
+        if custom_pot is None or not Path(custom_pot).is_file():
+            raise ValueError("A DHFS .tab file is required for model='dhfs'.")
+
+        # DHFS .tab columns:
+        # 0: radius (a0)
+        # 1: r * V_ext = r * (V_nuc + V_el)
+        # 2: r * V_nuc
+        # 3: r * V_el
+        # 4: r * V_ex (Latter-corrected)
+        # 5: electron density rho (a0^-3)
+        r_au, rV_ext, rho = np.loadtxt(
+            custom_pot, comments="#", usecols=(0, 1, 5), unpack=True
+        )
+
+        # Reconstruct the uncorrected Slater exchange contribution.
+        # x_alpha is the DHFS input parameter C5 (1.5 for Slater exchange).
+        x_alpha = 1.5
+        rV_ex = (
+            -x_alpha
+            * (3.0 / np.pi) ** (1.0 / 3.0)
+            * r_au
+            * np.cbrt(np.maximum(rho, 0.0))
+        )
+
+        # Modified DHFS potential: nuclear + direct electronic + Slater exchange.
+        rV = rV_ext + rV_ex
+
+        r_mev_inv = r_au * a0 / fmMeV
+        pot_path = Path(out_dir) / f"{Path(custom_pot).stem}_rV.csv"
+
+        np.savetxt(
+            pot_path,
+            np.c_[r_mev_inv, rV],
+            delimiter=",",
+            header=header,
+            comments="",
+        )
     elif model == "custom_potential":
         if custom_pot is None:
             raise ValueError("custom_pot must be provided when model='custom_potential'.")
@@ -164,6 +202,18 @@ def example_pot(
     else:
         raise ValueError(f"invalid model: {model}")
     return pot_path
+
+def dhfs_pot(cnf):
+    input = dhfs.daughter_input(cnf)
+    run_dir = dhfs.run_dhfs(cnf, input, "daughter")
+
+    Z_daughter = abs(int(cnf["Zd"]))
+    potential_path = run_dir / f"dhfs{Z_daughter:03d}.tab"
+
+    if not potential_path.is_file():
+        raise FileNotFoundError(f"DHFS potential not found: {potential_path}")
+
+    return potential_path, None
 
 
 def num_pot(

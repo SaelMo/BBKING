@@ -182,6 +182,18 @@ def setup_electromagnetic(
             custom_potential=None,
             customcsv_mesh=None,
         )
+    elif cnf["electrostatic_model"] == "DHFS":
+        potential_path, customcsv_path = es_numerical.dhfs_pot(cnf)
+        F, E = es_numerical.num_pot(
+            T=energy,
+            rN=cnf["rN"],
+            kappa=cnf["kappa"],
+            Z=cnf["Zd"],
+            model="DHFS",
+            custom_potential=potential_path,
+            customcsv_mesh=customcsv_path,
+        )
+    
     # models involving custom numerical potentials
 
     elif cnf["electrostatic_model"] == "custom_potential":
