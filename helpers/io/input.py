@@ -1,34 +1,51 @@
 import argparse
 import json
 import os
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse the command-line arguments for a BBKING run.
+
+    Parameters
+    ----------
+    argv : Sequence[str] or None, optional
+        Arguments to parse. If ``None``, arguments are read from
+        ``sys.argv``.
 
     Returns
     -------
     argparse.Namespace
-        Parsed arguments. ``config`` is a :class:`pathlib.Path` when
-        ``--config`` is supplied and ``None`` otherwise. The parser itself
-        does not require the option; :func:`load_config` does.
+        Parsed arguments. ``config`` is a :class:`pathlib.Path` containing
+        the required JSON configuration path.
+
+    Raises
+    ------
+    SystemExit
+        If ``--config`` is omitted or the arguments are invalid.
     """
     parser = argparse.ArgumentParser(description="Load a JSON configuration file.")
     parser.add_argument(
         "--config",
         type=Path,
+        required=True,
         help="Path to the JSON configuration file",
     )
 
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
-def load_config() -> dict[str, Any]:
-    """Load the JSON configuration named by ``--config``.
+def load_config(config_path: str | Path) -> dict[str, Any]:
+    """Load a BBKING configuration from a JSON file.
+
+    Parameters
+    ----------
+    config_path : str or pathlib.Path
+        Path to the JSON configuration file.
 
     Returns
     -------
@@ -38,29 +55,40 @@ def load_config() -> dict[str, Any]:
 
     Raises
     ------
-    AttributeError
-        If ``--config`` is omitted; the loader dereferences the missing path.
     ValueError
-        If the path is not an existing JSON file or the file contains invalid
-        JSON.
+        If the path does not have a ``.json`` extension, the file contains
+        invalid JSON, or the JSON value is not an object.
+    FileNotFoundError
+        If the path does not identify an existing file.
+    OSError
+        If the file cannot be opened.
 
     Notes
     -----
-    Relative paths are resolved from the process working directory.
+    Relative paths are resolved from the process working directory. The file
+    is read as UTF-8.
     """
-    args = parse_args()
-    p = args.config
+    path = Path(config_path).expanduser()
 
-    if p.suffix.lower() != ".json" or not p.is_file():
-        raise ValueError(f"invalid input file: {p}")
+    if path.suffix.lower() != ".json":
+        raise ValueError(f"Configuration file must have a .json extension: {path}")
+    if not path.is_file():
+        raise FileNotFoundError(f"Configuration file not found: {path}")
+
     try:
-        with open(p) as f:
-            cnf = json.load(f)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"invalid JSON in {p}") from e
-    cnf["json_filename"] = p.name
+        with path.open(encoding="utf-8") as file:
+            config = json.load(file)
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"invalid JSON in {path} at line {exc.lineno}, "
+            f"column {exc.colno}: {exc.msg}"
+        ) from exc
 
-    return cnf
+    if not isinstance(config, dict):
+        raise ValueError(f"configuration must be a JSON object: {path}")
+
+    config["json_filename"] = path.name
+    return config
 
 
 def validate_config(cnf: dict[str, Any]) -> None:
@@ -146,9 +174,12 @@ def validate_config(cnf: dict[str, Any]) -> None:
             )
     else:
         raise ValueError(f"invalid nuclear_model: {nuclear_model}")
+    
     # nuclear identifier
-
-    if str(cnf["interaction"]) not in (
+    interaction = cnf["interaction"]
+    if not isinstance(interaction, str):
+        raise TypeError("interaction must be a string")
+    if interaction not in (
         "2nbb",
         "ECEC",
         "2nbbg",
@@ -163,7 +194,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
     ):
         raise ValueError(f"invalid interaction: {cnf['interaction']}")
 
-    if str(cnf["interaction"]) != "2nbb":
+    if interaction != "2nbb":
         raise ValueError("For version 0.5 only 2νββ has been implemented")
     # proton number
 
@@ -181,16 +212,19 @@ def validate_config(cnf: dict[str, Any]) -> None:
         raise ValueError(f"the nucleon number, A={A}, is heavier than Oganesson")
     # nuclear order
 
-    nuclear_order = int(cnf.get("nuclear_order", 0))
-    if type(nuclear_order) is not int or nuclear_order not in (0, 1, 2):
+    nuclear_order = cnf.get("nuclear_order", 0)
+    if type(nuclear_order) is not int:
+        raise TypeError(f"nuclear_order must be an int, got {type(nuclear_order).__name__}")
+    if nuclear_order not in (0, 1, 2):
         raise ValueError(
-            f"nuclear_order: {nuclear_order}, must be 0 an integer (must be 0, 1, or 2)"
+            f"nuclear_order: {nuclear_order}, must be 0, 1, or 2"
         )
     cnf["nuclear_order"] = nuclear_order
     # nuclear radius, note that this will be unused if the field theory Fermi function is used
 
     rn = cnf.get("rN", "empirical")
     if isinstance(rn, (int, float)):
+        rn = float(rn)
         if rn < 0:
             raise ValueError(f"invalid nuclear_radius: {rn}")
         elif rn == 0:
@@ -201,15 +235,15 @@ def validate_config(cnf: dict[str, Any]) -> None:
     else:
         raise TypeError(f"invalid nuclear_radius type: {type(rn)}")
     cnf["rN"] = rn
-    # electrostatic model
+    # Electrostatic model
 
     model = str(cnf["electrostatic_model"])
     if (
         model
         not in (
-            "analytical_fermi",  # done, handles A by default, if we set full_pr to True, it does case B from N&S
-            "radial_fermi",  # done, in close agreement with B, good numerical benchmark
-            "finite_size_tf_fermi",  # done, 1.2-0.9% agreement with C
+            "analytical_fermi",  # Done, handles A by default, if we set full_pr to True, it does case B from N&S
+            "radial_fermi",  # Done, in close agreement with B, good numerical benchmark
+            "finite_size_tf_fermi",  # Done, 1.2-0.9% agreement with C
             "custom_potential",
             "custom_fermi",
             "none",
@@ -220,7 +254,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
         raise ValueError("custom_potential requires custom_input['custom_pot']")
     if model == "custom_fermi" and "custom_fermi" not in cnf.get("custom_input", {}):
         raise ValueError("custom_fermi requires custom_input['custom_fermi']")
-    # kappa
+    # Kappa
 
     kappa = cnf.get("kappa", -1)
 
@@ -230,14 +264,14 @@ def validate_config(cnf: dict[str, Any]) -> None:
         raise ValueError(f"invalid kappa: {kappa}, must be -1, 1, or 2")
     cnf["kappa"] = kappa
 
-    # energy bin width
+    # Energy bin width
 
     energy_bin_width = cnf.get("energy_bin_width", 0.1)
     if type(energy_bin_width) not in (int, float) or energy_bin_width <= 0:
         raise ValueError(f"invalid energy_bin_width (must be positive float): {energy_bin_width}")
     cnf["energy_bin_width"] = float(energy_bin_width)
 
-    # custom input files
+    # Custom input files
 
     allowed_custom = {"custom_pot", "custom_mesh", "custom_energy", "custom_fermi"}
     custom_cols = {
@@ -265,7 +299,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
             )
         if key in {"custom_mesh", "custom_energy"} and np.any(data <= 0):
             raise ValueError(f"{key} must contain positive values: {path}")
-    # output mode
+    # Output mode
 
     output_mode = cnf.get("output_mode", ["T1/2", "dGamma/dTee"])
     if isinstance(output_mode, str):
@@ -284,7 +318,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
         ):
             raise ValueError(f"invalid output_mode entry: {x}")
     cnf["output_mode"] = output_mode
-    # higher-order corrections (optional flags)
+    # Higher-order corrections (optional flags)
 
     for f in (
         "radiative_correction",
@@ -310,7 +344,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
     if "mu" not in cnf:
         cnf["mu"] = False
     elif cnf["mu"] is not False:
-        if not isinstance(cnf["mu"], (int, float)):
+        if type(cnf["mu"]) not in (int, float):
             raise TypeError("renormalisation scale mu must be a number")
 
         if not (1.0 <= cnf["mu"] <= 1e3):

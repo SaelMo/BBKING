@@ -137,7 +137,7 @@ def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, fl
     gA = cnf["gA"]
 
     if cnf["chiral_correction"]:
-        gV = 1.0  # tree level vector coupling
+        gV = 1.0  # Tree level vector coupling
         pion = me / (4 * np.pi * cnf["rN"] * Fpi**2)
 
         epsGT = (
