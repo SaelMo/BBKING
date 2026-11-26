@@ -294,6 +294,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
         "weak_magnetism",
         "hard_radcorr",
         "full_pr",
+        "exchange_correction",
     ):
         if f not in cnf:
             cnf[f] = False

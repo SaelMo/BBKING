@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+import helpers.electromagnetics.atomic_exchange as at_exchange
 import helpers.electromagnetics.electrostatic_analytical as es_analytical
 import helpers.electromagnetics.electrostatic_numerical as es_numerical
 import helpers.electromagnetics.radiative_corrections as rad
@@ -97,9 +98,12 @@ def setup_electromagnetic(
     cnf: dict,
     energy: np.ndarray,
 ) -> tuple[
-    np.ndarray, np.ndarray, Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None
-]:
-    """Calculate electron factors and prepare the optional radiative callback.
+        np.ndarray,
+        np.ndarray,
+        Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
+        Callable[[np.ndarray, np.ndarray], np.ndarray] | None]:
+
+    """Calculate electron factors and prepare the optional correction callbacks.
 
     Parameters
     ----------
@@ -112,10 +116,20 @@ def setup_electromagnetic(
     Returns
     -------
     tuple
-        ``(F, E, radiative)``. ``F`` and ``E`` are dimensionless charge- and
-        current-density factors on ``energy``. ``radiative`` is a callable
-        accepting total electron energies and the electron opening-angle
-        cosine, or ``None`` when radiative corrections are disabled.
+        ``(F, E, radiative, exchange)``. ``F`` and ``E`` are dimensionless
+        charge- and current-density factors on ``energy``. ``radiative`` is
+        a callable accepting total electron energies and the electron
+        opening-angle cosine, or ``None`` when radiative corrections are
+        disabled. ``exchange`` is a callable accepting the two electron
+        kinetic energies and returning the combined atomic-exchange
+        factor ``(1 + eta(T1)) * (1 + eta(T2))``, or ``None`` when exchange
+        is disabled.
+
+    Raises
+    ------
+    ValueError
+        If the selected electrostatic model has no setup implementation, or
+        if ``exchange`` is evaluated outside its tabulated energy range.
 
     Raises
     ------
@@ -228,7 +242,17 @@ def setup_electromagnetic(
     else:
         radiative = None
 
-    return F, E, radiative
+    if cnf["exchange_correction"]:
+        exchange_factor = at_exchange.exchange_interpolator(cnf) 
+
+        def _exchange(kinetic_1, kinetic_2):
+            return exchange_factor(kinetic_1) * exchange_factor(kinetic_2)
+
+        exchange = _exchange
+    else:
+        exchange = None
+        
+    return F, E, radiative, exchange
 
 
 def setup_integrand(
@@ -237,6 +261,7 @@ def setup_integrand(
     F: np.ndarray,
     E: np.ndarray,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
+    exchange: Callable[[np.ndarray, np.ndarray], np.ndarray] | None,
 ) -> tuple[dict[str, float], dict[str, float]]:
     """Calculate the requested G and, when needed, H phase-space factors.
 
@@ -254,7 +279,10 @@ def setup_integrand(
     radiative : callable or None
         Optional correction callback with signature
         ``radiative(Ee1, Ee2, y12)``; ``Ee1`` and ``Ee2`` are total energies.
-
+    exchange : callable or None
+        Optional atomic-exchange factor with signature
+        ``exchange(T1, T2)``; ``T1`` and ``T2`` are kinetic energies in MeV.
+        
     Returns
     -------
     tuple[dict[str, float], dict[str, float]]
@@ -285,6 +313,7 @@ def setup_integrand(
         cnf["output_mode"],
         radiative=radiative,
         weak_magnetism=cnf["weak_magnetism"],
+        exchange = exchange
     )
 
     return G, H
@@ -322,7 +351,7 @@ def main() -> list[dict | np.ndarray]:
     Tee: np.ndarray = setup_nuclear(cnf)
     energy: np.ndarray = int.electron_factor_grid(Tee, cnf["Q"])
     print("Finished setting up nuclear input. Setting up electromagnetic model...")
-    F, E, radiative = setup_electromagnetic(cnf, energy)
+    F, E, radiative, exchange = setup_electromagnetic(cnf, energy)
     print("Finished setting up electromagnetic model. Setting up integrand...")
     G, H = setup_integrand(
         cnf,
@@ -330,6 +359,7 @@ def main() -> list[dict | np.ndarray]:
         F,
         E,
         radiative,
+        exchange,
     )
     dGamma_dTee = int.spectrum_Tee(
         Tee / cnf["Q"],
@@ -343,6 +373,7 @@ def main() -> list[dict | np.ndarray]:
         xi51=cnf.get("xi51", 0.0),
         E=E,
         radiative=radiative,
+        exchange = exchange,
         delta0=cnf["delta0"],
         delta2=cnf["delta2"],
         kappa_wm=cnf["kappa_wm"],

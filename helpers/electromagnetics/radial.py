@@ -64,7 +64,7 @@ def fortran_input(
 
 
 def write_batch_file(
-    T_eh: np.ndarray, kappa: int, pot: Path, msh: Path | None, prefix: str
+    T_eh: np.ndarray, kappa: int, pot: Path, msh: Path | None, prefix: str, wf_dir: Path | None = None
 ) -> Path:
     """Write one NUMPOTEN batch file for a set of electron energies.
 
@@ -88,12 +88,14 @@ def write_batch_file(
         Path to the written batch input file.
     """
     out = Path(out_dir)
+    wf_dir = (out / "wf" if wf_dir is None else Path(wf_dir)).resolve()
+    wf_dir.mkdir(parents=True, exist_ok=True)
     pot_rel = os.path.join("..", "o", Path(pot).name)
     mesh_line = os.path.join("..", "o", Path(msh).name) if (msh and str(msh) != "") else "N"
     lines = [pot_rel, mesh_line]
     T_eh[T_eh == 0] = tolE
     for i, e in enumerate(T_eh):
-        wf_out = os.path.join("..", "o", "wf", f"{prefix}{i:03d}")
+        wf_out = os.path.relpath(wf_dir / f"{prefix}{i:03d}",start=Path(RAD_dir).resolve())
         lines += ["4", f"{e:.16E} {kappa} 1.0E-15", wf_out]
 
     lines.append("-1")
@@ -275,3 +277,19 @@ def compute_fermi_function(rN: float) -> tuple[np.ndarray, np.ndarray]:
         E.append(current_on / (density_off * np.sqrt(beta_squared)) if density_off != 0 else np.nan)
 
     return np.array(F), np.array(E)
+
+
+def read_continuum_wf(path):
+    """Read a NUMPOTEN continuum wavefunction in atomic units."""
+    r, P, Q = np.loadtxt(
+        Path(path),
+        comments="#",
+        usecols=(0, 1, 2),
+        unpack=True,
+    )
+
+    return {
+        "r_au": r,
+        "P": P,
+        "Q": Q,
+    }

@@ -16,5 +16,6 @@
     "chiral_correction": false,
     "weak_magnetism": false,
     "double_fermi": false,
-    "hard_radcorr": false
+    "hard_radcorr": false,
+    "exchange_correction": true
 }

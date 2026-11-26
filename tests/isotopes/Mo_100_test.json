@@ -7,7 +7,7 @@
     "proton_number": 42,
     "nucleon_number": 100,
     "rN": "empirical",
-    "nuclear_order": 0,
+    "nuclear_order": 2,
     "electrostatic_model": "DHFS",
     "kappa": -1,
     "energy_bin_width": 0.001,
@@ -18,5 +18,6 @@
     "weak_magnetism": false,
     "double_fermi": false,
     "hard_radcorr": false,
-    "debug": true
+    "debug": false,
+    "exchange_correction": false
 }

@@ -1,6 +1,9 @@
 import os
+import re
 import subprocess as sp
 from pathlib import Path
+
+import numpy as np
 
 from helpers.constants import RAD_dir, out_dir
 
@@ -99,14 +102,49 @@ def daughter_input(cnf):
 
     return text
 
-def run_dhfs(cnf, text, label):
-    run_dir = Path(out_dir) / f"temp_dhfs_{cnf['project_name']}" / label
+def run_dhfs(cnf, input):
+    def _input_label(input):
+        """Identify a neutral parent or doubly ionized daughter from DHFS input."""
+        lines = input.splitlines()
+        c2 = next(line for line in lines if line.startswith("C2"))
+
+        Z = int(c2[7:10])
+        n_shells = int(c2[11:14])
+
+        # DHFS generates a neutral configuration internally when n_shells <= 0.
+        n_electrons = (
+            float(Z)
+            if n_shells <= 0
+            else sum(
+                float(line[13:19])
+                for line in lines
+                if line.startswith("C3")
+            )
+        )
+
+        charge = Z - n_electrons
+
+        if np.isclose(charge, 0.0, rtol=0.0, atol=1e-6):
+            return "parent"
+
+        if np.any(
+            np.isclose(charge, [1.0, 2.0], rtol=0.0, atol=1e-6) # check for both single and double beta minus decay
+        ):
+            return "daughter"
+
+        raise ValueError(
+            f"Expected a neutral parent or doubly ionized daughter; "
+            f"found Z={Z}, N_e={n_electrons:g}, charge={charge:g}."
+        )
+
+    label = _input_label(input)
+    run_dir = Path(out_dir) / f"temp_dhfs_{cnf['project_name']}" / f"{label}"
     run_dir.mkdir(parents=True, exist_ok=True)
     exe = (DHFS_dir / "dhfs.exe").resolve()
 
     result = sp.run(
         [exe],
-        input=text,
+        input=input,
         cwd=run_dir,
         capture_output=True,
         text=True,
@@ -121,6 +159,65 @@ def run_dhfs(cnf, text, label):
     print(f"DHFS ({label}) ran successfully.")
     return run_dir
 
+
+def read_wf(run_dir):
+    """Read DHFS bound orbitals, keyed by (n, kappa)."""
+    path = Path(run_dir) / "rwavefcts.dat"
+    blocks = {}
+    key = None
+
+    with path.open() as stream:
+        for raw_line in stream:
+            line = raw_line.strip()
+            match = re.match(r"#\s+(\d{6})\s+Shell:", line)
+
+            if match:
+                code = int(match.group(1))
+                n = code // 10000
+                ell = (code % 10000) // 100
+                two_j = code % 100
+                kappa = (two_j + 1) * (2 * ell - two_j) // 2
+
+                key = (n, kappa)
+                if key in blocks:
+                    raise ValueError(f"Duplicate orbital {key} in {path}.")
+
+                blocks[key] = []
+
+            elif line and not line.startswith("#"):
+                if key is None:
+                    raise ValueError(f"Wavefunction data before an orbital header in {path}.")
+
+                blocks[key].append(
+                    [float(value.replace("D", "E")) for value in line.split()]
+                )
+
+    orbitals = {}
+    for key, rows in blocks.items():
+        data = np.asarray(rows, dtype=float)
+        if data.ndim != 2 or data.shape[1] != 3:
+            raise ValueError(f"Invalid wavefunction data for orbital {key} in {path}.")
+
+        orbitals[key] = {
+            "r_au": data[:, 0],
+            "P": data[:, 1],
+            "Q": data[:, 2],
+        }
+
+    if not orbitals:
+        raise ValueError(f"No bound orbitals found in {path}.")
+
+    return orbitals
+
+
+def prepare_bound_wf(cnf):
+    initial_dir = run_dhfs(cnf, parent_input(cnf))
+    final_dir = run_dhfs(cnf, daughter_input(cnf))
+
+    initial_orbitals = read_wf(initial_dir)
+    final_orbitals = read_wf(final_dir)
+
+    return initial_orbitals, final_orbitals
 
 expected_files = [zfiles_dir / f"Z{z:03}.in" for z in range(1, 104)]
 if not all(path.is_file() for path in expected_files):
@@ -167,6 +264,10 @@ if __name__ == "__main__":
     "delta2": 1.0,
     "Zd": -56
 }
-    parent_dir = run_dhfs(cnf, parent_input(cnf), "parent")
-    daughter_dir = run_dhfs(cnf, daughter_input(cnf), "daughter")
+    # parent_dir = run_dhfs(cnf, parent_input(cnf))
+    # daughter_dir = run_dhfs(cnf, daughter_input(cnf))
+
+    # print(read_wf(run_dhfs(cnf, daughter_input(cnf))))
+
+
 

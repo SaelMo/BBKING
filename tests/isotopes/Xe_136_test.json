@@ -18,5 +18,6 @@
     "weak_magnetism": false,
     "double_fermi": false,
     "hard_radcorr": false,
-    "debug": false
+    "debug": false,
+    "exchange_correction": false
 }

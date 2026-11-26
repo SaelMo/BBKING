@@ -141,7 +141,7 @@ def validate_fermi_func_single_case(main_path, input_params, validation, case="A
         "A": ("nitescu_etal_(2021)", "phase_space_factors_A"),
         "B": ("nitescu_etal_(2021)", "phase_space_factors_B"),
         "C": ("nitescu_etal_(2021)", "phase_space_factors_C"),
-        "DHFS": ("nitescu_etal_(2025)", "phase_space_factors"),
+        "DHFS": ("nitescu_etal_(2025)", "phase_space_factors_DHFS"),
     }
 
     try:
@@ -221,8 +221,7 @@ def validate_fermi_func_all_cases(main_path, input_params, literature):
                 print(f"\nFermi function validation passed for case: {case}.")
         return deviations
     finally:
-        # shutil.rmtree(temporary_path)
-        print("AAAAaa")
+        shutil.rmtree(temporary_path)
 
 
 def validate_fermi_func_DHFS(main_path, input_params, literature):
@@ -502,6 +501,153 @@ def validate_chiral_corrections(main_path, input_params, literature):
         shutil.rmtree(temporary_path)
 
 
+def validate_exchange_corrections(main_path, input_params, literature):
+    source_key = "nitescu_etal_(2025)"
+
+    try:
+        reference_dhfs = literature[source_key]["phase_space_factors_DHFS"]["values_yr_inv"]
+        reference_exchange = literature[source_key]["phase_space_factors_exchange"]["values_yr_inv"]
+    except KeyError as exc:
+        raise ValueError(
+            f"No exchange reference (dataset {source_key!r}) in this isotope's data."
+        ) from exc
+
+    if reference_dhfs.keys() != reference_exchange.keys():
+        raise ValueError("DHFS and exchange references must contain the same orders.")
+
+    temporary_path = Path(main_path) / "tmp"
+    temporary_path.mkdir(exist_ok=False)
+
+    try:
+        cnf = deepcopy(input_params)
+        cnf.update(
+            {
+                "output_folder": str(temporary_path),
+                "electrostatic_model": "DHFS",
+                "full_pr": False,
+                "nuclear_order": 2,
+                "output_mode": ["T1/2"],
+                # Disable corrections absent from the benchmark.
+                "radiative_correction": False,
+                "chiral_correction": False,
+                "weak_magnetism": False,
+                "double_fermi": False,
+                "hard_radcorr": False,
+            }
+        )
+
+        computed = {}
+
+        for exchange in (False, True):
+            project_name = (
+                f"{cnf['interaction']}_BBKING_exchange_validation"
+                f"_Z_{cnf['proton_number']}_A_{cnf['nucleon_number']}"
+                f"_exchange_{exchange}"
+            )
+
+            cnf.update(
+                {
+                    "exchange_correction": exchange,
+                    "project_name": project_name,
+                }
+            )
+
+            filename = _generate_test_json(cnf)
+            run_BBKING(filename)
+
+            output = load_json(
+                temporary_path / f"scalars_{project_name}.json"
+            )["phase_space_factors"]
+
+            computed[exchange] = {
+                psf["order"]: psf["value_MeV"] / (hbar * sectoyr) for psf in output
+            }
+
+        # Absolute agreement with the DHFS and exchange rows.
+        deviations = {
+            "DHFS": {
+                order: float(rel_dev(computed[False][order], ref))
+                for order, ref in reference_dhfs.items()
+            },
+            "Exchange": {
+                order: float(rel_dev(computed[True][order], ref))
+                for order, ref in reference_exchange.items()
+            },
+        }
+
+        # Exchange-induced shift, computed from BBKING and from the literature.
+        shifts = {}
+        for order in reference_dhfs:
+            bbking_shift = float(rel_dev(computed[True][order], computed[False][order]))
+            literature_shift = float(
+                rel_dev(reference_exchange[order], reference_dhfs[order])
+            )
+            shifts[order] = {
+                "BBKING_%": bbking_shift,
+                "literature_%": literature_shift,
+                "difference_pp": bbking_shift - literature_shift,
+            }
+
+        print("\nExchange corrections validation:\n--------------------------------")
+
+        for label, case_deviations in deviations.items():
+            print(f"\n{label}:")
+            for order, deviation in case_deviations.items():
+                print(f"{order:>6}: {deviation:+.4f}%")
+
+        print("\nExchange shift (exchange on vs off):")
+        for order, shift in shifts.items():
+            print(
+                f"{order:>6}: BBKING = {shift['BBKING_%']:+.3f}%, "
+                f"Literature = {shift['literature_%']:+.3f}%, "
+                f"Difference = {shift['difference_pp']:+.3f} pp"
+            )
+
+        # The effect is 1-2%, so the tolerances must be tighter than for the
+        # Fermi-function benchmarks. Absent exchange would fail both checks.
+        validation_tolerance_percent = 0.25
+        shift_tolerance_pp = 0.15
+
+        failures = []
+
+        for label, case_deviations in deviations.items():
+            for order, deviation in case_deviations.items():
+                if (
+                    not np.isfinite(deviation)
+                    or abs(deviation) >= validation_tolerance_percent
+                ):
+                    failures.append(f"{label} {order}: {deviation:+.4f}%")
+
+        for order, shift in shifts.items():
+            if (
+                not np.isfinite(shift["difference_pp"])
+                or abs(shift["difference_pp"]) >= shift_tolerance_pp
+            ):
+                failures.append(f"Shift {order}: {shift['difference_pp']:+.4f} pp")
+
+        if failures:
+            print("\nFailed comparisons:")
+            for failure in failures:
+                print(f"  {failure}")
+
+            raise ValueError(
+                "Exchange corrections validation failed: "
+                f"{len(failures)} comparison(s) outside tolerance "
+                f"({validation_tolerance_percent:.2f}% absolute, "
+                f"{shift_tolerance_pp:.2f} pp shift)."
+            )
+
+        print(
+            f"\nExchange corrections validation passed "
+            f"(absolute < {validation_tolerance_percent:.2f}%, "
+            f"shift < {shift_tolerance_pp:.2f} pp)."
+        )
+
+        return deviations, shifts
+
+    finally:
+        shutil.rmtree(temporary_path)
+
 if __name__ == "__main__":
     main_path = Path(__file__).resolve().parent
 
@@ -516,4 +662,5 @@ if __name__ == "__main__":
     # validate_fermi_func_all_cases(main_path, input_params, literature)
     # validate_radiative_corrections(main_path, input_params, literature)
     # validate_chiral_corrections(main_path, input_params, literature)
-    validate_fermi_func_DHFS(main_path,input_params,literature)
+    # validate_fermi_func_DHFS(main_path,input_params,literature)
+    validate_exchange_corrections(main_path,input_params,literature)

@@ -156,31 +156,13 @@ def example_pot(
         np.savetxt(pot_path, np.c_[r, rV], delimiter=",", header=header, comments="")
     elif model == "DHFS":
         if custom_pot is None or not Path(custom_pot).is_file():
-            raise ValueError("A DHFS .tab file is required for model='dhfs'.")
+            raise ValueError(
+                "The exported bound_potential.dat is required for model='DHFS'."
+            )
 
-        # DHFS .tab columns:
-        # 0: radius (a0)
-        # 1: r * V_ext = r * (V_nuc + V_el)
-        # 2: r * V_nuc
-        # 3: r * V_el
-        # 4: r * V_ex (Latter-corrected)
-        # 5: electron density rho (a0^-3)
-        r_au, rV_ext, rho = np.loadtxt(
-            custom_pot, comments="#", usecols=(0, 1, 5), unpack=True
+        r_au, rV = np.loadtxt(
+            custom_pot, comments="#", usecols=(0, 1), unpack=True
         )
-
-        # Reconstruct the uncorrected Slater exchange contribution.
-        # x_alpha is the DHFS input parameter C5 (1.5 for Slater exchange).
-        x_alpha = 1.5
-        rV_ex = (
-            -x_alpha
-            * (3.0 / np.pi) ** (1.0 / 3.0)
-            * r_au
-            * np.cbrt(np.maximum(rho, 0.0))
-        )
-
-        # Modified DHFS potential: nuclear + direct electronic + Slater exchange.
-        rV = rV_ext + rV_ex
 
         r_mev_inv = r_au * a0 / fmMeV
         pot_path = Path(out_dir) / f"{Path(custom_pot).stem}_rV.csv"
@@ -205,13 +187,14 @@ def example_pot(
 
 def dhfs_pot(cnf):
     input = dhfs.daughter_input(cnf)
-    run_dir = dhfs.run_dhfs(cnf, input, "daughter")
+    run_dir = dhfs.run_dhfs(cnf, input)
 
-    Z_daughter = abs(int(cnf["Zd"]))
-    potential_path = run_dir / f"dhfs{Z_daughter:03d}.tab"
+    potential_path = run_dir / "bound_potential.dat"
 
     if not potential_path.is_file():
-        raise FileNotFoundError(f"DHFS potential not found: {potential_path}")
+        raise FileNotFoundError(
+            f"Final DHFS bound-state potential not found: {potential_path}"
+        )
 
     return potential_path, None
 

@@ -148,13 +148,21 @@
         },
         "nitescu_etal_(2025)":{
             "formalism": "lepton_energy_expansion",
-            "comparison_type": "approximate",
-            "phase_space_factors": {
+            "comparison_type": "matched_prescription",
+            "phase_space_factors_DHFS": {
                 "values_yr_inv": {
                     "G_0": 3.307e-18,
                     "G_2": 1.511e-18,
                     "G_22": 1.989e-19,
                     "G_4":  8.652e-19
+                }
+            },
+            "phase_space_factors_exchange": {
+                "values_yr_inv": {
+                    "G_0": 3.343e-18,
+                    "G_2": 1.536e-18,
+                    "G_22": 2.031e-19,
+                    "G_4": 8.835e-19
                 }
             }
         },

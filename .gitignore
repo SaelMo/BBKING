@@ -221,12 +221,16 @@ __marimo__/
 /o/
 /tests/tmp/
 
+# BBKING input files
+/tests/isotopes/
+/examples/
+
 # temp RADIAL files
-radial/a.out
-radial/res.dat
-radial/SPLERR.dat
-radial/resn.dat
-radial/SPLINE-error.dat
-radial/pot-splite.dat
-radial/potential.dat
-radial/DHFS/Zfiles/
+/radial/a.out
+/radial/res.dat
+/radial/SPLERR.dat
+/radial/resn.dat
+/radial/SPLINE-error.dat
+/radial/pot-splite.dat
+/radial/potential.dat
+/radial/DHFS/Zfiles/

@@ -212,6 +212,7 @@ def _phase_space_integral(
     angular: bool,
     quadrature_order: int,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
+    exchange
 ) -> float:
     """Integrate one G or H phase-space factor using Gauss-Legendre quadrature.
 
@@ -323,7 +324,12 @@ def _phase_space_integral(
             axis=2,
         )
 
-    integrand = sum_energy[:, None] * base * correction
+    if exchange is None:
+        exchange_corr = 1.0
+    else:
+        exchange_corr = exchange(kinetic_1, kinetic_2)
+
+    integrand = sum_energy[:, None] * base * correction * exchange_corr
 
     prefactor = _phase_space_prefactor()
     integrated = prefactor * np.sum(integrand * difference_weights * sum_weights[:, None])
@@ -338,6 +344,7 @@ def GH(
     order: int,
     output_mode: Sequence[str] | str,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
+    exchange,
     weak_magnetism: bool = False,
     quadrature_order: int = 64,
 ) -> tuple[PhaseSpaceFactors, PhaseSpaceFactors]:
@@ -414,6 +421,7 @@ def GH(
             angular=False,
             quadrature_order=quadrature_order,
             radiative=radiative,
+            exchange = exchange,
         )
 
     H = (
@@ -426,6 +434,7 @@ def GH(
                 angular=True,
                 quadrature_order=quadrature_order,
                 radiative=None,
+                exchange = exchange,
             )
             for label in _labels(order)
         }
@@ -736,6 +745,7 @@ def spectrum_Tee(
     quadrature_order: int = 64,
     E: np.ndarray | None = None,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None = None,
+    exchange = None,
     delta0: float = 1.0,
     delta2: float = 1.0,
     kappa_wm: float = 0.0,
@@ -867,6 +877,9 @@ def spectrum_Tee(
 
         else:
             weighted_correction = fermi_pair * energy_weight
+
+        if exchange is not None:
+            weighted_correction = weighted_correction * exchange(kinetic_1, kinetic_2)
 
         integrand = sum_energy * base * weighted_correction
         integral = 0.5 * maximum_difference * np.sum(weights * integrand)
