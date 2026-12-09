@@ -264,10 +264,6 @@ if __name__ == "__main__":
     "delta2": 1.0,
     "Zd": -56
 }
-    # parent_dir = run_dhfs(cnf, parent_input(cnf))
-    # daughter_dir = run_dhfs(cnf, daughter_input(cnf))
-
-    # print(read_wf(run_dhfs(cnf, daughter_input(cnf))))
 
 
 

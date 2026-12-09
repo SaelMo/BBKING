@@ -10,7 +10,7 @@ from numpy.polynomial.legendre import leggauss
 from numpy.typing import ArrayLike, NDArray
 from scipy.interpolate import CubicSpline
 
-from helpers.constants import Gbeta, hbar, me, sectoyr, tolE
+from helpers.constants import Gbeta, energy_density, hbar, me, sectoyr, tolE
 
 FloatArray: TypeAlias = NDArray[np.float64]
 PhaseSpaceFactors: TypeAlias = dict[str, float]
@@ -97,7 +97,7 @@ def _phase_space_prefactor() -> float:
 def electron_factor_grid(
     output_energy: ArrayLike,
     Q: float,
-    points: int = 800,
+    points: int = energy_density,
 ) -> FloatArray:
     """Build a kinetic-energy grid for evaluating electron factors.
 
@@ -395,11 +395,6 @@ def GH(
     ----------
     F. Šimković et al., Physical Review C, 97, 034315 (2018).
     """
-    if not np.isfinite(Q) or Q <= 0.0:
-        raise ValueError("Q must be a positive finite value.")
-
-    if radiative is not None and not callable(radiative):
-        raise TypeError("radiative must be a callable or None.")
 
     modes = {output_mode} if isinstance(output_mode, str) else set(output_mode)
     need_h = bool({"ang_cor", "dGamma/dTe1dTe2dy12"} & modes)
@@ -1050,8 +1045,6 @@ def decay_rate(
     )
     rate = np.log(2.0) * gA**4 * MGT**2 * total_factor
 
-    if not np.isfinite(rate) or rate <= 0.0:
-        raise ValueError("Calculated decay rate is not positive and finite.")
     return float(rate)
 
 

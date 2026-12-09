@@ -74,10 +74,6 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
         )
     )
 
-    # the summed electron kinetic energy integration domain, generates energy_list.csv
-
-    energy = output.create_energy_list(cnf["custom_input"], cnf["Q"], cnf["energy_bin_width"])
-
     # we perform a last second nuclear sanity check that the values are reasonable
 
     if not (2 > cnf["gA"] > 0.1):
@@ -86,6 +82,9 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
         raise ValueError(f"invalid Q: {cnf['Q']}, must be between 0.1 and 5")
     if not (10 > cnf["MGT1"] > 0.01):
         raise ValueError(f"invalid MGT1: {cnf['MGT1']}, must be between 0.01 and 10")
+
+    # the summed electron kinetic energy integration domain, generates energy_list.csv
+    energy = output.create_energy_list(cnf["custom_input"], cnf["Q"], cnf["energy_bin_width"])
 
     # chiral corrections
 
@@ -145,7 +144,7 @@ def setup_electromagnetic(
     implement that option.
     """
 
-    # the daughter charge, capture process only involve negative
+    # the daughter charge
 
     if cnf["interaction"] in [
         "2nbb",
@@ -176,23 +175,16 @@ def setup_electromagnetic(
             cnf["hard_radcorr"],
             cnf["full_pr"],
         )
-    elif cnf["electrostatic_model"] == "radial_fermi":
+    elif cnf["electrostatic_model"] in {
+        "radial_fermi",
+        "finite_size_tf_fermi",
+    }:
         F, E = es_numerical.num_pot(
             T=energy,
             rN=cnf["rN"],
             kappa=cnf["kappa"],
             Z=cnf["Zd"],
-            model="radial_fermi",
-            custom_potential=None,
-            customcsv_mesh=None,
-        )
-    elif cnf["electrostatic_model"] == "finite_size_tf_fermi":
-        F, E = es_numerical.num_pot(
-            T=energy,
-            rN=cnf["rN"],
-            kappa=cnf["kappa"],
-            Z=cnf["Zd"],
-            model="finite_size_tf_fermi",
+            model=cnf["electrostatic_model"],
             custom_potential=None,
             customcsv_mesh=None,
         )
@@ -398,6 +390,16 @@ def main() -> list[dict | np.ndarray]:
     if cnf["debug"] is not True:
         output.remove_temp_dir()
     print("BBKING has completed successfully.\n")
+
+    print(int.half_life(int.decay_rate(G,
+        gA=cnf["gA"],
+        MGT=cnf["MGT1"],
+        xi31=cnf["xi31"],
+        xi51=cnf["xi51"],
+        delta0=cnf["delta0"],
+        delta2=cnf["delta2"],
+        kappa_wm=cnf["kappa_wm"],
+    )))
 
     return [cnf, energy, F, E]
 

@@ -61,7 +61,6 @@ def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np
 
     def Itf(t: float) -> float:
         """Evaluate the transformed Thomas-Fermi integral at coordinate ``t``."""
-        t = float(t)
         val, _ = quad(
             lambda x: float(P(x) / (Qp(x) + 1e-14)),
             float(1.0 - t),
@@ -271,7 +270,7 @@ def num_pot(
     )
     F_coarse, E_coarse = radial.compute_fermi_function(rN)
 
-    F = CubicSpline(coarse_energy, F_coarse, extrapolate=True)(T)
-    E = CubicSpline(coarse_energy, E_coarse, extrapolate=True)(T)
+    F = CubicSpline(coarse_energy, F_coarse, extrapolate=False)(T)
+    E = CubicSpline(coarse_energy, E_coarse, extrapolate=False)(T)
 
     return F, E

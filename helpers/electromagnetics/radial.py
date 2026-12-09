@@ -71,8 +71,8 @@ def write_batch_file(
     Parameters
     ----------
     T_eh : numpy.ndarray
-        Electron kinetic energies in Hartree. Zero entries are replaced in
-        place by the numerical value of ``tolE``.
+        Electron kinetic energies in Hartree. Zero entries are replaced
+        in place by ``tolE`` converted from MeV to Hartree.
     kappa : int
         Relativistic angular-momentum quantum number.
     pot : pathlib.Path
@@ -93,7 +93,7 @@ def write_batch_file(
     pot_rel = os.path.join("..", "o", Path(pot).name)
     mesh_line = os.path.join("..", "o", Path(msh).name) if (msh and str(msh) != "") else "N"
     lines = [pot_rel, mesh_line]
-    T_eh[T_eh == 0] = tolE
+    T_eh[T_eh == 0] = tolE * 1e6 / Eh
     for i, e in enumerate(T_eh):
         wf_out = os.path.relpath(wf_dir / f"{prefix}{i:03d}",start=Path(RAD_dir).resolve())
         lines += ["4", f"{e:.16E} {kappa} 1.0E-15", wf_out]
