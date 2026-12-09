@@ -61,7 +61,7 @@
                 }
             }
         },
-        "el_morabit_(2024)": {
+        "el_morabit_etal(2024)": {
             "formalism": "lepton_energy_expansion",
             "comparison_type": "matched_prescription",
             "decay_rates": {
@@ -197,7 +197,7 @@
                 }
             }
         },
-        "el_morabit_(2024)": {
+        "el_morabit_etal(2024)": {
             "formalism": "lepton_energy_expansion",
             "comparison_type": "matched_prescription",
             "decay_rates": {
@@ -314,7 +314,7 @@
     "sources": {
         "kotila_iachello_(2012)": "https://doi.org/10.1103/PhysRevC.85.034316",
         "nitescu_etal_(2021)": "https://doi.org/10.3390/universe7050147",
-        "el_morabit_(2024)": "https://doi.org/10.48550/arXiv.2412.14160",
+        "el_morabit_etal_(2024)": "https://doi.org/10.48550/arXiv.2412.14160",
         "nitescu_etal_(2025)": "https://doi.org/10.1103/PhysRevC.111.035501",
         "ghinescu_stoica_(2026)": "https://doi.org/10.48550/arXiv.2601.10247",
         "de_vries_etal_(2026)": "https://doi.org/10.48550/arXiv.2610.28742"

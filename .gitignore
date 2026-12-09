@@ -221,10 +221,6 @@ __marimo__/
 /o/
 /tests/tmp/
 
-# BBKING input files
-/tests/isotopes/
-/examples/
-
 # temp RADIAL files
 /radial/a.out
 /radial/res.dat

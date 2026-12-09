@@ -651,7 +651,7 @@ def validate_exchange_corrections(main_path, input_params, literature):
 if __name__ == "__main__":
     main_path = Path(__file__).resolve().parent
 
-    isotope = "Mo_100"
+    isotope = "Xe_136"
 
     filename = main_path / "literature_values.json"
     literature = load_json(filename)[isotope]
@@ -659,8 +659,8 @@ if __name__ == "__main__":
     filename = main_path / "isotopes" / f"{isotope}_test.json"
     input_params = load_json(filename)
 
-    # validate_fermi_func_all_cases(main_path, input_params, literature)
+    validate_fermi_func_all_cases(main_path, input_params, literature)
     # validate_radiative_corrections(main_path, input_params, literature)
     # validate_chiral_corrections(main_path, input_params, literature)
     # validate_fermi_func_DHFS(main_path,input_params,literature)
-    validate_exchange_corrections(main_path,input_params,literature)
+    # validate_exchange_corrections(main_path,input_params,literature)

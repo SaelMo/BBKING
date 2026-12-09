@@ -13,7 +13,7 @@
     "energy_bin_width": 0.001,
     "full_pr": false,
     "radiative_correction": true,
-    "renormalisation_scale": false,
+    "mu": false,
     "chiral_correction": true,
     "weak_magnetism": true,
     "double_fermi": true,
