@@ -31,14 +31,8 @@ regularised angular integral is evaluated by :func:`Ieps` using the
 dilogarithm :func:`Li2`.
 
 The renormalised vector coupling :math:`g_V(\mu)` is returned by
-:func:`gV`, which interpolates a precomputed table stored in
-``helpers/electromagnetics/data/gV.dat``.
-
-.. note::
-
-   Radiative corrections are currently applied only to :math:`G_0` and
-   the summed-electron energy spectrum. The H factors and higher-order G
-   factors (:math:`G_2, G_{22}, G_4`) are evaluated at tree level.
+:func:`gV`, which is computed by solving the RG equation and running
+the coupling to the desired energy scale
 
 .. rubric:: Functions
 

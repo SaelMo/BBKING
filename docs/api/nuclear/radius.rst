@@ -30,7 +30,6 @@ allowed values documented in :ref:`configuration`:
        :math:`^{116}`\ Cd, :math:`^{130}`\ Te, :math:`^{136}`\ Xe.
 
 All values are stored and passed internally in :math:`\text{MeV}^{-1}`.
-The conversion uses :math:`1\ \text{fm} = 1/\texttt{fmMeV}\ \text{MeV}^{-1}`.
 
 .. rubric:: Functions
 

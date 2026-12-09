@@ -24,7 +24,7 @@ Available functions
      - Data/model
      - Current scope
    * - :func:`QRPA_simko_2018`
-     - QRPA, Šimković et al.
+     - QRPA, :cite:`vsimkovic2018improved`.
      - Returns complete inputs for :math:`{}^{48}\mathrm{Ca}`,
        :math:`{}^{76}\mathrm{Ge}`, :math:`{}^{82}\mathrm{Se}`,
        :math:`{}^{96}\mathrm{Zr}`, :math:`{}^{100}\mathrm{Mo}`,
@@ -32,7 +32,7 @@ Available functions
        :math:`{}^{136}\mathrm{Xe}` and :math:`{}^{150}\mathrm{Nd}`.
        ``order`` controls which expansion ratios are returned.
    * - :func:`IBM_kotil_2013`
-     - IBM-2, Kotila et al.
+     - IBM-2, :cite:`kotila2012phase`.
      - Returns complete inputs for :math:`{}^{76}\mathrm{Ge}` and
        :math:`{}^{136}\mathrm{Xe}`.
        Uses :math:`g_A=1.269 A^{-0.18}` and returns zero expansion ratios.

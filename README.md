@@ -1,6 +1,6 @@
 # BBKING
 
-BBKING calculates differential decay rates for nuclear second-order weak processes for use in Monte Carlo simulations, statistical inference, and phenomenological studies. The program supports Beyond-the-Standard-Model (BSM) scenarios and includes higher-order nuclear and electroweak corrections such as weak magnetism, pion-exchange effects, and nuclear braking radiation.
+BBKING calculates differential decay rates for nuclear second-order weak processes for use in Monte Carlo simulations, statistical inference, and phenomenological studies. The program supports Beyond-the-Standard-Model (BSM) scenarios and includes higher-order nuclear and electroweak corrections such as weak magnetism, pion-exchange effects, and inner bremsstrahlung.
 
 The codebase includes a manual describing the physics models under a single self-consistent framework using the language of effective field theory.
 
@@ -13,7 +13,7 @@ The code is still a work in progress and is chiefly focused on Xe136 to make ver
 
 ## Input Configuration
 
-BBKING is run by providing a JSON file to the Python script `main.py <example.json>`. This file defines:
+BBKING is run by providing a JSON file to the Python script `main.py --config <example.json>`. This file defines:
 
 - The interaction channel to compute (e.g. `2nbb`, `0nbb`, `ECEC`)
 - Input file paths for some of the functions, such as the numerical potential
@@ -103,6 +103,7 @@ Core dependencies:
 
 - `numpy` (default format)
 - `scipy` (used for integration and special functions)
+- `matplotlib` (used for plotting and displaying results)
 
 ---
 
@@ -118,7 +119,7 @@ This implementation is based on the Fortran code developed by:
   Dataset: https://data.mendeley.com/datasets/h6nbws5h6s/1  
   License: CC BY-NC 3.0
 
-To reduce external dependencies and improve flexibility at nuclear scales relevant for ββ decay, BBKING also includes a native implementation for the scattering Dirac wavefunctions.
+To reduce external dependencies and improve flexibility at nuclear scales relevant for ββ decay, BBKING also includes a native implementation for the scattering and bound Dirac wavefunctions.
 
 ---
 

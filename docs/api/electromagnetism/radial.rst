@@ -12,7 +12,7 @@ This module provides the Python interface to the RADIAL Fortran package
 for a user-supplied electrostatic potential and returns radial electron
 wavefunctions.
 
-RADIAL operates in atomic units internally. BBKING radial coordinates are
+RADIAL operates in atomic units internally :math:`(a_0  = E_h = m_e = e = \bar{h} = 1)`. BBKING radial coordinates are
 represented in :math:`\text{MeV}^{-1}` and the tabulated :math:`rV(r)` values
 are dimensionless. :func:`fortran_input` converts the radial coordinate to
 atomic units before writing RADIAL input files. Electron energies are also

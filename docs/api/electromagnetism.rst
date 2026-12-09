@@ -2,9 +2,8 @@ Electromagnetic modules
 =======================
 
 The electromagnetic step computes the electrostatic and radiative
-corrections (see the *Electromagnetic Corrections* chapter of the
-accompanying theory document) that enter the differential decay rate
-evaluated in the integration module.
+corrections (see chapter X.X of the accompanying theory document)
+that enter the differential decay rate evaluated in the integration module.
 
 Electrostatic corrections are encoded in the charge-density factor
 :math:`F` and current-density factor :math:`E`, which are passed
