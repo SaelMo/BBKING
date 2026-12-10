@@ -132,7 +132,6 @@ def validate_config(cnf: dict[str, Any]) -> None:
     nuclear_model = cnf["nuclear_model"]
     if isinstance(nuclear_model, str):
         if nuclear_model not in (
-            "pnQRPA_suhon_2015",
             "NSM_menen_2018",
             "QRPA_simko_2018",
             "IBM_kotil_2013",

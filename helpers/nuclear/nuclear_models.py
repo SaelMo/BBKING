@@ -325,42 +325,6 @@ def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
     return {"gA": gA, "MGT1": MGT1, "xi31": xi31, "xi51": xi51, "Q": Q}
 
 
-def pnQRPA_suhon_2015(Z: int, A: int, mode: str, order: int) -> dict:
-    """Return the implemented pnQRPA parameters for Xe-136.
-
-    Parameters
-    ----------
-    Z : int
-        Parent proton number.
-    A : int
-        Parent mass number.
-    mode : str
-        Interaction; only ``"2nbb"`` is supported.
-    order : int
-        Accepted for interface consistency; it does not change the result.
-
-    Returns
-    -------
-    dict
-        ``gA`` and ``MGT1`` for Xe-136. The current return value does not
-        contain ``Q`` or the expansion ratios required by the full setup
-        pipeline.
-
-    Raises
-    ------
-    ValueError
-        If the interaction or isotope is unsupported.
-    """
-
-    if mode != "2nbb":
-        raise ValueError(f"Unsupported mode {mode}")
-
-    if (Z, A) == (54, 136):
-        return {"gA": 1.26, "MGT1": 3.165}
-
-    raise ValueError(f"Unknown isotope (Z={Z}, A={A})")
-
-
 def IBM_kotil_2013(Z: int, A: int, mode: str, order: int) -> dict:
     """Return the implemented IBM-2 parameters for supported 2νββ isotopes.
 
