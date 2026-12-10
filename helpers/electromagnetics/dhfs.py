@@ -246,7 +246,7 @@ if __name__ == "__main__":
     "energy_bin_width": 0.001,
     "debug": False,
     "radiative_correction": False,
-    "chiral_correction": False,
+    "pion_exchange": False,
     "weak_magnetism": False,
     "double_fermi": False,
     "hard_radcorr": False,

@@ -17,7 +17,7 @@
     "full_pr": false,
     "radiative_correction": false,
     "mu": false,
-    "chiral_correction": true,
+    "pion_exchange": true,
     "weak_magnetism": false,
     "double_fermi": false,
     "hard_radcorr": false,

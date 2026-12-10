@@ -274,7 +274,7 @@ def setup_integrand(
         Configuration containing the Q value, nuclear expansion order,
         output modes, and correction flags.
     energy : numpy.ndarray
-        Electron kinetic-energy interpolation grid in MeV.
+        Electron kinetic-energy grid in MeV.
     F : numpy.ndarray
         Charge-density electron factors on ``energy``.
     E : numpy.ndarray
@@ -300,7 +300,7 @@ def setup_integrand(
         observable.
     """
     modes = {cnf["output_mode"]} if isinstance(cnf["output_mode"], str) else set(cnf["output_mode"])
-    if (cnf["chiral_correction"] or cnf["weak_magnetism"]) and (
+    if (cnf["pion_exchange"] or cnf["weak_magnetism"]) and (
         {"ang_cor", "dGamma/dTe1dTe2dy12"} & modes
     ):
         raise NotImplementedError(

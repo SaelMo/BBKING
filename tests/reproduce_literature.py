@@ -166,7 +166,7 @@ def validate_fermi_func_single_case(main_path, input_params, validation, case="A
     cnf.update(
         {
             "radiative_correction": False,
-            "chiral_correction": False,
+            "pion_exchange": False,
             "weak_magnetism": False,
             "double_fermi": False,
             "hard_radcorr": False,
@@ -370,7 +370,7 @@ def validate_chiral_corrections(main_path, input_params, literature):
                 # Disable corrections absent from the benchmark.
                 "radiative_correction": False,
                 "hard_radcorr": False,
-                "chiral_correction": False,
+                "pion_exchange": False,
                 "weak_magnetism": False,
                 "double_fermi": False,
             }
@@ -383,22 +383,22 @@ def validate_chiral_corrections(main_path, input_params, literature):
 
         correction_cases = {
             "T_0": {
-                "chiral_correction": False,
+                "pion_exchange": False,
                 "weak_magnetism": False,
                 "double_fermi": False,
             },
             "T_pi": {
-                "chiral_correction": True,
+                "pion_exchange": True,
                 "weak_magnetism": False,
                 "double_fermi": True,
             },
             "T_wm": {
-                "chiral_correction": False,
+                "pion_exchange": False,
                 "weak_magnetism": True,
                 "double_fermi": False,
             },
             "T_chi": {
-                "chiral_correction": True,
+                "pion_exchange": True,
                 "weak_magnetism": True,
                 "double_fermi": True,
             },
@@ -529,7 +529,7 @@ def validate_exchange_corrections(main_path, input_params, literature):
                 "output_mode": ["T1/2"],
                 # Disable corrections absent from the benchmark.
                 "radiative_correction": False,
-                "chiral_correction": False,
+                "pion_exchange": False,
                 "weak_magnetism": False,
                 "double_fermi": False,
                 "hard_radcorr": False,

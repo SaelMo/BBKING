@@ -1,3 +1,4 @@
+"""File to check for input configuration"""
 import argparse
 import json
 import os
@@ -286,7 +287,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
     for f in (
         "radiative_correction",
         "double_fermi",
-        "chiral_correction",
+        "pion_exchange",
         "weak_magnetism",
         "hard_radcorr",
         "full_pr",
@@ -296,11 +297,11 @@ def validate_config(cnf: dict[str, Any]) -> None:
             cnf[f] = False
         elif not isinstance(cnf[f], bool):
             raise TypeError(f"{f} must be bool")
-    if cnf["double_fermi"] and not cnf["chiral_correction"]:
-        raise ValueError("double_fermi has no effect when chiral_correction is false")
-    if (cnf["chiral_correction"] or cnf["weak_magnetism"]) and str(cnf["interaction"]) != "2nbb":
-        raise ValueError("chiral_correction and weak_magnetism are only implemented for 2nbb")
-    if (cnf["chiral_correction"]) and (cnf["nuclear_model"] == "custom_nme"):
+    if cnf["double_fermi"] and not cnf["pion_exchange"]:
+        raise ValueError("double_fermi has no effect when pion_exchange is false")
+    if (cnf["pion_exchange"] or cnf["weak_magnetism"]) and str(cnf["interaction"]) != "2nbb":
+        raise ValueError("pion_exchange and weak_magnetism are only implemented for 2nbb")
+    if (cnf["pion_exchange"]) and (cnf["nuclear_model"] == "custom_nme"):
         warning("When using Custom NMEs make sure that the chiral corrections are consistently used, " \
         "experimental values of xi31 and xi51 may already have chiral corrections included.")
 

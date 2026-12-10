@@ -269,7 +269,7 @@ if __name__ == "__main__":
     "full_pr": False,
     "radiative_correction": False,
     "renormalisation_scale": False,
-    "chiral_correction": False,
+    "pion_exchange": False,
     "weak_magnetism": False,
     "double_fermi": False,
     "hard_radcorr": False,

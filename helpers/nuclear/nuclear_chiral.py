@@ -150,7 +150,7 @@ def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, fl
     delta0, delta2 = 1.0, 1.0
     gA = cnf["gA"]
 
-    if cnf["chiral_correction"]:
+    if cnf["pion_exchange"]:
         gV = 1.0  # tree level vector coupling
         pion = me / (4 * np.pi * cnf["rN"] * Fpi**2)
 
@@ -193,9 +193,9 @@ def chiral_corr(cnf: dict) -> tuple[float, float]:
         If a required configuration value is missing.
     """
     cnf["kappa_wm"] = 0.0
-    if not (cnf["chiral_correction"] or cnf["weak_magnetism"]):
+    if not (cnf["pion_exchange"] or cnf["weak_magnetism"]):
         return 1.0, 1.0
-    nmes = chiral_pion_nmes(cnf) if cnf["chiral_correction"] else {}
+    nmes = chiral_pion_nmes(cnf) if cnf["pion_exchange"] else {}
     if cnf["weak_magnetism"]:
         cnf["gM"] = 4.7
         cnf["kappa_wm"] = 2 * cnf["gM"] / (3 * mN * cnf["gA"])

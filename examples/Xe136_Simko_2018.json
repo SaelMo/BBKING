@@ -13,7 +13,7 @@
     "energy_bin_width": 0.001,
     "debug": false,
     "radiative_correction": false,
-    "chiral_correction": false,
+    "pion_exchange": false,
     "weak_magnetism": false,
     "double_fermi": false,
     "hard_radcorr": false,
