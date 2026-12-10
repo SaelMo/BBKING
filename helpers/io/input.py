@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+from logging import warning
 from pathlib import Path
 from typing import Any
 
@@ -134,6 +135,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
             "NSM_menen_2018",
             "QRPA_simko_2018",
             "IBM_kotil_2013",
+            "custom_nme",
         ):
             raise ValueError(f"invalid nuclear_model: {nuclear_model}")
     elif isinstance(nuclear_model, dict):
@@ -153,18 +155,12 @@ def validate_config(cnf: dict[str, Any]) -> None:
         "ECEC",
         "2nbbg",
         "ECb+",
-        "2nb+b+",
         "0nbb",
-        "0nbbMAJ1",
-        "0nbbMAJ2",
-        "0nbbMAJ3",
-        "0nbbMAJ5",
-        "0nbbMAJ7",
     ):
         raise ValueError(f"invalid interaction: {cnf['interaction']}")
 
     if str(cnf["interaction"]) != "2nbb":
-        raise ValueError("For version 0.5 only 2νββ has been implemented")
+        raise NotImplementedError("For version 0.5 only 2νββ has been implemented")
     # proton number
 
     Z = cnf["proton_number"]
@@ -275,13 +271,13 @@ def validate_config(cnf: dict[str, Any]) -> None:
         raise TypeError("output_mode must be list[str]")
     for x in output_mode:
         if str(x) not in (
-            "T1/2",
-            "dGamma/dTee",
-            "dGamma/dTd",
-            "dGamma/dTe1",
-            "ang_cor",
-            "Fermi+V",
-            "wavefunctions",
+            "T1/2", # half-life
+            "Gamma", # integrated decay rate
+            "dG/dTee", # differential electron spectrum, will return all orders in the simkovic expansion
+            "dG/dTee_normalised", # normalised differential electron spectrum
+            "dGamma/dTee", # differential decay rate
+            "dGamma/dTee_normalised", # normalised differential decay rate
+            "ang_cor", # angular correlation H
         ):
             raise ValueError(f"invalid output_mode entry: {x}")
     cnf["output_mode"] = output_mode
@@ -304,6 +300,9 @@ def validate_config(cnf: dict[str, Any]) -> None:
         raise ValueError("double_fermi has no effect when chiral_correction is false")
     if (cnf["chiral_correction"] or cnf["weak_magnetism"]) and str(cnf["interaction"]) != "2nbb":
         raise ValueError("chiral_correction and weak_magnetism are only implemented for 2nbb")
+    if (cnf["chiral_correction"]) and (cnf["nuclear_model"] == "custom_nme"):
+        warning("When using Custom NMEs make sure that the chiral corrections are consistently used, " \
+        "experimental values of xi31 and xi51 may already have chiral corrections included.")
 
     if cnf["hard_radcorr"] and kappa != -1:
         raise ValueError("hard_radcorr is only valid for kappa=-1")

@@ -65,6 +65,20 @@ def chiral_pion_nmes(cnf: dict) -> dict:
                 "MGTVV_mpi": -0.38,
             },
         },
+        "custom_nme": {
+            (32, 76): {
+                "MGTAA_mpi": 3.57,
+                "MGTAP_mpi": -1.47,
+                "MGTPP_mpi": 0.50,
+                "MGTVV_mpi": -1.16,
+            },
+            (54, 136): {
+                "MGTAA_mpi": 2.03,
+                "MGTAP_mpi": -0.83,
+                "MGTPP_mpi": 0.29,
+                "MGTVV_mpi": -0.56,
+            },
+        },
     }
 
     model = cnf["nuclear_model"]

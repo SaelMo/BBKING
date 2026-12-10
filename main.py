@@ -65,14 +65,25 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
         raise ValueError(f"invalid rN: {cnf['rN']}")
     # we now set the leading NME and xi_ij values if applicable
 
-    cnf.update(
-        getattr(nmodel, cnf["nuclear_model"])(
+    if cnf["nuclear_model"] == "custom_nme":
+        nme = nmodel.custom_nme(
+            cnf["proton_number"],
+            cnf["nucleon_number"],
+            cnf["interaction"],
+            cnf["nuclear_order"],
+            MGT1=cnf["MGT1"],
+            xi31=cnf.get("xi31"),
+            xi51=cnf.get("xi51"),
+        )
+    else:
+        nme = getattr(nmodel, cnf["nuclear_model"])(
             cnf["proton_number"],
             cnf["nucleon_number"],
             cnf["interaction"],
             cnf["nuclear_order"],
         )
-    )
+
+    cnf.update(nme)
 
     # we perform a last second nuclear sanity check that the values are reasonable
 
