@@ -90,9 +90,22 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
     energy = output.create_energy_list(cnf["custom_input"], cnf["Q"], cnf["energy_bin_width"])
 
     # chiral corrections, are set to 1 (no effect) if disabled, otherwise the chiral and weak-magnetism shifts are calculated and stored in the configuration
-
-    cnf["delta0"], cnf["delta2"] = chiral.chiral_corr(cnf)
-
+    cnf["kappa_wm"] = chiral.weak_magnetism_kappa(cnf)
+    if cnf["pion_exchange"] or cnf["weak_magnetism"] or cnf["double_fermi"]:
+        if cnf["nuclear_model"] != "custom_nme":
+            cnf["delta0"], cnf["delta2"] = chiral.chiral_corr(cnf)
+        else:
+            missing = [
+                key
+                for key, order in (("delta0", 0), ("delta2", 2))
+                if cnf["nuclear_order"] >= order and cnf.get(key) is None
+            ]
+            if missing:
+                raise ValueError(
+                    f"{', '.join(missing)} must be provided when using "
+                    "custom_nme with chiral corrections enabled."
+                )
+    
     return energy
 
 
