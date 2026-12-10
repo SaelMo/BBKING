@@ -54,10 +54,9 @@ Optional fields
      - Expansion order, ``0``, ``1``, or ``2``.
    * - ``rN``
      - ``"empirical"``
-     - Nuclear radius as a positive JSON floating-point value in
+     - Nuclear radius as a positive floating-point value in
        :math:`\text{MeV}^{-1}` (for example, ``4.8``), or
-       ``"empirical"`` / ``"measured"``. A JSON integer is rejected by the
-       current setup even though the validator accepts it.
+       ``"empirical"`` / ``"measured"``. For conversion from/to MeV see the ``BBKING/helpers/constants.py`` module.
    * - ``kappa``
      - ``-1``
      - Dirac angular-momentum quantum number; accepted values are ``-1``,
@@ -161,7 +160,8 @@ Custom input
 ------------
 
 Custom file paths are given in the ``custom_input`` object. Paths are
-interpreted relative to the current working directory.
+interpreted relative to the current working directory. For examples of
+custom files, see the files under ``BBKING/examples/custom_pot_example/``.
 
 .. list-table::
    :header-rows: 1

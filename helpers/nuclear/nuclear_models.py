@@ -385,7 +385,7 @@ def IBM_kotil_2013(Z: int, A: int, mode: str, order: int) -> dict:
     Raises
     ------
     ValueError
-        If the isotope or interaction is unsupported.
+        If the interaction or isotope is unsupported.
 
     Notes
     -----

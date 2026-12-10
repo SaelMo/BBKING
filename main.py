@@ -40,14 +40,6 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
         ``Q``, or ``MGT1`` lies outside the setup sanity-check range.
     TypeError
         If the nuclear-model name cannot be used as a module attribute.
-
-    Notes
-    -----
-    ``rN="empirical"`` and ``rN="measured"`` are replaced in place by radii
-    in MeV^-1. The selected nuclear-model function adds its parameters to
-    ``cnf``. Chiral and weak-magnetism setup then adds ``delta0``, ``delta2``,
-    and ``kappa_wm``. The current routine expects the nuclear model to be a
-    string naming a function in ``nuclear_models``.
     """
 
     # we first set the nuclear radius if it hasn't already
@@ -89,7 +81,7 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
 
     if not (2 > cnf["gA"] > 0.1):
         raise ValueError(f"invalid gA: {cnf['gA']}, must be between 0.1 and 2")
-    if not (5 > cnf["Q"] > 0.01):
+    if not (5 > cnf["Q"] > 0.1):
         raise ValueError(f"invalid Q: {cnf['Q']}, must be between 0.1 and 5")
     if not (10 > cnf["MGT1"] > 0.01):
         raise ValueError(f"invalid MGT1: {cnf['MGT1']}, must be between 0.01 and 10")
@@ -97,7 +89,7 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
     # the summed electron kinetic energy integration domain, generates energy_list.csv
     energy = output.create_energy_list(cnf["custom_input"], cnf["Q"], cnf["energy_bin_width"])
 
-    # chiral corrections
+    # chiral corrections, are set to 1 (no effect) if disabled, otherwise the chiral and weak-magnetism shifts are calculated and stored in the configuration
 
     cnf["delta0"], cnf["delta2"] = chiral.chiral_corr(cnf)
 

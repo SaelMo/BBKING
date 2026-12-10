@@ -4,7 +4,7 @@ from typing import Any
 
 import numpy as np
 
-from helpers.constants import Fpi, me, mN
+from helpers.constants import Fpi, gM, gV, me, mN
 
 
 def chiral_pion_nmes(cnf: dict) -> dict:
@@ -114,7 +114,7 @@ def A_wm(Ee1: np.ndarray, Ee2: np.ndarray, cnf: dict) -> np.ndarray:
         (2*Ee1*Ee2 - me**2)/(Ee1*Ee2)``.
     """
     return (
-        2 * cnf["gM"] / (3 * mN * cnf["gA"]) * (Ee1 + Ee2) * (2 * Ee1 * Ee2 - me**2) / (Ee1 * Ee2)
+        2 * gM / (3 * mN * cnf["gA"]) * (Ee1 + Ee2) * (2 * Ee1 * Ee2 - me**2) / (Ee1 * Ee2)
     )
 
 
@@ -151,7 +151,6 @@ def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, fl
     gA = cnf["gA"]
 
     if cnf["pion_exchange"]:
-        gV = 1.0  # tree level vector coupling
         pion = me / (4 * np.pi * cnf["rN"] * Fpi**2)
 
         epsGT = (
@@ -164,7 +163,7 @@ def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, fl
         delta2 += 2 / gA**2 * x
 
     if cnf["weak_magnetism"]:
-        delta0 -= 2 * cnf["gM"] / (3 * mN * gA) * (cnf["Q"] + 2 * me)
+        delta0 -= 2 * gM / (3 * mN * gA) * (cnf["Q"] + 2 * me)
 
     return delta0, delta2
 
@@ -197,6 +196,5 @@ def chiral_corr(cnf: dict) -> tuple[float, float]:
         return 1.0, 1.0
     nmes = chiral_pion_nmes(cnf) if cnf["pion_exchange"] else {}
     if cnf["weak_magnetism"]:
-        cnf["gM"] = 4.7
-        cnf["kappa_wm"] = 2 * cnf["gM"] / (3 * mN * cnf["gA"])
+        cnf["kappa_wm"] = 2 * gM / (3 * mN * cnf["gA"])
     return chiral_shift(cnf, nmes)

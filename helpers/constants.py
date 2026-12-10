@@ -26,6 +26,8 @@ Gbeta = (
 )  # Fermi coupling constant including V_ud CKM element, [MeV^-2], PDG 2026 * PDG 2026
 Fpi = 130.2 / sqrt(2)  # pion decay constant, PDG 2026 [MeV]
 mN = (938.27208943 + 939.56542194) / 2  # nucleon mass, [MeV], PDG 2026
+gM = 4.7  # weak-magnetism coupling, [-], was measured at 4.47(87) uncertainty too large to use, Camarasa-Domene et al. (2026)
+gV = 1.0  # vector coupling, [-], citation needed
 
 #################################################################
 # UNIT CONVERSION FACTORS
