@@ -7,10 +7,6 @@ Install
 From the repository root, install BBKING and its documentation/development
 tools into the active Python environment:
 
-.. code-block:: console
-
-   python -m pip install -e ".[dev,docs]"
-
 Run the Xe-136 example
 ----------------------
 
@@ -37,14 +33,3 @@ Configuration and model limitations are described in
 :doc:`configuration`. In particular, the current calculation pipeline
 supports the ``"2nbb"`` interaction; see :doc:`api/nuclear/models` for the
 status of the available nuclear-model functions.
-
-Checks and documentation
-------------------------
-
-.. code-block:: console
-
-   pytest
-   ruff check .
-   sphinx-build -W -b html docs docs/_build/html
-
-The generated site is available at ``docs/_build/html/index.html``.

@@ -3,14 +3,14 @@
 import numpy as np
 from scipy.special import factorial, gamma
 
-from helpers.constants import alpha, me
+from helpers.constants import Nmax, alpha, me
 
 
 def hyp1f1_approx(
     a: float | complex | np.ndarray,
     b: float | complex | np.ndarray,
     c: float | complex | np.ndarray,
-    nmax: int = 10,
+    nmax: int = Nmax,
 ) -> np.ndarray:
     """Approximate the confluent hypergeometric function by a finite series.
 

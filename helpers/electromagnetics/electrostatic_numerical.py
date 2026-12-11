@@ -9,7 +9,7 @@ from scipy.interpolate import CubicSpline
 
 from helpers.constants import Eh, Nmax, a0, fmMeV, out_dir, rsteps, tsteps
 
-from . import radial
+from . import dhfs, radial
 
 
 def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np.ndarray]:
@@ -61,7 +61,6 @@ def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np
 
     def Itf(t: float) -> float:
         """Evaluate the transformed Thomas-Fermi integral at coordinate ``t``."""
-        t = float(t)
         val, _ = quad(
             lambda x: float(P(x) / (Qp(x) + 1e-14)),
             float(1.0 - t),
@@ -154,6 +153,26 @@ def example_pot(
         rV = (rV + 2.0) * phi_r(r) - 2.0
 
         np.savetxt(pot_path, np.c_[r, rV], delimiter=",", header=header, comments="")
+    elif model == "DHFS":
+        if custom_pot is None or not Path(custom_pot).is_file():
+            raise ValueError(
+                "The exported bound_potential.dat is required for model='DHFS'."
+            )
+
+        r_au, rV = np.loadtxt(
+            custom_pot, comments="#", usecols=(0, 1), unpack=True
+        )
+
+        r_mev_inv = r_au * a0 / fmMeV
+        pot_path = Path(out_dir) / f"{Path(custom_pot).stem}_rV.csv"
+
+        np.savetxt(
+            pot_path,
+            np.c_[r_mev_inv, rV],
+            delimiter=",",
+            header=header,
+            comments="",
+        )
     elif model == "custom_potential":
         if custom_pot is None:
             raise ValueError("custom_pot must be provided when model='custom_potential'.")
@@ -164,6 +183,19 @@ def example_pot(
     else:
         raise ValueError(f"invalid model: {model}")
     return pot_path
+
+def dhfs_pot(cnf):
+    input = dhfs.daughter_input(cnf)
+    run_dir = dhfs.run_dhfs(cnf, input)
+
+    potential_path = run_dir / "bound_potential.dat"
+
+    if not potential_path.is_file():
+        raise FileNotFoundError(
+            f"Final DHFS bound-state potential not found: {potential_path}"
+        )
+
+    return potential_path, None
 
 
 def num_pot(
@@ -238,7 +270,7 @@ def num_pot(
     )
     F_coarse, E_coarse = radial.compute_fermi_function(rN)
 
-    F = CubicSpline(coarse_energy, F_coarse, extrapolate=True)(T)
-    E = CubicSpline(coarse_energy, E_coarse, extrapolate=True)(T)
+    F = CubicSpline(coarse_energy, F_coarse, extrapolate=False)(T)
+    E = CubicSpline(coarse_energy, E_coarse, extrapolate=False)(T)
 
     return F, E

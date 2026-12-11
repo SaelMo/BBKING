@@ -23,7 +23,7 @@ The ``"finite_size_tf_fermi"`` model uses the Thomas–Fermi screening
 function computed by :func:`thomas_fermi` via the Majorana expansion
 :cite:`salvat1995accurate`. The potential is constructed on a two-zone
 radial mesh: a dense uniform inner mesh resolves the nuclear interior,
-and a coarser geometric outer mesh covers the atomic region.
+and a coarser geometric outer mesh covers larger radii.
 
 For ``"custom_potential"``, provide ``custom_input["custom_pot"]`` as a
 CSV with one header row followed by columns ``r`` [MeV\ :sup:`-1`] and

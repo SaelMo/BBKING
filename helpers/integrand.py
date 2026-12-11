@@ -10,7 +10,7 @@ from numpy.polynomial.legendre import leggauss
 from numpy.typing import ArrayLike, NDArray
 from scipy.interpolate import CubicSpline
 
-from helpers.constants import Gbeta, hbar, me, sectoyr, tolE
+from helpers.constants import Gbeta, energy_density, hbar, me, sectoyr, tolE
 
 FloatArray: TypeAlias = NDArray[np.float64]
 PhaseSpaceFactors: TypeAlias = dict[str, float]
@@ -97,7 +97,7 @@ def _phase_space_prefactor() -> float:
 def electron_factor_grid(
     output_energy: ArrayLike,
     Q: float,
-    points: int = 800,
+    points: int = energy_density,
 ) -> FloatArray:
     """Build a kinetic-energy grid for evaluating electron factors.
 
@@ -212,6 +212,7 @@ def _phase_space_integral(
     angular: bool,
     quadrature_order: int,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
+    exchange
 ) -> float:
     """Integrate one G or H phase-space factor using Gauss-Legendre quadrature.
 
@@ -323,7 +324,12 @@ def _phase_space_integral(
             axis=2,
         )
 
-    integrand = sum_energy[:, None] * base * correction
+    if exchange is None:
+        exchange_corr = 1.0
+    else:
+        exchange_corr = exchange(kinetic_1, kinetic_2)
+
+    integrand = sum_energy[:, None] * base * correction * exchange_corr
 
     prefactor = _phase_space_prefactor()
     integrated = prefactor * np.sum(integrand * difference_weights * sum_weights[:, None])
@@ -338,6 +344,7 @@ def GH(
     order: int,
     output_mode: Sequence[str] | str,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
+    exchange,
     weak_magnetism: bool = False,
     quadrature_order: int = 64,
 ) -> tuple[PhaseSpaceFactors, PhaseSpaceFactors]:
@@ -388,11 +395,6 @@ def GH(
     ----------
     F. Šimković et al., Physical Review C, 97, 034315 (2018).
     """
-    if not np.isfinite(Q) or Q <= 0.0:
-        raise ValueError("Q must be a positive finite value.")
-
-    if radiative is not None and not callable(radiative):
-        raise TypeError("radiative must be a callable or None.")
 
     modes = {output_mode} if isinstance(output_mode, str) else set(output_mode)
     need_h = bool({"ang_cor", "dGamma/dTe1dTe2dy12"} & modes)
@@ -414,6 +416,7 @@ def GH(
             angular=False,
             quadrature_order=quadrature_order,
             radiative=radiative,
+            exchange = exchange,
         )
 
     H = (
@@ -426,6 +429,7 @@ def GH(
                 angular=True,
                 quadrature_order=quadrature_order,
                 radiative=None,
+                exchange = exchange,
             )
             for label in _labels(order)
         }
@@ -736,6 +740,7 @@ def spectrum_Tee(
     quadrature_order: int = 64,
     E: np.ndarray | None = None,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None = None,
+    exchange = None,
     delta0: float = 1.0,
     delta2: float = 1.0,
     kappa_wm: float = 0.0,
@@ -867,6 +872,9 @@ def spectrum_Tee(
 
         else:
             weighted_correction = fermi_pair * energy_weight
+
+        if exchange is not None:
+            weighted_correction = weighted_correction * exchange(kinetic_1, kinetic_2)
 
         integrand = sum_energy * base * weighted_correction
         integral = 0.5 * maximum_difference * np.sum(weights * integrand)
@@ -1037,8 +1045,6 @@ def decay_rate(
     )
     rate = np.log(2.0) * gA**4 * MGT**2 * total_factor
 
-    if not np.isfinite(rate) or rate <= 0.0:
-        raise ValueError("Calculated decay rate is not positive and finite.")
     return float(rate)
 
 

@@ -153,28 +153,26 @@ def gSirlin(
         )
     )
 
-    return np.real(term1 + term2 + term3)
+    return term1 + term2 + term3
 
 
-def n(mu):
+def lepton_species_count(mu: float) -> int:
     """Count charged-lepton species whose masses do not exceed the scale.
 
     Parameters
     ----------
-    mu : scalar or array-like
+    mu : float
         Energy scale in MeV.
 
     Returns
     -------
-    int or numpy.ndarray
+    int
         Number of electron, muon, and tau thresholds below the scale.
     """
-    mu = np.asarray(mu, dtype=float)
-    n = (mu >= me).astype(int) + (mu >= mmu).astype(int) + (mu >= mtau).astype(int)
-    return n
+    return int(mu >= me) + int(mu >= mmu) + int(mu >= mtau)
 
 
-def alpha_RG(mu_chi):
+def alpha_RG(mu_chi: float) -> float:
     """Evaluate the one-loop running fine-structure constant at a scale.
 
     Parameters
@@ -207,12 +205,12 @@ def alpha_RG(mu_chi):
     return alpha / (1 - 2 * alpha / (3 * np.pi) * logs)
 
 
-def gamma_of_alphamu(mu):
+def gamma_of_alphamu(mu: float) -> float:
     """Evaluate the implemented anomalous-dimension expression at a scale.
 
     Parameters
     ----------
-    mu : scalar or array-like
+    mu : float
         Renormalization scale in MeV.
 
     Returns
@@ -223,11 +221,11 @@ def gamma_of_alphamu(mu):
     """
     return (
         -3 / 4 * alpha_RG(mu) / np.pi
-        + (5 * n(mu) / 24 + 5 / 32 - np.pi**2 / 6) * (alpha_RG(mu) / np.pi) ** 2
+        + (5 * lepton_species_count(mu) / 24 + 5 / 32 - np.pi**2 / 6) * (alpha_RG(mu) / np.pi) ** 2
     )
 
 
-def gV(mu):
+def gV(mu: float) -> float:
     """Run the vector coupling from the nucleon scale to the requested scale.
 
     Parameters
@@ -241,7 +239,7 @@ def gV(mu):
         Evolved vector coupling, initialized at the implementation's
         reference value at the nucleon mass.
     """
-    mu = np.asarray(mu, dtype=float) * np.sqrt(np.e)
+    mu = float(mu) * np.sqrt(np.e)
     gV0 = 1.01153  # @ mN = 938.918755685
 
     x0 = np.log(mN)

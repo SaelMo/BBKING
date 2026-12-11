@@ -241,9 +241,10 @@ def validate_config(cnf: dict[str, Any]) -> None:
     if (
         model
         not in (
-            "analytical_fermi",  # Done, handles A by default, if we set full_pr to True, it does case B from N&S
-            "radial_fermi",  # Done, in close agreement with B, good numerical benchmark
-            "finite_size_tf_fermi",  # Done, 1.2-0.9% agreement with C
+            "analytical_fermi",  # done, handles A by default, if we set full_pr to True, it does case B from N&S
+            "radial_fermi",  # done, in close agreement with B, good numerical benchmark
+            "finite_size_tf_fermi",  # done, 1.2-0.9% agreement with C
+            "DHFS", # should be more accurate than finite_size_tf_fermi
             "custom_potential",
             "custom_fermi",
             "none",
@@ -327,6 +328,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
         "weak_magnetism",
         "hard_radcorr",
         "full_pr",
+        "exchange_correction",
     ):
         if f not in cnf:
             cnf[f] = False

@@ -1,17 +1,18 @@
 """Physical constants, unit conversions, and default paths for BBKING.
 
-Energy-valued constants are in MeV unless their inline unit comment says
-otherwise. The RADIAL interface uses atomic units; nuclear radii and
-coordinates in the BBKING physics routines are generally in MeV^-1.
+Energy-valued constants are in MeV unless stated otherwise. The RADIAL
+interface uses atomic units; nuclear radii and coordinates in the physics
+routines are generally in MeV^-1.
+
+References
+----------
+Physical-constant inputs are taken from :cite:p:`PDG2026`, unless stated
+otherwise.
 """
 
 import os
 
 from numpy import sqrt
-
-citation_dictionary = {
-    "PDG 2026": "Particle Data Group (2026), Review of Particle Physics, F. Takahashi et al. (Particle Data Group), Int. J. Mod. Phys. A 41, 2630011 (2026), (Acessed Oct 13, 2026)",
-}
 
 #################################################################
 # PHYSICAL CONSTANTS
@@ -45,7 +46,8 @@ RAD_dir = os.path.abspath(os.path.join(base_dir, "..", "radial"))
 #################################################################
 # DEFAULT ALGORITHM PARAMETERS
 #################################################################
-tolE = 1e-5  # Tolerance for energy in MeV
+tolE = 1e-5  # Minimum energy in MeV - useful for logarithmic energy grids.
+energy_density = 800 # How many points the energy array will have between tolE and the Q value. 
 tsteps = 100  # Number of radial evaluation points.
 Nmax = 80  #  Maximum number of expansion coefficients.
 rsteps = 25000  # Number of radial grid points.

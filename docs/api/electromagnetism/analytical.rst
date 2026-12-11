@@ -41,7 +41,7 @@ The following functions support the main interface:
 - :func:`hyp1f1_approx` evaluates the confluent hypergeometric function
   :math:`{}_1F_1` via its power-series expansion.
 - :func:`dirac_coulomb_bound_wavefunctions` returns the large and small
-  radial components of the hydrogenic bound-state solution and its
+  radial components of the point-particle bound-state solution and its
   bound-state energy.
 - :func:`dirac_coulomb_scattering_wavefunctions` returns the large and
   small radial components of the Dirac-Coulomb scattering solution for an

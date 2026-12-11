@@ -134,7 +134,7 @@ The module can be run directly:
 
 .. code-block:: console
 
-   python main.py
+   python main.py --config <path/config_file.json>
 
 Functions
 ---------

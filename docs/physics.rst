@@ -21,7 +21,7 @@ The integrated rate is evaluated as
    \right].
 
 The repository's detailed derivation and wider physics discussion are
-maintained in ``physics_manual/main.tex``. The Read the Docs pages document
+maintained in ``physics_manual/main.pdf``. The Read the Docs pages document
 executable behaviour and configuration rather than duplicating that manual.
 The equation above shows the rate expansion; enabled chiral and
 weak-magnetism corrections modify its energy-spectrum coefficients, while the

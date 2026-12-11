@@ -29,7 +29,7 @@ Persistent result files
 
 The plotting and serialization module writes the resolved configuration,
 scalar observables, and summed-electron spectrum. Its plotting helper also
-supports normalized or year-scaled PDF plots when called directly.
+supports normalised or year-scaled PDF plots when called directly.
 
 .. automodule:: helpers.io.plot_generator
    :members:

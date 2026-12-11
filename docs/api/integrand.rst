@@ -54,10 +54,10 @@ supplied by the electromagnetic module:
    * - Factor
      - Description
    * - :math:`F`
-     - Charge-density electron factor. Enters G factors and all
+     - Fermi function, Charge density. Enters G factors and all
        energy-spectrum observables.
    * - :math:`E`
-     - Current-density electron factor. Enters H factors and
+     - Fermi function, Current density. Enters H factors and
        angular-correlation observables.
 
 Both factors are evaluated on the kinetic-electron-energy grid and
@@ -67,14 +67,14 @@ Kinematic coordinates
 ---------------------
 
 The differential rate is evaluated in normalised energy coordinates.
-Let :math:`Q` be the decay Q value and :math:`T_{e1}`, :math:`T_{e2}` the
+Let :math:`Q` be the decay Q value and :math:`T_{e_1}`, :math:`T_{e_2}` the
 individual electron kinetic energies. Define the **summed** and
 **asymmetry** coordinates
 
 .. math::
 
-   \hat{T}_s = \frac{T_{e1} + T_{e2}}{Q}, \qquad
-   \hat{T}_d = \frac{T_{e1} - T_{e2}}{T_{e1} + T_{e2}},
+   \hat{T}_s = \frac{T_{e_1} + T_{e_2}}{Q}, \qquad
+   \hat{T}_d = \frac{T_{e_1} - T_{e_2}}{T_{e_1} + T_{e_2}},
 
 so that both variables range over :math:`[0, 1]` within the physical
 region, mapping the integration to the unit square. Exploiting the
