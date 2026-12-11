@@ -1,0 +1,749 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{physics}
+\usepackage{bbold}
+\usepackage{slashed}
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{feynmp-auto}
+\usepackage{graphicx}
+
+\title{\Huge \textbf{BBKING}\\[0.5em]
+       \Large A Calculator for Nuclear second-order Weak Interactions}
+\author{}
+\date{\vspace{-1em}}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+BBKING's main goal is to calculate observables such as decay rates, energy spectra, and angular correlations for nuclear second-order weak processes. These include two-neutrino double beta decay ($2\nu\beta\beta$), neutrinoless double beta decay ($0\nu\beta\beta$), double electron capture (ECEC), and so forth. The code is open source and written primarily in Python, with the aim of being easy to use and modify for detector simulations and inference frameworks.
+
+BBKING takes a JSON file as input, which specifies the models to be used in the calculations, the numerical inputs required by these models, and the outputs to be generated at the end. These outputs range from simple quantities, such as the decay rate, to higher-dimensional observables, such as the differential decay rate as a function of the electron energies and emission angles. They can also include intermediate quantities, such as electron wavefunctions.
+
+BBKING aims to standardize second-order weak calculations across different experimental and theoretical groups, following the example of single $\beta$ decay and the Beta Spectrum Generator developed by Hayen and Severijns~\cite{Hayen2019}. Such standardization has become increasingly important as experiments have grown more sensitive to uncertainties in the theoretical models they compare their measurement to. These uncertainties concern both the precision of parameters like $V_{ud}$, and the energy resolution used to calculate electron wavefunctions. This manual therefore describes both the program's functionality and the theoretical models implemented within a unified framework based on nuclear effective field theory (NEFT). Precision nuclear physics requires both field-theoretic methods and wavefunction-based nuclear many-body calculations, and BBKING is designed to bring these approaches together.
+
+Establishing such a standardization is non-trivial, given the nearly century-long history of research into these processes. The literature dates back to 1935, when Goeppert-Mayer first proposed double beta decay~\cite{GoeppertMayer1935}, followed by Furry's treatment of $0\nu\beta\beta$~\cite{Furry1939}. Much of the early work was carried out using wavefunction-based quantum mechanics. However, as our understanding of the unusual features of $\beta$ decay, including parity violation and flavor-changing weak currents, has improved. Precision calculations have increasingly required a more formal treatment of effects such as radiative corrections and nuclear structure corrections. Field theories are particularly well suited to this task, as they provide systematic procedures for treating ultraviolet (UV) and infrared (IR) divergences. Furthermore, effective field theories (EFTs), such as chiral perturbation theory, allow low-energy QCD interactions to be incorporated through chiral power counting rather than relying on empirical models.
+
+An EFT description also provides a framework for connecting low-energy second-order weak processes, such as ECEC in $^{124}$Xe ($T_{1/2,\;^{124}\mathrm{Xe}}^\mathrm{ECEC} \sim 10^{22}\,\mathrm{years}$~\cite{XENON2019}), to higher-energy theories, such as the Standard Model Effective Field Theory (SMEFT) and theories beyond the Standard Model (BSM), including those relevant to leptogenesis. This connection allows measurements of low-energy nuclear decays to be translated into constraints on high-energy models, making EFTs useful for linking nuclear physics with collider physics and cosmology.
+
+This raises the question of why these transitions, which have been studied for decades, remain sufficiently difficult to model to warrant a dedicated software repository. One reason is that second-order weak processes typically occur in heavy nuclei, which are particularly challenging to describe using nuclear many-body simulations. The second-order nature of these transitions also introduces a large number of virtual intermediate nuclear states that must be accounted for. Furthermore, electromagnetic corrections require detailed descriptions of both nuclear ($\sim 10^{-15}\,\mathrm{m}$) and atomic ($\sim 10^{-10}\,\mathrm{m}$) charge distributions. Many of these theoretical developments have been, and continue to be, refined in the context of single $\beta$ decay~\cite{Horiuchi2021, Hayen2018}, with their second-order counterparts gradually reaching a similar level of maturity.
+
+We begin with tree-level calculations in Sec.~\ref{sec:neutrino_modes} to introduce NEFT in the relatively well-established context of single $\beta$ decay, and then proceed to second-order weak processes. Sec.~\ref{sec:bsm} covers several of the BSM channels implemented in BBKING. Sec.~\ref{sec:corrections} discusses higher-order corrections, which are necessary for experiments with sufficient energy resolution and statistics. Sec.~\ref{sec:nuclear_models} describes nuclear models such as nuclear shell model (NSM), or the quasi random phase approximation (QRPA). Sec.~\ref{sec:experiments} reviews the experimental landscape at the time of writing. Finally, Sec.~\ref{sec:howto} is dedicated to the software itself, covering its structure, usage, and implementation.
+
+\section{The Neutrino-Emitting Modes}
+\label{sec:neutrino_modes}
+
+Before discussing $2\nu\beta\beta$, we first consider single $\beta$ decay, both because much of the literature on second-order weak processes assumes some familiarity with it and because it provides a relatively simple context in which to introduce NEFT. We discuss $2\nu\beta\beta$ in considerably greater detail than the other second-order processes, as many of the concepts encountered in $2\nu\beta\beta$ also appear in ECEC and $0\nu\beta\beta$. Furthermore, $2\nu\beta\beta$ is the most tightly constrained of the second-order weak processes, making it a useful benchmark.
+
+This manual prioritizes intuitive understanding over rigorous derivations. We therefore cite numerous works that provide more comprehensive treatments of topics that we discuss only briefly. In addition, unless otherwise stated, we use natural units throughout, and we caution the reader that some of cited literature uses atomic units which we converted.
+
+\subsection{Preliminary Nuclear EFT: Single $\beta$ Decay}
+\label{sec:singlebeta}
+Historically, most $\beta$ decay literature used a wavefunction formalism where we start from an interaction Hamiltonian, $\mathcal{H}_I$, coupling a leptonic current, $L_\mu$, to a hadronic current, $H^\mu$, with the Fermi coupling constant, $G_F$. Perturbation theory is then applied to obtain the relevant matrix element(s), $i\mathcal{M}$, and Fermi's golden rule is then used to derive the differential decay rate, $\mathrm{d}\Gamma$~\cite{Lipkin2004, Grotz2020, Commins1983}. Today, Fermi theory tends to be treated as a non-renormalizable EFT with $[G_F] = -2$, which treats leptons and quarks as spin-half fields. We can further improve this through other EFTs that treat nuclear many-body, chiral, and radiative corrections.
+
+While not every part of the calculation may be performed using field-theoretic methods, such as the Nuclear Matrix Element (NME) calculation, there has been progress in extending EFTs to cover more of the calculation~\cite{Hill2024}. This is beneficial because many $\beta$ decays are sufficiently energetic that the wavefunction model breaks down, $E_e \gg m_e$. This comes with an improved treatment of ultraviolet (UV) and infrared (IR) divergences, which are par for the course in field theories, the ability to use systematic chiral power counting to be less dependent on empirical models, and EFTs allowing us to match between field theories of different scales, such as with the Weinberg operator in SMEFT or BSM theories describing leptogenesis~\cite{Cirigliano2017, DeVries2026}. This separation of scales is a major reason why $\beta$ decay is so interesting: we need to treat atomic (Bohr radius $\sim 10^{-10}\,\mathrm{m}$), nuclear (nuclear radius $\sim 10^{-15}\,\mathrm{m}$), subnuclear (weak interaction scale $\sim 10^{-18}\,\mathrm{m}$), and BSM physics at further unknown scales.
+
+Let us start at the subnucleon scale with the textbook Fermi EFT so that we can see the connection between $\beta$ decay and the SM. To keep things simple, we consider tritium decay, which has a real-world half-life of around twelve years. The tritium isotope $^3\mathrm{H}$, with an initial energy $E_i$, decays into $^3\mathrm{He}$ with a final energy $E_f$. The reason it decays is that the helium isotope has a lower mass than tritium, $E_i-E_f>m_e$. Therefore, a neutron can transition via the spontaneous conversion of one of its down quarks into an up quark through the emission of a virtual $W^-$ boson ($m_W \approx 80~\mathrm{GeV}$). The $W^-$ boson subsequently decays into an electron and an electron antineutrino, the former of which we tend to measure in practice.
+
+\begin{figure}
+    \centering
+    \caption{$\beta$ decay at the quark level. This is generally sufficient for our quark-scale EFT, with most $\beta$ decay corrections occurring at the scales of nucleons or nuclei. The other two quarks here act as spectator particles that do not affect the interactions.}
+    \label{fig:quarksingle}
+\end{figure}
+
+When the electron is measured, its energy lies in the range $E_e \in (m_e, E_i - E_f)$. It is convenient to define the $Q$-value, i.e., the total kinetic energy available to the decay products, such that $Q + m_e = E_i - E_f$. For free neutron decay, this energy difference would simply be the mass difference between the neutron and proton. However, nuclear states also include binding energy, which may be included in the mass definition, in the same way that the proton mass is generally not defined as the sum of its constituent quark masses. Note, however, that we will neglect the neutrino mass unless stated otherwise. This is not always done in experiments attempting to measure the neutrino mass, such as KATRIN, Project~8, and PTOLEMY~\cite{KATRIN2021, Project82026, Mead2024}, but for most purposes it is negligible.
+
+We likewise neglect nuclear recoil, as it has a small effect on the spectrum due to the nucleus's large mass relative to $Q$. We also restrict ourselves to transitions in which the lepton pair does not carry away orbital angular momentum $L$. These transitions are called allowed transitions and, while they are the most commonly treated in the literature, there are many cases where forbidden decays ($L > 0$) occur, either as subleading contributions in high-precision measurements or because they are strongly favored by selection rules. The reason this approximation works well is that the wavelength of the emitted electron is large compared to the nuclear radius, so the orbital angular momentum is much smaller than one unit of $\hbar$, i.e., $\langle \mathbf{p}_e \times \mathbf{r}_N \rangle = \langle L \rangle \ll \hbar=1$, suppressing transitions in which the leptons carry away a large amount of orbital angular momentum.
+
+Writing down the SM matrix element~\cite{Griffiths2020} (see Figure~\ref{fig:quarksingle}):
+\begin{equation}
+    i \mathcal{M} = \bar{u}_u \left(-i\frac{g_W}{\sqrt{2}}V_{ud}\gamma^\mu P_L \right)u_d
+    \frac{-i \left(\eta^{\mu\nu}-\frac{q^\mu q^\nu}{m_W^2}\right)}{q^2-m_W^2}
+    \bar{u}_{e}\left(-i\frac{g_W}{\sqrt{2}}\gamma^\nu P_L \right)v_{\nu}\;,
+\end{equation}
+where $V_{ud}$ is the CKM matrix element, $q$ is the momentum transfer, $P_L=\frac{1}{2}(1-\gamma^5)$, and $g_W$ is the weak coupling constant. The $Q$-value is typically much smaller than $m_W$, so an expansion around small $q^2/m_W^2$ can be performed with negligible loss of accuracy:
+\begin{equation}
+    i \mathcal{M} = -i\, 2 \sqrt{2} \left[ \frac{\sqrt{2} g_W^2}{8 m_W^2} \right] V_{ud} 
+    \bar{u}_u \left(\gamma^\mu P_L \right) u_d
+    \bar{u}_e \left(\gamma_\mu P_L\right) v_\nu \;,
+\end{equation}
+where the bracketed term is $G_F$, and we define the effective coupling constant $G_\beta = G_F V_{ud}$ and $L^\mu=\bar{u}_e\gamma^\mu P_Lv_\nu$ for brevity.
+
+From here we can calculate $\mathrm{d}\Gamma$, but leading-order Fermi theory is only suitable for order-of-magnitude estimates. The issue is that our EFT neglects the fact that quarks are confined inside nucleons, which are further bound inside nuclei. We therefore introduce Heavy Baryon EFT (HBEFT) and NEFT. Both differ from Fermi theory by treating nucleons or nuclei, respectively, as heavy background fields, analogous to heavy quarks in HQET~\cite{Cirigliano2017}. This amounts to treating the nuclear fields as approximately non-relativistic and allows us to use insights from chiral EFT ($\chi$EFT, i.e., low-energy QCD~\cite{Cirigliano2017}), which better match with nuclear theory rather than treating the nucleus with a covariant description from the onset.
+
+Starting with HBEFT, we can simplify the Dirac bilinears inside the hadronic (previously quark) current: the vector current reduces as $\gamma^\mu \to v^\mu$, and the axial-vector current as $\gamma^\mu \gamma^5 \to 2S^\mu$, where $v^\mu = (1, \mathbf{0})$ is the nucleon four-velocity and $S^\mu = (0, \boldsymbol{\sigma}/2)$ is the spin four-vector. This change in the bilinears not only affects the interaction vertex but also the propagator, since the relativistic equation $(i\slashed{\partial} - m)\psi$ reduces to $(iv\cdot \partial - m)\psi$ at leading order ($\boldsymbol{\gamma} \cdot \nabla \sim \boldsymbol{\gamma} \cdot \mathbf{p} \sim 0$). You may recognize this as analogous to the Schrödinger equation in the large-mass limit, where $\nabla^2/(2m)$ is suppressed, but a constant rest mass is kept~\cite{Diehl2006}.
+
+Instead of quark fields, we work with a nucleon isospin doublet consisting of the neutron and proton, $N$, which transitions from one to the other via the isospin-raising operator $\tau^+$ ($\tau^-$ for $\beta^+$), where it is understood that QCD vertices conserve isospin, in contrast to the weak nuclear force vertices. We caution the reader not to confuse the isospin-raising operator with the circular-polarization decomposition of $\tau$, which may differ by a factor of $\sqrt{2}$~\cite{Grotz2020}.
+
+\begin{figure}
+    \centering
+    \caption{$\beta$ decay at the nucleon level. The three quarks have collapsed into a single nucleon line; we are, however, still neglecting nucleon-nucleon coupling, making this approximation inaccurate except for free neutron decay. NEFT is needed for the full treatment.}
+    \label{fig:nucleonsingle}
+\end{figure}
+
+The Lagrangian is now given by (see Figure~\ref{fig:nucleonsingle}),
+\begin{equation}
+    \mathcal{L}_\beta = -2 \sqrt{2} G_\beta \, \bar{N} \frac{1}{2}\left(g_V v^\mu - 2 g_A S^\mu \right) \tau^+ N L^\mu \;.
+\end{equation}
+Here, $g_V$ and $g_A$ are renormalization constants, known as the vector and axial-vector couplings. Because the QCD coupling increases at lower energies, the values $g_V=g_A=1$, as would be expected from a V-A theory, are in practice renormalized. This is roughly analogous to the renormalization of the electron charge in quantum electrodynamics (e.g., the Uehling potential) at high energies. Although, in this case, the effects occur at low energies and are non-perturbative, making it difficult, but not impossible, to predict their exact values.
+
+Historically, it has been hypothesized that the vector current, resembling electromagnetism, is conserved, implying $g_V = 1$, the Conserved Vector Current, or CVC, hypothesis. We now know that this is not \emph{strictly} true, as there are $\mathcal{O}\!\left((m_d - m_u)/(m_u + m_d)\right)$ contributions. However, in practice, $g_V \approx 1$ remains an excellent approximation~\cite{Grotz2020, thomas1996cvc}, and we will generally assume this throughout the text. The situation is more complicated for $g_A$ as can be seen from the The Goldberger--Treiman Relation. Spontaneous chiral symmetry breaking in low-energy QCD produces pseudo-Nambu--Goldstone bosons, namely the pions, which have a small but non-zero mass. As a result, the axial current is only partially conserved, leading to the Partially Conserved Axial Current (PCAC) hypothesis~\cite{Grotz2020}. For free neutron decay, $g_A$ is around $1.27$. Ideally, one would like to relate $g_V$ and $g_A$ to SM parameters. This is an active area of research, pursued through lattice QCD calculations and EFTs~\cite{gupta2024isovector, bernard2025calculation}. These approaches provide increasingly precise estimates; however, they are currently of limited use to us because these couplings undergo an additional renormalization when nucleons are bound inside nuclei, which is sensitive to the number of nucleons $A$ (axial quenching).
+
+\begin{figure}
+    \centering
+    \caption{Fermi and Gamow--Teller transitions~\cite{Grotz2020}.}
+    \label{fig:FermiandGT}
+\end{figure}
+
+A benefit of HBEFT is that it clarifies that the vector and axial-vector currents are associated with Fermi and Gamow--Teller transitions (see Figure~\ref{fig:FermiandGT}), respectively, where the leptons carry away spin $0$ (singlet) or $1$ (triplet), leaving the nucleus unchanged or flipping its spin. If Fermi or Gamow--Teller dominates depends on the nucleus, and for $2\nu\beta\beta$, the Fermi channel is suppressed due to approximate isospin conservation, meaning we treat it as a higher-order correction.
+
+To perform the final step to NEFT, we must allow $g_V^{i \to f}$ and $g_A^{i \to f}$ to vary depending on the specific nuclear transition, redefine some quantities, such as the mass term in the propagator from the nucleon mass to the nuclear mass, and acknowledge that the initial and final nuclei are not excitations of the same field meaning we need to drop the orthonormality and consider the difference between the initial and final nuclear wavefunctions (or fields).
+
+In the case of tritium (see Figure~\ref{fig:nuclearsingle}), there are two neutrons that can undergo the transition, and we therefore introduce the operators that sums over nucleons:
+\begin{equation}
+    T^{\pm} = \sum_n \tau_n^{\pm}, \quad
+    \mathbf{Y}^{\pm} = \sum_n \sigma_n \tau_n^{\pm}, \quad
+    Y^{\pm} = \left| \sum_n \mathbf{\sigma} _n\tau_n^{\pm} \right|\;.
+\end{equation}
+
+Finally, instead of working with a nucleon field $N$, we work with nuclear fields $\mathcal{A}_i$ and $\mathcal{A}_f$, which have the same propagator structure, but whose overlap plays a crucial role. Both fields have $A$ nucleons, with the mother nucleus containing $Z$ protons. From Fermi's golden rule, we know that we require NMEs, which are obtained from many-body calculations, with some papers also using EFTs. For the Fermi and Gamow--Teller channels, we define
+\begin{equation}
+F = \mathcal{A}_f^\dagger T^+ \mathcal{A}_i, \quad
+\mathbf{G} = \mathcal{A}_f^\dagger \mathbf{Y}^+ \mathcal{A}_i, \quad
+G = \mathcal{A}_f^\dagger Y^+ \mathcal{A}_i\;.
+\end{equation}
+
+Instead of normalizing with respect to $2m$ or $2E$, as is standard in QFT, we normalize w.r.t. unity to be consistent with the literature. This requires modifying $\mathrm{d}\Gamma$ so that we do not divide by $1/(2E)$ for $\mathcal{A}_i$ and $\mathcal{A}_f$. The NEFT Lagrangian is now
+\begin{equation}
+    \mathcal{L}_\beta = -2 \sqrt{2} G_\beta \, \mathcal{A}_f^\dagger \frac{1}{2}\left(g_V v^\mu T^+ - g_A \eta^{\mu j}Y_j \right) \mathcal{A}_i L^\mu\;.
+\end{equation}
+
+\begin{figure}
+    \centering
+    \caption{$\beta$ decay at the nuclear level. This is our EFT of choice for $\beta$ decay. However, HBEFT is still useful when treating issues such as neutrons inside a nucleus interacting.}
+    \label{fig:nuclearsingle}
+\end{figure}
+
+While our focus has been on the various EFTs to deal with the hadronic current, the leptonic part also needs to be treated through the introduction of radiative corrections, as the protons in the nucleus cause large $Z\alpha$ corrections on the electrostatic scale, while the further order-$\alpha$ radiative corrections are generally kept separate (Sirlin function). We will consider the former now and point out that the traditional method of including it is by solving the Dirac equation with a Coulomb potential, deriving the change in charge density $F \sim |\psi_{V \neq 0}|^2 / |\psi_{V = 0}|^2$, which is called the Fermi function, and then rescaling the norm of the electron spinor, $u_e \to \sqrt{F(Z,E)}\,u_e$. This wavefunction-based method has been shown to be equal (barring the hard contribution) to the field-theoretic method of summing a set of $(Z\alpha)^n$ diagrams~\cite{Hill2024}, with the EFT method useful for its rigor, while the wavefunction method is useful when we start considering more realistic potentials $V(r)$ using numerical methods. The Fermi function is equal to:
+\begin{equation}
+    F =
+    \frac{2(S+1)}{\Gamma(1+2S)^2}
+    (2|\mathbf{p}| r_N)^{2(S-1)}
+    e^{\pi \eta}
+    |\Gamma(S+i\eta)|^2
+    \approx \frac{2\pi \eta}{1-e^{-2\pi \eta}}
+    \approx  \frac{1}{\beta_e} \frac{2\pi \alpha Z}{1-e^{-2\pi \alpha Z}}\;,
+\label{eq:FermiCoulomb}
+\end{equation}
+where $S = \sqrt{\kappa^2-(\alpha Z)^2}$ is the indicial equation (with $\kappa=-1$ for allowed transitions)~\cite{behrens1982electron}, $\eta = Z\alpha/\beta$ is the relativistic Sommerfeld parameter ($\beta=|\mathbf{p}|/E$), and $r_N = 1.2A^{1/3}\,\mathrm{fm}$ is the nuclear radius, which acts as an IR regulator $\mu \propto r_N^{-1}$. You may find a factor of $L_0 = (S + 1)/2$ missing from some Fermi functions in the literature, but this reflects a choice of factorization, $F = F_0 L_0$, which is not used by BBKING~\cite{Hayen2018}. 
+
+The first approximation is the non-relativistic one and can alternatively be derived from solving the Schrödinger equation with the Coulomb potential, instead of the Dirac equation. The subsequent approximation is the Primakoff--Rosen approximation, which is used to obtain analytical expressions for $\beta$ decay where we would normally need numerical integration. Both of these approximations are very poor for $2\nu\beta\beta$, but they can be used to make very rough qualitative statements. We will elaborate on this large correction in Sec.~\ref{sec:electrostatic}.
+
+\begin{figure}
+    \centering
+    \caption{The Fermi function's effect on the electron energy spectrum. It chiefly affects the lower energy events and where it enhanced $\beta^-$-decay, it suppresses $\beta^+$-decay~\cite{Grotz2020}}
+    \label{fig:FermiFunctionCorrScale}
+\end{figure}
+
+In principle, we can go a step higher and introduce an ``atomic EFT'' to include the effects of the electron cloud on the decay rate, but for brevity we keep this to Sec.\ref{sec:atomic}.
+
+After all of this, we can proceed to calculate observables. We obtain $\langle |\mathcal{M}|^2 \rangle$ after dividing by a factor of $2$ to account for the initial neutron spin:
+\begin{equation}
+\begin{split}
+    &\langle|\mathcal{M}|\rangle^2 \propto 
+    \mathrm{Tr}\!\left[\left(g_V v_\mu F - g_A \eta_{\mu i}G_i\right)^\dagger\left(g_V v_\nu F - g_A \eta_{\nu j} G_j\right)\right] \mathrm{Tr}\!\left[\left(\slashed{p}_e + m_e\right)\gamma^\mu P_L \slashed{p}_\nu \gamma^\nu P_L\right],\\
+    &\mathrm{Tr}\!\left[\left(\slashed{p}_e + m_e\right)\gamma^\mu P_L \slashed{p}_\nu \gamma^\nu P_L\right] 
+    = 2\left(p_e^\mu p_\nu^\nu + p_e^\nu p_\nu^\mu - \eta^{\mu \nu} p_e \cdot p_\nu - i \, p_{e,\alpha} p_{\nu,\beta} \epsilon^{\mu \nu \alpha \beta} \right),\\
+    &F^2 \mathrm{Tr}\!\left[v^\mu v^\nu\right] = 2 F^2v^\mu v^\nu,\quad 
+    F\mathrm{Tr}\!\left[ v^\mu G_i \eta^{\nu i}\right] = 0,\; \mathrm{Tr}\! \left[G_i G_j \eta^{\mu i} \eta^{\nu j}\right] = 2G^2\left(v^\mu v^\nu-\eta^{\mu \nu}\right).
+\end{split}
+\end{equation}
+Applying some abuse of notation with $v^\mu$, assuming the NMEs are real-valued, and setting $F(Z+1,E_e)$, as the daughter particle has an extra proton, we can write down:
+\begin{equation}
+    \langle|\mathcal{M}|\rangle^2 = 4 G_\beta^2 F(Z+1,E_e)E_e E_\nu\left(g_V^2 F^2+3g_A^2 G^2\right)\left[1+\frac{g_V^2 F^2 - g_A^2 G^2}{g_V^2 F^2+3g_A^2 G^2}\mathbf{\beta}_e \cdot \mathbf{\beta}_\nu \right].
+\end{equation}
+
+We can now use the standard QFT decay-rate formula:
+\begin{equation}
+    \Gamma = \int \frac{\mathrm{d}^3 p_e}{2 E_e (2\pi)^3} 
+    \frac{\mathrm{d}^3 p_\nu}{2 E_\nu (2\pi)^3} 
+    \frac{\mathrm{d}^3 p_p}{(2\pi)^3} 
+    \langle |\mathcal{M}|^2 \rangle (2\pi)^4 \delta^{(4)}\left(p_f - p_i \right).
+\end{equation}
+
+We eliminate the proton integral using the Dirac delta distribution over three-momenta. We then use the remaining Dirac delta distribution to fix $E_\nu = Q - T_e$, where $T_e = E_e - m_e$. This leaves only the angular integration; however, we can orient our axis along the neutrino momentum so that the $\mathbf{p}_e \cdot \mathbf{p}_\nu$ terms integrate to zero. This is a convenience arising from the fact that the electron and neutrino do not interact with one another after they are produced. Using $|\mathbf{p}| \, \mathrm{d}|\mathbf{p}| = E \, \mathrm{d}E$, we obtain our final expression:
+\begin{equation}
+    \Gamma = \frac{G_\beta^2}{2\pi^3}\left(g_V^2 F^2+ 3 g_A^2 G^2\right)\int_{0}^{Q}\mathrm{d}T_e  
+    (Q-T_e)^2 E_e^2 \beta_e F(Z+1,E_e).
+\end{equation}
+
+There are several approximations in this formula, some of which, such as treating the nucleus as a point particle, we will elaborate on in Sec.~\ref{sec:chiral}. There are also other forms of $\beta$ decay, such as positron emission, for which we can reuse many of the $\beta$ decay equations but must account for the sign of $\alpha Z$ (see Figure~\ref{fig:FermiFunctionCorrScale}). Because the neutron is more massive than the proton, and because the Fermi function now suppresses the decay rate, positron emission is rarer than regular $\beta^-$ decay. It is most common in proton-rich environments, as is electron capture, which requires the use of the bound-state wavefunction (including discrete energies). An isotope for which all three modes occur is $^{40}$K ($Z=19$), but this is less common for double beta decay because a neutron-to-proton ratio close to unity is generally found in lighter isotopes, which do not typically exhibit double beta decay. As a result, $\beta^+\beta^+$ decay can often occur alongside ECEC, but not alongside $\beta^-\beta^-$ decay, with no examples of mixed $\beta^{\pm}\beta^{\mp}$ in the literature either.
+
+In the notebook \texttt{BBKING\_singlebeta}, we perform a rough calculation of free neutron decay using the methods discussed here, including FeynCalc to handle some of the algebra. For free neutron decay, for which we only need HBEFT, we obtain $T_{1/2}=633\,\mathrm{s}$, which is quite close to the measured half-life of $608\,\mathrm{s}$. This is a promising result given that we have included only a single LO matrix element. For tritium, we set the Fermi and Gamow--Teller NMEs not too far from unity, use a slightly different $g_A$ value, shift $Z$ by one, and change the $Q$-value. We then obtain $T_{1/2}=12.8\,\mathrm{years}$, compared to the literature value of $T_{1/2}=12.3\,\mathrm{years}$.
+
+\subsection{Tree Level $2\nu \beta\beta$}
+For this section, we recommend the works by Doi et al.\ and the textbook treatment by Grotz et al.~\cite{kotani1985double, Grotz2020} as references. In a sense, $2\nu\beta\beta$ is analogous to single $\beta$ decay, but now with two vertices connected by a propagator.
+\begin{figure}
+    \centering
+    \caption{Double beta decay of Xe136. There are multiple intermediate states we need to sum over in the matrix element.}
+    \label{fig:2nbbtreelevelxe136}
+\end{figure}
+Introducing intermediate fields $\mathcal{B}_n$, we write (see Figure~\ref{fig:2nbbtreelevelxe136})
+\begin{equation}
+\begin{split}
+    \mathcal{L} &= -2\sqrt{2}G_\beta L_\mu\sum_n  \Big(
+    \mathcal{B}_n^\dagger \frac{1}{2}(- g_A \eta^{\mu i} Y_i^+) \mathcal{A}_i
+    + \mathcal{A}_f^\dagger \frac{1}{2}(-g_A\eta^{\mu j} Y_j^+) \mathcal{B}_n
+    \Big) +\mathcal{B}^\dagger_n (iv \cdot \partial - E_n)\mathcal{B}_n\;.
+\end{split}
+\end{equation}
+where we omitted the vector coupling because double Fermi transitions are isospin suppressed, see Sec.~\ref{sec:fermi}. The Gamow--Teller operator connects different $J^+$ states, so we therefore expect the double Gamow--Teller transition $0^+\to1^+\to0^+$ to be dominant for $2\nu\beta\beta$. We also made the approximation that the bare axial-vector coupling between the initial and intermediate states, and that between the intermediate and final states, are effectively the same, because they are isobars and because axial quenching scales relatively slowly with nucleon number $A$.
+
+\begin{figure}
+    \centering
+    \caption{Xenon mass parabolae per the Bethe–Weizsäcker mass formula~\cite{vogel2012nuclear}, two single $\beta$ decays is not allowed. There are exceptions such as Ca-48, where the intermediate state is reachable, albeit extremely suppressed~\cite{bakalyarov2002improved}.}
+    \label{fig:XenonParabola}
+\end{figure}
+
+As for which isotopes can undergo this mode of decay, they are the rare cases in which single $\beta$ decay to a more stable isobar is either forbidden or highly suppressed. In such cases, the intermediate isobar is necessarily virtual ($m_e + E_i > E_n$); otherwise, one would observe sequential single $\beta$ decays, as in $^{40}$Si (see Figure~\ref{fig:XenonParabola}). This occurs for relatively heavy nuclei, and the fact that we need to deal with a set of virtual intermediate states rather than a single dominant on-shell state is what complicates many-body calculations so much.
+
+In summary, the dominant contribution to the interaction goes as:
+\begin{equation}
+    \mathcal{A}_i(0^+)
+    \to \sum_n\mathcal{B}_n(1^+)
+    + e^-(p_{e_1}) + \bar{\nu}_e(p_{\nu_1})
+    \to \mathcal{A}_f(0^+)
+    + e^-(p_{e_1}) + \bar{\nu}_e(p_{\nu_1})
+    + e^-(p_{e_2}) + \bar{\nu}_e(p_{\nu_2})
+\end{equation}
+and its associated NME for the one intermediate state $n$ is
+\begin{equation}
+    G_n = \bar{\mathcal{A}}_f Y^+ \mathcal{B}_n \, \bar{\mathcal{B}}_n Y^+ \mathcal{A}_i \;.
+\end{equation}
+Before writing down the matrix element explicitly, we need to determine how to isolate this dominant NME contribution from the matrix element. The leptons can carry total spin $S = 0,1,2$, and the presence of two spin operators leads to a dyadic structure. This dyad can be decomposed into irreducible rotational components~\cite{kotani1985double, sakurai2020modern}, or into scalar, vector, and traceless symmetric tensor components in this specific case:
+\begin{equation}
+    A^i B^j = \frac{1}{3}\delta^{ij} A \cdot B + [A,B]^{ij} + \left(\{A,B\}^{ij} - \frac{1}{3}\delta^{ij} A \cdot B\right)\;.
+\end{equation}
+
+Resulting in the following NMEs:
+\begin{equation}
+\begin{split}
+    G_n^{ij} &= \frac{1}{3}\delta^{ij} S_n + \frac{1}{2}\epsilon^{ijk} V_n^k + T_n^{ij}, \quad S_n=\mathcal{A}_f^\dagger \mathbf{Y} \mathcal{B}_n \cdot \mathcal{B}_n^\dagger \mathbf{Y} \mathcal{A}_i, \quad
+    V_n^k = \left(\mathcal{A}_f^\dagger \mathbf{Y} \mathcal{B}_n \times \mathcal{B}_n^\dagger \mathbf{Y} \mathcal{A}_i\right)^k, \\
+    T_n^{ij} &= \frac{1}{2}\Big(
+    \mathcal{A}_f^\dagger Y^i \mathcal{B}_n  \mathcal{B}_n^\dagger Y^j \mathcal{A}_i +\mathcal{A}_f^\dagger Y^j \mathcal{B}_n  \mathcal{B}_n^\dagger Y^i \mathcal{A}_i\Big)- \frac{1}{3}\delta^{ij} S_n \;.
+\end{split}
+\end{equation}
+We neglect the subleading $V_n$ and $T_n$ contributions for now and return to them in the corrections Sec.~\ref{sec:tensornme}, we also assume $S_n\sim G_n$ as is often done in the literature and consequent of $V_n^k=\mathbf{0}$.
+
+One last point before we write down the matrix element: the combinatorics. The neutrino and electron pairs are indistinguishable, so to include alternative diagrams with the leptons interchanged, we multiply by $(1-(\nu_1\leftrightarrow\nu_2))(1-(e_1\leftrightarrow e_2))$ and divide the differential decay rate by $2! 2!$. We also need to consider the time-ordering operator, as there is a causal ambiguity in whether the first or second neutron decays (See Schwartz~\cite{Schwartz2014QFT} for a discussion on time ordering). However, because we treat the two decay vertices as identical, an interchange in combination with the lepton interchanges yields a net multiplicative factor of two:
+\begin{equation}
+(1+(e_1,\nu_1 \leftrightarrow e_2,\nu_2))(1-(\nu_1\leftrightarrow\nu_2))(1-(e_1\leftrightarrow e_2))
+=2(1-(\nu_1\leftrightarrow\nu_2))(1-(e_1\leftrightarrow e_2)).
+\end{equation}
+Due to the number of diagrams, we introduce some further shorthand (see Figure~\ref{fig:150NdScheme}):
+\begin{equation}
+\begin{split}   
+    E_K &= \frac{1}{2}\left(E_{e_2}+E_{\nu_2}-E_{e_1}-E_{\nu_1}\right),\;
+    E_L = \frac{1}{2}\left(E_{e_1}+E_{\nu_2}-E_{e_2}-E_{\nu_1}\right),\\
+    \tilde{E}_n &= E_n-\frac{1}{2}\left(E_i+E_f\right)\;, \;
+    M_{GT}^{K,L} =  \sum_n  \frac{G_n\tilde{E}_n m_e}{\tilde{E}_n^2 - E_{K,L}^2}, 
+\end{split}
+\end{equation}
+Using $1=m_e/m_e$ to turn select quantity definitions dimensionless, and adding identifier subscripts into the leptonic current to keep track of interchanges $L^\mu_{ij}=\bar{u}_{e_i}\gamma^\mu P_L v_{\nu_j}$:
+\begin{equation}
+\begin{split}
+    i\mathcal{M}&= \frac{\left(-i 2\sqrt{2}G_\beta m_e^2 g_A\right)^2}{2m_e^5}\sum_n\mathcal{A}^\dagger_f\eta^{\mu i} Y^+_i\mathcal{B}_n \mathcal{B}^\dagger_n \eta^{\nu j} Y^+_j  \mathcal{A}_i L_{11}^{\mu}L_{22}^{\nu}\frac{im _e}{v\cdot (p_i-p_{e_1}-p_{\nu_1}) - E_n}\\
+    & \times (1-(\nu_1\leftrightarrow\nu_2))(1-(e_1\leftrightarrow e_2))
+\end{split}
+\end{equation}
+Simplifying the result and noting that the poles can be rewritten to include all energies, such as $E_n-E_i-E_{e_1}-E_{\nu_1}\to \tilde{E}_n+E_K$:
+\begin{equation}
+    i \mathcal{M}=\frac{i8 (G_\beta m_e^2 g_A)^2}{3m_e^5} (M_{GT}^K \mathbf{L}_{11}\cdot \mathbf{L}_{22}-M_{GT}^L \mathbf{L}_{12}\cdot \mathbf{L}_{21} )
+\end{equation}
+To reduce complexity, we discard all angular terms except for the angle between the two electrons, as we are generally uninterested in the angle between the electrons and neutrinos. Many of the NMEs mix, so we introduce another layer of shorthand:
+\begin{equation}
+\begin{split}
+    \mathcal{A}^{2\nu} &= \frac{1}{3}\left(\left|M_{GT}^K\right|^2+\left|M_{GT}^L\right|^2+M_{GT}^K M_{GT}^L\right),\\\;
+    \mathcal{B}^{2\nu} &= \frac{1}{9}\left(2\left|M_{GT}^K\right|^2+2\left|M_{GT}^L\right|^2+5M_{GT}^K M_{GT}^L\right).
+\end{split}
+\end{equation}
+\begin{figure}
+    \centering
+    \caption{The Nd-150 decay scheme~\cite{kotila2012phase}.}
+    \label{fig:150NdScheme}
+\end{figure}
+As we now have two neutrons to average over, we divide by $2!\,2!$ instead of $2!$ for the squared matrix element. Although we do need to introduce a slightly different Fermi function $E$ for the angular correlation term, as discussed in Sec.~\ref{sec:electrostatic}, we obtain:
+\begin{equation}
+\begin{split}
+    \langle \left| \mathcal{M}\right|\rangle^2 &= \frac{64 (G_\beta m_e^2 g_A)^4}{m_e^{10}} \, E_{e_1}E_{e_2}E_{\nu_1}E_{\nu_2} \left(F(E_{e_1})F(E_{e_2})\mathcal{A}^{2\nu}- E(E_{e_1})E(E_{e_2})\beta_{1}\cdot \beta_{2}\mathcal{B}^{2\nu}\right),
+\end{split}
+\end{equation}
+Pulling out an $m_e$ to be consistent with the units of $\Gamma$, we write down (divide by $2!2!$ for leptons).
+\begin{equation}
+\begin{split}
+    \Gamma &= m_e 16 \left(G_\beta m_e^2 g_A\right)^4 m_e^{-11}\int\frac{\mathrm{d}^3p_{e_1}}{2E_{e_1}\left(2\pi\right)^3}\frac{\mathrm{d}^3p_{\nu_1}}{2E_{\nu_1}\left(2\pi\right)^3}\frac{\mathrm{d}^3p_{e_2}}{2E_{e_2}\left(2\pi\right)^3}\frac{\mathrm{d}^3p_{\nu_2}}{2E_{\nu_2}\left(2\pi\right)^3} \frac{\mathrm{d}^3p_{f}}{\left(2\pi\right)^3}\\
+    &\quad \times E_{e_1} E_{e_2} E_{\nu_1} E_{\nu_2}\left(F(E_{e_1})F(E_{e_2})\mathcal{A}^{2\nu}- E(E_{e_1})E(E_{e_2})\beta_{1}\cdot \beta_{2}\mathcal{B}^{2\nu}\right)\left(2\pi\right)^4 \delta^{(4)}(p_f-p_i)
+\end{split}
+\end{equation}
+As in single $\beta$ decay, we use the three-momentum Dirac delta to eliminate the final nucleus integral using the zero-recoil approximation. Most of the angular integrations yield factors of $4\pi$, except for the angle between the two electrons, which we write as $\mathrm{d}\Omega_{e_1e_2}\to 2\pi \,\mathrm{d}y_{12}$ with $y_{12}=\hat{\mathbf{p}}_{e_1} \cdot \hat{\mathbf{p}}_{e_2}=\cos{\left(\theta_{e_1 e_2}\right)}$. The Dirac delta for energy conservation can be used to constrain $E_{\nu_2}$ with $E_{\nu_2}=Q+2m_e-E_{e_1}-E_{e_2}-E_{\nu_1}$:
+\begin{equation}
+\begin{split}
+    \Gamma &= \frac{m_e \left(G_\beta m_e^2 g_A\right)^4}{8\pi^7 m_e^{11}}
+    \int_{0}^{Q}\mathrm{d}T_{e_1}
+    \int_{0}^{Q+T_{e_1}} \mathrm{d}T_{e_2}
+    \int_{0}^{Q-T_{e_1}-T_{e_2}} \mathrm{d}E_{\nu_1}\,
+    E_{e_1}^2 
+    E_{e_2}^2
+    E_{\nu_1}^2
+    E_{\nu_2}^2
+    \beta_{1}\beta_{2}  \\
+    &
+    \mathcal{A}^{2\nu}F(E_{e_1})F(E_{e_2})\left(
+        1-\frac{1}{2}\beta_{1}\beta_{2}\frac{\mathcal{B}^{2\nu}E(E_{e_1})E(E_{e_2})}{\mathcal{A}^{2\nu}F(E_{e_1})F(E_{e_2})}\int_{-1}^{1}\mathrm{d}y_{12}\, y_{12}
+    \right).
+\end{split}
+\end{equation}
+
+Strictly speaking, we have the full expression; however Simkovic et al.~\cite{nictescu2021angular} have shown that it can be significantly simplified with little loss of accuracy if we expand in $\tilde{E}_n^2/E_{K,L}^2$ up to first to third order depending on the specific isotope. This decouples the nuclear and leptonic contributions, which is useful for analysis and also trivializes the uninteresting neutrino integral~\cite{nictescu2021angular}. First, we can decouple the angular correlation from the energy spectrum as follows:
+\begin{equation}
+    \frac{\mathrm{d^3} \Gamma}{\mathrm{d}E_{e_1}\mathrm{d}E_{e_2}\mathrm{d}y_{12}} = \frac{1}{2}\frac{\mathrm{d}^2\Gamma}{\mathrm{d}E_{e_1}\mathrm{d}E_{e_2}} \left(1+\kappa^{2\nu}(E_{e_1},E_{e_2})y_{12}\right),\quad
+    \frac{1}{\Gamma}\frac{\mathrm{d}\Gamma}{\mathrm{d}y_{12}}=\frac{1}{2}\left(1+K^{2\nu} y_{12}\right)\;,
+\end{equation}
+with $\kappa$, the angular correlation, defined as
+\begin{equation}
+\begin{split}
+    \kappa^{2\nu} &\sim -\frac{E(E_{e_1}) E(E_{e_2})}{F(E_{e_1}) F(E_{e_2})}
+    \frac{1+\xi_{31}\tilde{\mathcal{I}}_2+\frac{5}{9}\xi_{31}^2\tilde{\mathcal{I}}_{22}+\left(\frac{2}{9}\xi_{31}^2+\xi_{51}\right)\tilde{\mathcal{I}}_4}
+    {1+\xi_{31}\tilde{\mathcal{I}}_2+\frac{1}{3}\xi_{31}^2\tilde{\mathcal{I}}_{22}+\left(\frac{1}{3}\xi_{31}^2+\xi_{51}\right)\tilde{\mathcal{I}}_4},\quad
+    K^{2\nu}=\iint \mathrm{d}E_{e_1}\mathrm{d}E_{e_2} \kappa^{2\nu}\;,\\
+    \tilde{\mathcal{I}}_N &= \int_{0}^{Q-T_{e}}\mathrm{d}E_{\nu_1}\, E_{\nu_1}^2 (E_0-E_{\nu_1})^2 \mathcal{A}_N(E_K,E_L)\;,
+\end{split}
+\end{equation}
+with $\tilde{\mathcal{I}}_{N}$ the leptonic contribution, $E_0=Q-T_{e_1}-T_{e_2}$ the energy the neutrinos carry off, and $\mathcal{A}_N$ the $E_{K,L}$-dependent functions. The matrix elements are encoded in the $\xi_{ij}$ terms, which determine the shape of the energy spectrum, while $M_{GT-1}$ is the dominant contribution to the overall normalization and is correlated to $\xi_{ij}$:
+\begin{equation}
+    M_{GT-i} = \frac{1}{2}\sum_n G_n\left(\frac{2m_e}{\tilde{E}_n}\right)^i,\quad
+    \xi_{ij} = \frac{M_{GT-i}^{2\nu}}{M_{GT-j}^{2\nu}}\;,
+\end{equation}
+This arises from expanding $\mathcal{A}^{2\nu}$ and $\mathcal{B}^{2\nu}$:
+\begin{equation}
+\begin{split}
+    \mathcal{A}^{2\nu} &\approx\sum_n G_n^2 \frac{m_e^2}{\tilde{E}_n^2}\left(1+\frac{E_K^2+E_L^2}{\tilde{E}_n^2}+\frac{1}{3}\frac{E_K^2 E_L^2}{\tilde{E}_n^4}+\frac{4}{3}\frac{E_K^4+E_L^4}{\tilde{E}_n^4}\right),\\
+    \mathcal{B}^{2\nu}&\approx\sum_n G_n^2 \frac{m_e^2}{\tilde{E}_n^2}\left(1+\frac{E_K^2+E_L^2}{\tilde{E}_n^2}+\frac{5}{9}\frac{E_K^2 E_L^2}{\tilde{E}_n^4}+\frac{11}{9}\frac{E_K^4+E_L^4}{\tilde{E}_n^4}\right).
+\end{split}
+\end{equation}
+Which produces the following terms:
+\begin{equation}
+    \mathcal{A}_0^{2\nu}=1, \; \mathcal{A}_2^{2\nu}=\frac{E_K^2+E_L^2}{\left(2m_e\right)^2}, \; \mathcal{A}_{22}^{2\nu}=\frac{E_K^2E_L^2}{\left(2m_e\right)^4}, \; \mathcal{A}_4^{2\nu}=\frac{E_K^4+E_L^4}{\left(2m_e\right)^4}\;.
+\end{equation}
+Because of the $\beta_{1}\beta_{2}$ term, we need to perform a separate set of integrations to obtain the angular correlations. When calculating observables for the energy spectrum, we define the phase space factors $G_N^{2\nu}$ and $H_{N}^{2\nu}$:
+\begin{equation}
+    \{G_N^{2\nu},H_N^{2\nu}\} =
+    \frac{m_e (G_\beta m_e^2 g_A)^4}{8\pi^7\ln(2)}\frac{1}{m_e^{11}}
+    \iiint E_{e_1}^2 E_{e_2}^2E_{\nu_1}^2 E_{\nu_2}^2 \beta_{1}\beta_{2} \{\mathcal{A}_N^{2\nu}F F, \mathcal{B}_N^{2\nu} E E\}\;,
+\end{equation}
+Our final result which includes an expansion along nuclear structure is:
+\begin{equation}
+    \Gamma^{2\nu} \approx \ln(2)\,G_0^{2\nu} g_A^4 M_{GT-1}^2\left(1+\xi_{31} \frac{G_2^{2\nu}}{G_0^{2\nu}}+\frac{1}{3}\xi_{31}^2 \frac{G_{22}^{2\nu}}{G_0^{2\nu}}+\left(\frac{1}{3}\xi_{31}^2+\xi_{51}\right) \frac{G_4^{2\nu}}{G_0^{2\nu}}\right)\;.
+\end{equation}
+This form is useful as it clearly splits the leptonic and nuclear contribution and it is relatively mathematically simple to work with when it comes to hypothesis testing, there are already experiments constraining the values of $\xi_{31}$ and $M_{GT-1}$.
+
+Something we should further consider is which observables are of interest. For example, the single-electron energy spectrum is useful for understanding the difference in detector response between an electron from single $\beta$ decay and either of the two electrons from $2\nu\beta\beta$. We may also be interested in the energy difference between the two electrons if we can distinguish between them, or we may only be interested in the sum of the electron energies if the scattering length is too short relative to the position-reconstruction resolution for the two electrons to be distinguished from each other.
+
+For numerical calculations it makes sense to map the energies to:
+\begin{equation}
+    \hat{T}_{ee} = \frac{T_{e_1}+T_{e_2}}{Q},
+    \qquad
+    \hat{T}_{d} = \frac{T_{e_1}-T_{e_2}}{T_{e_1}+T_{e_2}},
+\end{equation}
+which produces a Jacobian of $\hat{T}_{ee}Q^2/2$. Because the differential decay rate is even in $\hat{T}_{d}$ ($p_{e_1}\leftrightarrow p_{e_2}$ does not affect the result, so $\int_{-1}^{1}\mathrm{d}\hat{T}_{d}\to 2\int_0^1\mathrm{d}\hat{T}_{d}$), we can take the integration boundaries to be from 0 to 1 for both $\hat{T}_{ee}$ and $\hat{T}_{d}$.
+
+We can use the Primakoff--Rosen approximation like Doi (see Eq.~\ref{eq:FermiCoulomb}) to analytically integrate over the electron energies, although we should warn that this approximation is quite poor and only good for getting a rough sense of what the distributions look like. Keeping only the leading term from the $(\tilde{E}_n/E_{K,L})^2$ expansion:
+\begin{equation}
+\begin{split}
+    \Gamma &\propto
+    \frac{Q^{11}}{2494800}
+    \left(1+22 \frac{m_e}{Q}+220 \frac{m_e^2}{Q^2}+990 \frac{m_e^3}{Q^3}+1980 \frac{m_e^4}{Q^4}\right)\;,\\
+    \frac{\mathrm{d}\Gamma}{\mathrm{d}T_{e}}&\propto\frac{E_{e}^2 (Q-T_{e})^8 }{5040}\left(1+8 \frac{m_e}{Q-T_{e}}+28\frac{m_e^2}{(Q-T_{e})^2}\right)\;,\\
+    \frac{\mathrm{d}\Gamma}{\mathrm{d}\hat{T}_{ee}}&\propto \frac{Q^{11} (1-\hat{T}_{ee})^5 \hat{T}_{ee}^5 }{2400}\left(1-\frac{10}{3} \frac{(E_{e_1}+E_{e_2})^2}{Q^2\hat{T}_{ee}^2}+5\frac{(E_{e_1}+E_{e_2})^4}{Q^4 \hat{T}_{ee}^4}\right)\;,\\
+    \frac{\mathrm{d}\Gamma}{\mathrm{d}\hat{T}_{d}}&\propto \frac{Q^{11}}{1330560} \left((1-\hat{T}_d^2)^2+\frac{88}{5}\frac{m_e}{Q}(1-\hat{T}_d^2)+44\frac{m_e^2}{Q^2}(3-\hat{T}_d^2)+528\frac{m_e^3}{Q^3}+1056 \frac{m_e^4}{Q^4}\right)\;.
+\end{split}
+\end{equation}
+The mean energy of the interaction is roughly at $\langle \hat{T}_{ee}\rangle \approx 1/2-m_e/Q$, which, for typical $Q$ values and considering how the complete Fermi function shifts the mean to lower energies, makes the mean $\langle \hat{T}_{ee} \rangle \approx 1/3$. Similar to single beta decay, although the spectral shape does differ.
+
+The half-life scales aggressively with the $Q$ value, $T_{1/2} \propto Q^{-11}$, making larger $Q$ values more desirable for probing, albeit with a different $Q$ scaling for $0\nu\beta\beta$, which needs to be taken into account if $2\nu\beta\beta$ is treated as a $0\nu\beta\beta$ background. Looking at the boundary slopes we obtain:
+\begin{equation}
+    \left.\partial_{\hat{T}_{ee}}\frac{\mathrm{d}\Gamma}{\mathrm{d}\hat{T}_{ee}}\right|_{\hat{T}_{ee}=0}
+    \propto \frac{Q^7m_e^4}{30},
+    \qquad
+    \left.\partial_{\hat{T}_{ee}}\frac{\mathrm{d}\Gamma}{\mathrm{d}\hat{T}_{ee}}\right|_{\hat{T}_{ee}=1}
+    = 0\;.
+\end{equation}
+A rapid rise, and slow descent. Likewise for $\hat{T}_d$:
+\begin{equation}
+    \left.\partial_{\hat{T}_{d}}\frac{\mathrm{d}\Gamma}{\mathrm{d}\hat{T}_{d}}\right|_{\hat{T}_{d}=0}
+    = 0,
+    \qquad
+    \left.\partial_{\hat{T}_{d}}\frac{\mathrm{d}\Gamma}{\mathrm{d}\hat{T}_{d}}\right|_{\hat{T}_{d}=\pm1}
+    \propto \mp\frac{Q^{10}m_e}{37800}\left(1+\frac{5}{2}\frac{m_e}{Q}\right)\;.
+\end{equation}
+Therefore, most events have the electrons sharing roughly the same amount of energy.
+
+To conclude this section, we note that the angular correlation is trivial at leading order in $(\tilde{E}_n/E_{K,L})^2$ and if $FF=EE$, with the asymmetry factor $K$ equal to $K=-1$. This means the electrons preferentially emerge back-to-back, although, once we start considering higher-order approximations, we tend to get closer to isotropy, $K=0$.
+
+While $2\nu\beta\beta$ measurements are leading, many of the detectors that can measure $2\nu\beta\beta$ can also measure another double weak channel like ECEC as another channel. The other double weak channels also generate qualitatively different spectra, such as photons, which some detector designs are much better at measuring than a broadband $2\nu\beta\beta$ spectrum, even with the inferior statistics. We consider these channels and photon deexcitation of the daughter nucleus in double weak interactions in the next section.
+
+\subsection{Electron Capture, Positron Emission, and Photon Deexcitation}
+
+The simplest non-$2\nu\beta\beta$ double weak channel to consider is double positron emission, where we only need to set $\alpha Z \to -\alpha Z$. Where the physics starts to differ is electron capture: the Fermi function needs to be replaced with one made of bound wavefunctions ($\mathcal{B}_{n',\kappa}$) rather than scattering wavefunctions. Because the energy spectrum is now discrete, we also need to sum over electron shells rather than integrate over a continuum, with the innermost K shell being the most dominant and higher-order L and M shells to be included if there are sufficient statistics to measure their contribution. The rates are given by:
+
+\begin{equation}
+    \begin{split}
+        \Gamma_{EC\beta^+} &= m_e \frac{(G_\beta m_e^2 g_A)^4}{2\pi^5} \frac{1}{m_e^{11}}
+        \int_{0}^{Q + m_e - B_x} \mathrm{d}T_{e_2}
+        \int_{0}^{Q + m_e - B_x- T_{e_2}} \mathrm{d}E_{\nu_1}
+        E_{e_2}^2\beta_{2} E_{\nu_1}^2 E_{\nu_2}^2 F \mathcal{B}_x \mathcal{A}^{2\nu}\;, \\
+        \Gamma_{ECEC} &= m_e \frac{(G_\beta m_e^2 g_A)^4}{2\pi^3} \frac{2-\delta_{x,y}}{m_e^{11}}
+        \int_{0}^{Q + 2m_e - B_x - B_y} \mathrm{d}E_{\nu_1} \;
+        E_{\nu_1}^2 E_{\nu_2}^2 \mathcal{B}_x \mathcal{B}_y \mathcal{A}^{2\nu} \;.
+    \end{split}
+\end{equation}
+
+For every $\beta \to$ EC transition, we multiply by $2\pi^2$ to compensate for the phase-space measure, and we correct for the statistical factor for identical electrons through the Kronecker delta $\delta_{x,y}$ ~\cite{doi1992neutrino}. Now however that the $Q$-values have also changed definition:
+\begin{equation}
+\begin{split}
+    Q^{\beta^{\mp}\beta^{\mp}} &= E_i - E_f - E^* - 2m_e, \\
+    Q^{EC\beta^+}_{x} &= E_i - E_f - E^* + B_{x}, \\
+    Q^{ECEC}_{xy} &= E_i - E_f - E^* + 2m_e + B_{x} + B_{y},
+\end{split}
+\end{equation}
+with $E^*$ the daughter excitation energy ~\cite{ghinescu2026updated}. 
+
+Regarding the kinematics, we need to consider interchanges when summing over shells, such as including K and L shells, resulting in $\Gamma_{KK} + 2\Gamma_{KL} + \Gamma_{LL}$ for ECEC. We also use the $(\tilde{E}_n/E_{K,L})^2$ approximation again here to simplify the practical calculation. We therefore know the photon energies and branching ratios within current model uncertainties, but one thing we have not considered is the angular correlations of the emitted photons, which are often neglected in the literature. An experiment only looking at the K shell can assume isotropy, as the nuclei in the lab frame are, on average, randomly oriented. In practice, the short path length of the photons in many detectors and the demand for high statistics mean that, in BBKING, we will assume the photons are isotropically emitted for these decays.
+
+\section{BSM Channels}
+\label{sec:bsm}
+The BSM literature for many of these channels is massive, and the models are relatively less constrained, as we have not measured them and need to be able to fit a lot of scenarios. We will keep the motivation and discussion of these models short and focus more on how we implement them. This section assumes the reader has already read the SM section.
+
+\subsection{Neutrinoless Channels}
+\label{sec:neutrinoless}
+The most significant BSM channel is the neutrinoless mode. Most quantum fields have positive- and negative-energy solutions, which are associated with particles and antiparticles. For some particles, such as photons, the particle and antiparticle are identical. Neutrinos and electrons are both fermions that obey the Dirac equation; for the latter, we know that there exists an antiparticle called the positron, which has the opposite electric charge. Since the neutrino is neutral, this raises the question of whether we can choose a basis for $\gamma^\mu$ in the Dirac equation such that we only have positive-energy eigenmodes; in other words, that there is no physically distinguishable antineutrino~\cite{lancaster2016quantum}. Majorana answered this question in the affirmative, and one of the few practical ways to probe the existence of such a Majorana mass term is through neutrino--antineutrino annihilation.
+
+This makes $0\nu\beta\beta$ an excellent process to study: the neutrinos originate from the same source, are in close proximity, and we can collect ample target nuclei without ordering beam time or awaiting a rare astronomical event. Part of what makes this process interesting is that it violates lepton-number conservation, an accidental symmetry of the SM, and is associated with the famous Weinberg operator in SMEFT. A complete discussion should also consider Dirac masses, the Schechter--Valle theorem, right-handed neutrinos, sterile neutrinos, and the seesaw mechanism, among other important aspects; however, we leave these topics to the literature~\cite{cirigliano2018neutrinoless}.
+
+One major component of the $0\nu\beta\beta$ decay rate, ignoring some model dependencies for brevity, is its proportionality to $m_{\beta\beta}^2$:
+\begin{equation}
+    m_{\beta\beta} = \left|\sum_i U_{ei}^2 m_i\right|
+\end{equation}
+where $U_{ei}$ are elements of the PMNS matrix and $m_i$ are the neutrino masses. This quantity is distinct from other neutrino mass limits, such as those from KATRIN~\cite{KATRIN2021} or neutrino oscillation experiments, making constraining it a major goal in neutrino phenomenology, especially given the potential for CP violation in the lepton sector due to complex phases. This is a major reason we want to better constrain the uncertainties on the NMEs, potentially using $2\nu\beta\beta$ NME constraints, as the smaller the uncertainty on the NMEs, the better we can constrain $0\nu\beta\beta$.
+
+The decay rate, with $q$ the neutrino momentum, is given by~\cite{ghinescu2026updated}:
+\begin{equation}
+\begin{split}
+    \Gamma^{0\nu} &= m_e \frac{m_{\beta\beta}^2}{m_e^2} g_A^4 \left|M^{0\nu}\right|^2 \frac{G^{0\nu}}{2}\left(1 + K^{0\nu} y_{12}\right), \quad
+    K^{0\nu} = \frac{H^{0\nu}}{G^{0\nu}},\\
+    \{G^{0\nu}, H^{0\nu}\} &= \frac{(G_\beta m_e^2)^4}{32\pi^5 r_N^2 m_e^{11}} \int_{m_e}^{Q + m_e} \mathrm{d}E_{e_1}\,
+    E_{e_1}^2 E_{e_2}^2 \beta_{1} \beta_{2}
+    \{F(E_{e_1}) F(E_{e_2}),\; E(E_{e_1}) E(E_{e_2})\},\\
+    M^{0\nu} &= \frac{r_N m_e^2}{2\pi^2 g_A^2} \sum_n \int \mathrm{d}^3q \, \mathrm{d}^3x \, \mathrm{d}^3y \;
+    e^{i \mathbf{q} \cdot (\mathbf{x} - \mathbf{y})}
+    \frac{\mathcal{A}_f^\dagger J^\mu (\mathbf{x}) \mathcal{B}_n \mathcal{B}_n^\dagger J_\mu (\mathbf{y}) \mathcal{A}_i}{q(q + \tilde{E}_n)}\;.\\
+    \label{eq:neutrinolessmodes1}
+\end{split}
+\end{equation}
+
+With EC and $\beta^+$, there are also neutrinoless modes:
+\begin{equation}
+\begin{split}
+    \Gamma^{0\nu EC\beta^+} &= m_e \frac{m_{\beta\beta}^2}{m_e^2} g_A^4 \left|M^{0\nu EC\beta^+}\right|^2
+    \frac{(G_\beta m_e^2)^4}{8\pi^3 r_N^2 m_e^4}
+    \mathcal{B}_x^2 F E_{e_2}^2 \beta_{2},\\
+    \Gamma^{0\nu ECEC} &= m_e \frac{m_{\beta\beta}^2}{m_e^2} g_A^4 \left|\mathcal{M}^{0\nu ECEC}\right|^2
+    (m_e F')
+    \frac{(G_\beta m_e^2)^4}{8\pi^2 r_N^2 m_e^2}
+    \mathcal{B}_x^2 \mathcal{B}_y^2\;,
+    \label{eq:neutrinolessmodes2}
+\end{split}
+\end{equation}
+with $q$ the neutrino momentum. This interaction can be treated within NEFT just like $2\nu\beta\beta$, although the exact values of the matrix elements for these neutrinoless modes depend on the assumptions of the BSM scenario and the level of precision required. For double electron capture, one typically introduces a Breit--Wigner distribution and notes that, for $\Gamma^{0\nu EC\beta^+}$, the positron is monoenergetic, while for $\Gamma^{0\nu ECEC}$~\cite{blaum2020neutrinoless}, there are no particles in the final state, so one must instead rely on detecting radiation emitted in the process. The term $m_e F'$ contains additional nuclear physics that we will not elaborate on here.
+
+We have already discussed NEFT for $2\nu\beta\beta$ in detail and will only briefly discuss it for $0\nu\beta\beta$, as this interaction requires a loop rather than a tree-level diagram. The matrix element depends on the assumptions made in the BSM scenario and on the desired level of precision. To give a rough sense to the reader, we are dealing with what is initially a loop diagram (see Fig~), similar to $2\nu\beta\beta$, but with the two neutrino lines now forming a propagator:
+\begin{equation}
+\begin{split}
+    i\mathcal{M}^{0\nu} &= -4g_A^2G_\beta^2 U_{ei}U_{ej}\left(\frac{\mu^2 e^{\gamma_E}}{4\pi}\right)^{\epsilon}
+    \int \frac{\mathrm{d}^D q}{(2\pi)^D}\sum_n \frac{1}{3} \mathcal{A}_f^\dagger \frac{i}{E_i - E_{e_1} - v\cdot q - E_n}\\
+    &\quad \times \bar{u}_{e_2}\gamma^i P_L \mathcal{B}_n\frac{i(\slashed{q}+m_{i})\delta_{ij}}{q^2 - m_{i}^2} \mathcal{B}_n^\dagger\gamma^i P_L u_{e_1}^c \mathcal{A}_i
+    \left(1-(e_1 \leftrightarrow e_2)\right)\;,
+\end{split}
+\end{equation}
+where the superscript $c$ denotes charge conjugation, $e^c = C\bar{e}^T$ ($C=i\gamma^2 \gamma^0$), and $D=4-2\epsilon$. The loop integration significantly complicates the calculation, as we are now sensitive to scales ranging from the weak scale down to the nuclear scale~\cite{cirigliano2018neutrinoless}. We also have two mixed nuclear poles to consider, since we can still interchange the electrons, using a similar expansion to the one employed for $2\nu\beta\beta$: $\epsilon^2/(v\cdot q+\tilde{E}_n)^2$ ($|\mathbf{q}|\sim 100\,\mathrm{MeV}$), with $\epsilon=(E_{e_1}-E_{e_2})/2$. Also because this is a bubble diagram it is UV divergent and therefore requires a counterterm diagram for renormalization which we do with dimensional regularization in the reduced minimal subtraction scheme throughout this manual.
+
+The neutrinos are ultra-relativistic, so we can expand in $m_i^2/(v\cdot q)^2 \approx 0$. At leading order, the matrix element vanishes, as can be seen from the Dirac algebra involving $\slashed{q}/q^2$. This is to be expected since both neutrinos are left-handed~\cite{engel2017status}. Consequently, we must retain the next term, $m_{\beta\beta}/q^2$, which does not vanish. We also take the neutrino potential to be in the static limit. Note that $\mathbf{q}$ is typically of order $100\,\mathrm{MeV}$ ($\hbar c\approx 197.3\,\mathrm{MeV\,fm}$), making it significantly larger than the momenta of the emitted leptons.
+
+We also omit the usual $e^{i\mathbf{q}\cdot\mathbf{x}}$ factor (Eq.~\ref{eq:neutrinolessmodes2}), as we have used the impulse approximation for the hadronic current, $J^\mu(\mathbf{x})=-g_A \eta^{\mu i} Y^i \delta^{3}(\mathbf{x})$. This is generally not done in practice, but since the reader must supply their own NME to the program anyway, we adopt this simplification for clarity in the manual. The scale $r_N$ that appears in $0\nu\beta\beta$ is mostly conventional, as many NME calculations include a factor of $r_N$ in their definition to make the final result dimensionless, something we must compensate for. Note that the NME for $0\nu\beta\beta$ tends to be quite different from those of $2\nu\beta\beta$, so using $2\nu\beta\beta$ to constrain $0\nu\beta\beta$ is far from trivial. This is especially true because the closure approximation tends to be used due to the size of $\mathbf{q}$ relative to $\tilde{E}_n$, compared to $2\nu\beta\beta$, where the closure approximation can also be applied but is rather rough.
+
+The reader may be tempted to naively integrate over $\mathrm{d}^3\mathbf{q}$, but $\mathbf{q}$ is nucleus-specific, meaning that we need the NME calculation before performing the integration, i.e., $\mathcal{A}_f^\dagger \mathbf{q}^{-2} \mathcal{A}_i= \langle \mathbf{q}^{-2}\rangle_{fi}$. Squaring the spinor structure $\bar{u}_{e_{1},L} u^c_{e_{2},L}$ yields $2E_{e_1}E_{e_2}(1-\beta_{1}\beta_{2}y_{12})$, and the calculation proceeds similarly to $2\nu\beta\beta$, but with a simpler measure. If we performed a similar Primakoff--Rosen approximation as for $2\nu\beta\beta$, we would find that this decay rate scales as $Q^5$. Thus, while we can expect more signal from isotopes with large $Q$-values, we would also see the $2\nu\beta\beta$ background increase, worsening the signal-to-noise ratio, especially if the detector has poor energy resolution at $Q$.
+
+While $0\nu\beta\beta$ has some aspects that are more complicated than $2\nu\beta\beta$, it is, in practice, a much simpler calculation due to the high velocity of the neutrinos and the fact that we only care about the decay rate rather than the spectrum. The main challenges associated with $0\nu\beta\beta$ are the theoretical uncertainties in the NME models, which already struggle to reproduce $2\nu\beta\beta$, and the question of how best to match the process to higher-energy physics~\cite{Cirigliano2017}.
+
+\subsection{Majoron Emission}
+Another popular BSM scenario is the inclusion of Majorons. We will not discuss the underlying physics, but roughly, the Majoron is the Nambu--Goldstone boson originating from the spontaneous symmetry breaking of lepton-number conservation. It is a significant particle in many leptogenesis models. Compared to $0\nu\beta\beta$, Majoron emission produces a spectrum that would appear as a modification of, for example, the $2\nu\beta\beta$ shape. While there are various models for what this spectrum should look like, we will focus on the popular model in which the Majoron is emitted through neutrino annihilation, with either one or two Majorons being emitted. The spectra we consider are
+
+\begin{equation}
+\begin{split}
+\frac{\mathrm{d}^3 \Gamma_{\chi}^{nm}}{\mathrm{d}E_{e_1}\,\mathrm{d}E_{e_2}\,\mathrm{d}y_{12}}
+&= m_e\frac{\left(G_\beta m_e^2 g_A\right)^4}{64\pi^7 m_e^{11}}
+E_{e_1}^2 E_{e_2}^2 \beta_{1}\beta_{2} E_0^m \left|\langle g_{ee}^M\rangle \right|^{2m}\left|M_{0\nu M}^{(m,n)}\right|^2\\
+&\quad \times \frac{m_e^2}{r_N^2}\, FF
+\left(1+\frac{FF}{EE}y_{12}\right)
+\times
+\begin{cases}
+1, & n=1,\; m=1, \\
+r_n^2, & n=1,\; m=3, \\
+\frac{1}{48\pi^2}\, m_e^{-2}, & n=2,\; m=3, \\
+\frac{1}{840\pi^2}\, m_e^{-6}, & n=2,\; m=7.
+\end{cases}
+\end{split}
+\end{equation}
+
+where $n$ denotes the number of Majorons and $m$ is the spectral index~\cite{kotani1985double}.
+
+\section{Higher Order Corrections}
+\label{sec:corrections}
+This section collects the various corrections we have added to BBKING. Some of these corrections were derived in part by the author, with the work on superallowed decay serving as a reference for which corrections matter most at the percent, per mille, or sub-per mille level. We leave the discussion of precision to Sec.~\ref{sec:howto}.
+\subsection{Vectorial and Tensorial Transitions $0 \to 2$ and $0 \to 1$}
+\label{sec:tensornme}
+In $2\nu\beta\beta$, the electrons can also be emitted in $2^+$ and $1^+$~\cite{haxton1984double}. The latter, $1^+$, is extremely suppressed, and its NME is rarely found in the literature, so we will not consider it. The $2^{+}$ channel's calculation is nearly identical to that of $0^+$, but we need to redefine $A^{2\nu}, B^{2\nu}$ to include the new traceless symmetric tensor NME:
+\begin{equation}
+\begin{split}
+\langle |\mathcal{M}|^2\rangle &\propto \langle|L^i_{11}L^j_{22}-L^i_{12}L^j_{21}|^2\rangle \propto \frac{1}{2}\left(M_{GT}^L-M^{L}_{GT}\right)^2\left(1+\frac{1}{3}\beta_1 \beta_2y_{12}\right)\left(\delta^{is}\delta^{jr}+\delta^{ir}\delta^{js}\right)\\
+&+\left(M_{GT}^K M_{GT}^L-\frac{1}{3}\beta_1\beta_2y_{12}\left(|M_{GT}^{K}|^2+M_{GT}^K M_{GT}^L+|M_{GT}^{L}|^2\right)\right) \delta^{ij}\delta^{rs}\implies\\
+\mathcal{A}^{2\nu}_{2+} &= (M_{GT}^K-M_{GT}^L)^2, \; \mathcal{B}^{2\nu}_{2+}= \frac{1}{3}\mathcal{A}^{2\nu}_{2+}\;. 
+\end{split}
+\end{equation}
+You can see from not multiplying $L^{i} L^jL^{r*} L^{s*}$ with $\delta^{ij}\delta^{rs}/9$ that the tracelessness of $T^{ij}$ is what changes the NME. Although we note that we threw out many terms for the sake of clarity. It is also clear why $\mathcal{A}^{2\nu}_{2+}$ is rather suppressed relative to $0^+$: even if the NME is equal, we know from the $(\tilde{E}_n/E_{K,L})^2$ that $M_{GT}^{K,L}$ are similar, making this tensor contribution in line with a nuclear correction for higher $\xi_{ij}$ values we may consider if the $T_n^{ij}$ NME is available.
+
+\subsection{The Electrostatic Correction}
+\label{sec:electrostatic}
+
+As the good book~\cite{Jackson2012} tells us: ``Field strengths of the order of $10^{11}$--$10^{17}$ V over m exist at the orbits of electrons in atoms, while the electric field at the edge of a heavy nucleus is of the order of $10^{21}$ V over m.''\footnote{Said good book also contains semi-classical treatments of $\beta$ decay and electron capture for those interested.} While one of the first things we learn in particle physics is that the strong force is stronger than the electromagnetic force, the electric field generated by such a dense package of protons is hardly negligible. We will first consider solving for this effect using wavefunctions, and then the field-theoretic method, as mentioned in Sec.~\ref{sec:singlebeta}.
+
+We need the charge and current densities, for which we need the wavefunction obtained from the Dirac equation, as double beta decays are in the relativistic regime. This can be done analytically for a point source model~\cite{rose1961relativistic, greiner1990relativistic, LittlejohnDiracNotes}, but this is an overly simplified model of the nucleus for precision work, and we will need to use numerical methods, as discussed in~\cite{behrens1982electron, salvat1995accurate}.
+
+We need scattering wavefunctions for free electrons, and bound wavefunctions for electron capture. The former are normalized with respect to their asymptotic limit as $|\mathbf{p}|r \to \infty$, so we need to divide the charge and current densities by those of the free field to get rid of convention dependence. The latter are normalized to unity, and we note that because we are in the relativistic regime, the energies depend on both the Dirac angular momentum $\kappa$ and the quantum number $n$. With $\kappa$ taking into account the spin-half nature of the electron ($J=L+S$), which is not done in the non-relativistic Schrödinger equation, this means we need to use spinor spherical harmonics rather than regular spherical harmonics, which can be related quite simply.
+
+We also make perform the spherical symmetry approximation, $V(\mathbf{r})=V(|\mathbf{r}|)$. This is a decent approximation in many nuclear processes, with the exception of extremely high-precision science channels such as superallowed $\beta$ decay. We therefore only need to solve for the radial component of the wavefunction. The spherical harmonics and quantum numbers are defined as:
+
+\begin{equation}
+\begin{split}
+    \mathcal{K} &= \begin{pmatrix}-(J^2-L^2+1/4)I_2 &0\\0& (J^2-L^2+1/4)I_2\end{pmatrix},\; \kappa =(l-j)(2j+1)\\
+    \mathcal{Y}_{jm_j}^l&=\sum_{m_s\in\{-1/2,1/2\}} \langle l,1/2,m_j-m_s|j,m_j\rangle\,Y_{l,m_j-m_s}(\hat{\mathbf{r}})\, \chi_{m_s},\\
+    \mathcal{Y}_{j,m_j}^{j-1/2}&= \frac{1}{\sqrt{2j}}\begin{pmatrix} \sqrt{j+m_j}Y_{j-1/2,m_j-1/2} \\ \sqrt{j-m_j}Y_{j-1/2,m_j+1/2}\end{pmatrix},\;
+    \chi_{1/2}=\begin{pmatrix}1\\0\end{pmatrix},\\\;\mathcal{Y}_{j,m_j}^{j+1/2}&= \frac{1}{\sqrt{2(j+1)}}\begin{pmatrix} -\sqrt{j-m_j+1}Y_{j+1/2,m_j-1/2}\\ \sqrt{j+m_j+1}Y_{j+1/2,m_j+1/2}\end{pmatrix} , \;\chi_{-1/2}=\begin{pmatrix}0\\1\end{pmatrix},\\
+    \Psi_{\kappa} &= \frac{1}{r}\begin{pmatrix}
+        g_\kappa (r)\mathcal{Y}_{j,m_j}^{j-1/2} \\ i f_\kappa (r)\mathcal{Y}_{j,m_j}^{j+1/2} 
+    \end{pmatrix}\;.
+\end{split}
+\end{equation}
+
+We have factored out $r$ in order to cancel the $r^2$ spherical coordinates Jacobian. Because non-zero orbital angular momenta are suppressed, we perform a partial wave expansion \cite{kotani1985double}:
+\begin{equation}
+\begin{split}
+    \psi^S &= \begin{pmatrix}
+        g_{-1}\chi\\
+        \left(\sigma \cdot \hat{\mathbf{p}}\right)f_{1}\chi
+    \end{pmatrix},\;\psi^{P_{1/2}} = i\begin{pmatrix}
+        g_{1}\left(\hat{\mathbf{r}}\cdot \sigma\right)\left(\hat{\mathbf{p}}\cdot \sigma\right)\chi\\
+        f_{-1}\left(\hat{\mathbf{r}}\cdot \sigma\right)\chi
+    \end{pmatrix},\\
+    \;\psi^{P_{3/2}} &= i\begin{pmatrix}
+        g_{-2}\left(3 \left(\hat{\mathbf{r}}\cdot \hat{\mathbf{p}}\right)-\left(\hat{\mathbf{r}}\cdot \sigma\right)\left(\hat{\mathbf{p}}\cdot \sigma\right)\right)\chi\\
+        f_{2}(3 \left(\hat{\mathbf{r}}\cdot \hat{\mathbf{p}}\right)\left(\hat{\mathbf{p}}\cdot \sigma\right)-\left(\hat{\mathbf{r}}\cdot \sigma\right))\chi
+    \end{pmatrix}\;.
+\end{split}
+\end{equation}
+
+To give a concrete example of a Fermi function, we consider the popular Dirac-Coulomb solution for which we need the free wavefunction to normalize it.
+\begin{equation}
+\begin{split}
+    g_{\kappa} &= \sqrt{\frac{\pi}{2}}\,x\,j_{|\kappa|}(x),\quad
+    f_{\kappa} = \sqrt{\frac{\pi}{2}}\,\,\frac{|\mathbf{p}|}{E_e+m_e}\,x\,j_{|\kappa|-1}(x)
+\end{split}
+\end{equation}
+with $x = |\mathbf{p}|r$. When we turn on the Coulomb potential,
+\begin{equation}
+\begin{split}
+    A_\kappa &= S_{\kappa,Z}\,\frac{\left|\Gamma\!\left(S+i\eta \right)\right|}{\Gamma(2S+1)}\,e^{-\pi \eta /2}\,(2x)^S,\quad
+    \nu = \arg\!\left(\alpha Z (E_e+m_e)-i (\kappa+S)|\mathbf{p}_e|\right),\\
+    F_\kappa &= (S-i\eta)\, e^{-i x+i\nu }\, {}_1F_1\!\left(S+1-i\eta, 2S+1,2 i x\right),\\
+    g_{\kappa} &= A_\kappa \,\Re(F_\kappa),\quad
+    f_{\kappa} = A_\kappa \sqrt{\frac{E_e-m_e}{E_e+m_e}}\, \Im(F_\kappa)
+\end{split}
+\end{equation}
+with $\nu$ the Dirac–Coulomb phase shift, and where $S_{\kappa,Z}=-1$ if both $\kappa<0$ and $Z<0$, otherwise it is unity. Note that the RADIAL documentation derives a more general expression including the regular and irregular solution which are necessary to span a complete set and solve for an arbitrary potential. For the bound states we have
+\begin{equation}
+\begin{split}
+    E_{n\kappa} &= \frac{m_e}{\sqrt{1+\left(\frac{\alpha Z}{n'+S}\right)^2}},\;n' = n-|\kappa|\\
+    B_{n\kappa} &= \frac{\kappa}{|\kappa|\,\Gamma(2S+1)}\sqrt{\frac{|\mathbf{p}|^3 \Gamma(2S+1+n')}{n'!\,2m_e^2 (\alpha Z)\left(\alpha Z-\kappa \frac{|\mathbf{p}|}{m_e}\right)}},\\
+    J_{\pm} &= n'\, _{1}F_1(1-n',2S+1,2 x)\pm\left(\kappa-\alpha Z  \frac{m_e}{|\mathbf{p}|}\right)\, _{1}F_1(-n',2S+1,2 x),\\
+    g_{\kappa n} &= B_{n\kappa}\sqrt{\frac{E_{n\kappa}+m_e}{m_e}}(2x)^S e^{-x} J_{+},\;
+    f_{\kappa n} = B_{n\kappa}\sqrt{\frac{-E_{n\kappa}+m_e}{m_e}}(2x)^S e^{-x} J_{-}
+\end{split}
+\end{equation}
+where the momentum is strictly imaginary, $|\mathbf{p}|=\sqrt{m_e^2-E_{n\kappa}^2}$. Both free and bound states can be substantially simplified if a $\kappa$ is set, which in most cases is $\kappa=-1$.
+
+To obtain the S-wave Fermi functions, we use
+\begin{equation}
+    F = \frac{\left(g_{-1}^2 + f_{+1}^2\right)_{V\neq 0}}{\left(g_{-1}^2 + f_{+1}^2\right)_{V=0}},\qquad
+    E = \frac{1}{\beta}\frac{\left(2g_{-1}f_{+1}\right)_{V\neq 0}}{\left(g_{-1}^2 + f_{+1}^2\right)_{V=0}},\qquad
+    \mathcal{B}_X = \frac{g_{X}^2+f_{X}^2}{4\pi m_e^2}\;.
+\end{equation}
+where, for $|\mathbf{p}|r\sim 0$, we obtain the classical solution, including $F(Z,E_e)\approx E(Z,E_e)$. However, note that we have defined $E$ in such a way that we factored out $\beta$. This is because this term pops up when $Z=0$ (definition of charge density). Factoring it so that $F=E$ in the $Z=0$ limit leaves us with the more accurate expression:
+\begin{equation}
+    E(Z,E_e) = F(Z,E_e) \frac{1}{\kappa}
+    \sqrt{\frac{(\kappa E_e)^2-S^2m_e^2}{E_e^2-m_e^2}}\;.
+\end{equation}
+With the Fermi function itself given by:
+\begin{equation}
+    F(Z,E_e) =
+    \left(\frac{\Gamma (2 k+1)}{\Gamma (k) \Gamma (2 S+1)}\right)^2
+    \frac{\exp(\pi\eta)(k+S)(2x)^{2(S-k)}
+    |\Gamma(S+i\eta)|^2}{2k}\;,
+\end{equation}
+with $k=|\kappa|$, although for most purposes setting $\kappa =-1$ to simplify the expression is advised.
+
+Now that we have the point particle approximation, we need to discuss some of its pathologies. First of all, it does not behave properly as $Z\alpha$ tends to 1, making it suspect for particularly heavy nuclei like uranium. The collapse of this wavefunction model at $Z\alpha>1$ is referred to as the supercritical vacuum~\cite{LittlejohnDiracNotes} and is associated with the strong electric field producing particle--antiparticle pairs. This happens in other wavefunction treatments as $Z$ gets large, and the best way to treat it is to start using field theory to deal with the powerful electric field. An approach which also allows us to calculate a hard contribution correction \cite{Hill2024} which is where the low energy wavefunction theory and field theory start deviating as is expected in EFTs.
+
+There is also an IR divergence, which becomes apparent when performing an $|\mathbf{p}|r\to\infty$ expansion of the wavefunction with the potential turned on. This produces a pathological $\eta\ln(|\mathbf{p}|r)$ phase shift because the potential $V(r)$ tends to zero too slowly; the electron feels the nuclear field even in the asymptotic limit. This is a wavefunction example of an infrared divergence, which in field theories is resolved through things like the KLN theorem and renormalization. Specifically, when solving for the first-order loop corrections, we find $\ln{\mu^2/(4\mathbf{p^2})}$, which we consider to be regulating the IR-divergent Fermi function with $\mu \propto r_N^{-1}$, produces the same term as is found in the wavefunction approach, as pointed out by Weinberg \cite{weinberg1995quantum}. This logarithm additionally produces the $Z \alpha$ contribution at first order via the $\pi$-enhancement, as the log is originally found to have a negative argument $\lim_{\delta\to 0^+}\ln{-x+i\delta}=\ln{x}+i \pi$, producing the linear $Z\alpha$ in the EFT that one can also find from expanding the wavefunction Coulomb correction along $Z\alpha$.
+
+The Fermi function, which uses electrostatics, can therefore be treated in EFT as a resummed set of $(Z\alpha)^n$ diagrams, with the non-static radiative corrections done separately, a scheme that is often implied to separate the scales and ensure better convergence of the radiative corrections. In Sec.\ref{sec:radiative} we will discuss the $\alpha$ correction briefly for double beta decay, which requires some additional treatment from the single $\beta$ decay case.
+
+To conclude, the Fermi function for a point particle in field theory is given by
+\begin{equation}
+    F = \frac{4S}{(1+S)^2}
+    \frac{2(S+1)}{\Gamma(2S+1)^2}
+    \left|\Gamma(S+i\eta)\right|^2 e^{\pi\eta}
+    \left(\frac{2|\mathbf{p}|}{\mu}e^{\frac{1}{2}-\gamma_E}\right)^{2(S-1)}
+\end{equation}
+with $\mu = e^{\frac{1}{2}-\gamma_E}/r_N$ if we wish to match to the hard cutoff found in the wavefunction approach. The term $4S/(1+S)^2\approx 1-(\alpha Z/2)^4$ is the new hard contribution. To deal with the $r_N$ dependence in BBKING, we will simply go back to the numerical wavefunction approach, where adding a finite size to the nucleus already regulates away the IR pole, allowing us to take $r_N\to0$.
+
+We should also consider how one would derive the current density using something like FeynCalc, as we modifying the spinor to include the $Z$ affected radial wavefunctions. This can thankfully be done at the matrix element squaring step of the calculation through modifying the completeness relation:
+\begin{equation}
+    \sum u\bar{u}=F(Z,E_e) (\gamma^0E + m_e) - E(Z,E_e)\boldsymbol{\gamma}\cdot\mathbf{p}_e\;.
+\end{equation}
+
+\subsection{Fermi Contribution}
+\label{sec:fermi}
+To include the Fermi interaction, we simply need to add the same vector current that we used for single $\beta$ decay, with the main effect being to modify the values of $\mathcal{A}^{2\nu}$ and $\mathcal{B}^{2\nu}$. Compared to single $\beta$ decay, this generates $g_V g_A$ mixing terms at the level of $i\mathcal{M}$ in addition to $\langle|\mathcal{M}|^2\rangle$. These correspond to the VA and AV transitions, while VV is the double Fermi contribution and AA is the double Gamow--Teller contribution. The AV and VA transitions drop out due to angular-momentum selection rules: $V$ connects $0^+$ to $0^+$ states, while $A$ interactions connect $0^+$ to $1^+$ states or vice versa. The modifications are therefore
+\begin{equation}
+\begin{split}
+    \mathcal{A}^{2\nu}
+    &= \frac{1}{3}\left(
+        \left|M_{GT}^K\right|^2
+        + \left|M_{GT}^L\right|^2
+        + M_{GT}^K M_{GT}^L
+    \right) \\
+    &- \frac{g_V^2}{g_A^2}(M_F^{K} M_{GT}^L + M_F^L M_{GT}^K)
+    + \frac{g_V^4}{g_A^4}
+    \left(|M_F^K|^2-M_F^KM_F^L+|M_F^L|^2\right),\\
+    \mathcal{B}^{2\nu}
+    &= \frac{1}{9}\left(
+        2\left|M_{GT}^K\right|^2
+        + 2\left|M_{GT}^L\right|^2
+        + 5M_{GT}^K M_{GT}^L
+    \right)\\
+    &- \frac{g_V^2}{g_A^2}(2M_F^{L} M_{GT}^L +  2M_F^K M_{GT}^K+M_F^{K} M_{GT}^L +  M_F^L M_{GT}^K)
+    + \frac{g_V^4}{g_A^4}M_F^K M_F^L,\\
+    M_F^{K,L}
+    &= \sum_n\frac{F_n\tilde{E}_n m_e}{\tilde{E}_n^2-E_{K,L}^2},\qquad
+    F_n =\mathcal{A}_f^\dagger T^+\mathcal{B}_n\mathcal{B}_n^\dagger T^+\mathcal{A}_i.
+\end{split}
+\end{equation}
+Here, the intermediate states $\mathcal{B}_n$ have angular momentum and parity $0^+$, rather than $1^+$ as in Gamow--Teller transitions. Because the intermediate states differ, we can expand $(\tilde{E}_n/E_{K,L})^2$ for the Fermi term separately and only keep the leading term to keep our model simply.
+
+\subsection{The Double Sirlin Function}
+\label{sec:radiative}
+The order $\alpha$ radiative corrections were done in the past by gluing together two single $\beta$ decay radiative corrections, but this ignores the electron-electron repulsion, the interference between real emission diagrams of electrons one and two, and the $\mathcal{B}_n$ nuclear structure corrections of the new diagrams that are absent in single $\beta$ decay.
+
+The derivation of the result is given in detail in~\cite{DeVries2026, de2026radiative}, with the Sirlin function given by:
+\begin{align}
+&\frac{\mathrm{d}^3 G^{2\nu}_\alpha}{\mathrm{d}\hat{T}_{ee}\, \mathrm{d}\hat{T}_d\, \mathrm{d} y_{12}} = \frac{\mathrm{d}^3 G^{2\nu}_{0}}{\mathrm{d}\hat{T}_{ee}\, \mathrm{d}\hat{T}_d\, \mathrm{d} y_{12}} g(\hat{T}_{ee},\hat{T}_d,y_{12}) \nonumber \\ 
+&g(\hat{T}_{ee},\hat{T}_d,y_{12})= \Bigg\{ 6\frac{w_1}{\beta_1}+6\frac{w_2}{\beta_2}-8\frac{w_1^2}{\beta_1}-8\frac{w_2^2}{\beta_2}-\frac{8}{\beta_1}\text{Li}_2{\left(\frac{2\beta_{1}}{1+\beta_{1}}\right)}-\frac{8}{\beta_2}\text{Li}_2{\left(\frac{2\beta_{2}}{1+\beta_{2}}\right)}\nonumber\\
+&\quad+2\frac{1+\beta_{12}^2}{\beta_{12}}\left(w_{12}^2+\text{Li}_2{\left(\frac{2\beta_{12}}{1+\beta_{12}}\right)}-\frac{\pi^2}{2}\right)\nonumber  \\
+&\quad+2\left(\ln{\left(\frac{m_e^2}{4E_0^2}\right)}+\frac{137}{30}\right)\left(3-2 \left(\frac{w_1}{\beta_1}+\frac{w_2}{\beta_2}\right)+\frac{1+\beta_{12}^2}{\beta_{12}}w_{12}\right)\nonumber\\
+&\quad -\frac{4m_e^2}{\mathcal{A}_0 E_{e_1}E_{e_2}}\left(\beta_{12}w_{12}+\frac{w_1 E_{e_2}}{\beta_{1}E_{e_1}}+\frac{w_2 E_{e_1}}{\beta_{2}E_{e_2}}\right)+I_{\epsilon} +3 \ln{\left(\frac{\mu^2}{m_e^2}\right)}\nonumber \\
+&\quad -\frac{E_0}{\mathcal{A}_0}\Bigg[\frac{1-\frac{\beta_2}{\beta_1}y_{12}}{E_{e_1}}+\frac{1-\frac{\beta_1}{\beta_2}y_{12}}{E_{e_2}} +\frac{E_0}{21 E_{e_1}E_{e_2}}\left(2-\frac{E_{e_1}E_{e_2}}{m_e^2}\left(\frac{\beta_1}{\beta_2}+\frac{\beta_2}{\beta_1} -2 \beta_1\beta_2\right)y_{12}\right) \nonumber \\
+&\quad-\frac{w_1}{3\beta_1 E_{e_1}}\left(2+\frac{m_e^2}{E_{e_1}E_{e_2}}-\left(3-\beta_{1}^2\right)\frac{\beta_2}{\beta_1}y_{12}+\frac{E_0}{7E_{e_1}}\left(1-y_{12}\frac{\beta_2}{\beta_1}\right)\right) \nonumber \\
+&\quad-\frac{w_2}{3\beta_2 E_{e_2}}\left(2+\frac{m_e^2}{E_{e_1}E_{e_2}}-\left(3-\beta_{2}^2\right)\frac{\beta_1}{\beta_2}y_{12}+\frac{E_0}{7E_{e_2}}\left(1-y_{12}\frac{\beta_1}{\beta_2} \right)\right)\Bigg]\Bigg\}\,.
+\end{align}
+With $w=\tanh^{-1}{\beta}$ the rapidity, $\mathcal{A}_0=1-\beta_1 \beta_2 y_{12}$, $\beta_{12}$ the $y_{12}$-dependent velocity, and $I_{\epsilon}$ a large function from the interference of the real emission diagrams of electrons one and two.
+
+You may notice an additional 't Hooft parameter dependence. Because the static contribution is resummed, we do not necessarily have to fix it for the separate radiative scale as well. However, we note that the $g_V$ value, even if $F_n\approx 0$, is no longer equal to its bare value, meaning we need to add its radiative corrections as well, which will kill the $\mu$ dependence. This can be seen from the more corrections we apply to the differential phase space factors:
+\begin{align}
+\frac{\mathrm{d} G^{2\nu}_0}{\mathrm{d}\epsilon\, \mathrm{d}\Delta\, \mathrm{d} y_{12}  }  \mapsto  g_V^4 \frac{\mathrm{d} G^{2\nu}_0}{\mathrm{d} \epsilon\, \mathrm{d}\Delta\, \mathrm{d} y_{12}  } + \frac{\alpha}{2\pi} \frac{\mathrm{d} G^{2\nu}_\alpha}{\mathrm{d} \epsilon\, \mathrm{d} \Delta\, \mathrm{d} y_{12}  }\,, 
+\end{align}
+
+In the aforementioned papers, we found that these expressions, which are strictly only applicable for leading order $(\tilde{E}_n/E_{K,L})^2$, can be applied to all phase space factors, as for typical large $\tilde{E}_n$ values, the error introduced by this is relatively negligible. The full expression is much too large and computationally expensive to include, so we will keep to this approximation of the Sirlin function in BBKING.
+
+\subsection{Pionic and Weak Magnetic Corrections}
+\label{sec:chiral}
+Nucleons are not point particles, and for precision, we cannot treat them as such~\cite{el20252nubetabeta}. At leading order in chiral perturbation theory, we need to consider the exchange of pions between the nucleons, producing a chiral potential, and weak magnetism. We currently do not have $y_{12}$ dependence:
+\begin{equation}
+    \Gamma = \ln(2)\,G_0^{2\nu} g_A^4 M_{GT-1}^2\Delta_0\left(1+\xi_{31}\frac{\Delta_2}{\Delta_0} \frac{G_2^{2\nu}}{G_0^{2\nu}}+\frac{1}{3}\xi_{31}^2 \frac{G_{22}^{2\nu}}{G_0^{2\nu}}+\left(\frac{1}{3}\xi_{31}^2+\frac{\Delta_2}{\Delta_0}\xi_{51}\right) \frac{G_4^{2\nu}}{G_0^{2\nu}}+\frac{G_M^{2\nu}}{G_0^{2\nu}}\right)
+\end{equation}
+The effects of weak magnetism can be easily added, while those of pion exchange require new NMEs that may not always be available. In practice, weak magnetism makes little difference to the decay rate relative to the change in spectral shape, while the opposite is true for pion exchange. Within the Simkovic description, we can include these chiral effects by modifying the NME and $\xi_{ij}$ values accordingly. Specifically, for weak magnetism, because it includes lepton energy dependence, the calculation of an additional phase space factor $G_M^{2\nu}$ is required, with
+\begin{equation}
+    \begin{split}
+        \Delta_0 &=1+ \frac{4}{g_A^2}\frac{3\epsilon_{GT}-\epsilon_F}{M_{GT-1}}-\frac{2g_M}{3m_Ng_A}(Q+2m_e)\\
+        \Delta_2 &=1+\frac{2}{g_A^2}\frac{3\epsilon_{GT}-\epsilon_F}{M_{GT-1}} \\
+        \mathrm{d}G_M&=\mathrm{d}G_0\times \frac{2g_M}{3m_N g_A}\frac{(E_{e_1}+E_{e_2})(2E_{e_1}E_{e_2}-m_e^2)}{E_{e_1}E_{e_2}} 
+    \end{split}
+\end{equation}
+With $g_M$ the weak-magnetic coupling, which has recently been measured for single neutron decay, $m_N$ the nucleon mass, and $\epsilon_{F,GT}$ chiral-potential-dependent terms.
+
+\subsection{Atomic Field Theory}
+\label{sec:atomic}
+In Sec.~\ref{sec:electrostatic} and \ref{sec:radiative}, we mostly considered radiative corrections coming from the electric field generated by the nucleus. This is appropriate because the electron cloud surrounding the nucleus is at a relatively lower energy scale. However, because the number of protons equals the number of electrons in neutral atoms, we still need to consider its influence for precision.
+
+One way to perform this calculation that has caught on is to use a finite-size nucleus with Thomas--Fermi-style screening. The fermions exert an outward pressure that counteracts any attraction, in the same way that the Sun is in hydrostatic equilibrium between outward pressure and gravity. The nucleus itself is modelled as a solid sphere rather than a point to regulate the $r_N \to 0$ divergence, assuming a mostly uniform internal density profile. The potential is
+
+\begin{equation}
+    \begin{split}
+    V_0(r) &= -\alpha Z\frac{1}{r}\left(1-\frac{(r-r_N)^2(r+2r_N)}{2r_N^3}\theta(r_N-r)\right)\\
+    \phi''(x) &= \phi^{3/2}(x)/\sqrt{x} 
+    \text{ and } \left(\frac{2\pi}{3}\right)^{2/3}\frac{x}{2m_e \alpha Z^{1/3}} = r \to V(r) = \left(V_0(r)+\frac{2\alpha}{r}\right)\phi(r)-\frac{2\alpha}{r}
+    \end{split}
+\end{equation}
+where $\phi(0)=1$, $\lim_{x\to \infty}\phi(x)=0$, $x = r$ with $b=1/2(2\pi/3)^{2/3}/(m_e \alpha Z^{1/3})$. The Thomas--Fermi screening makes it so that once the electron is far away from the nucleus, it will feel a charge $Z=2$ from the cloud. An atomic EFT can therefore be considered identical to NEFT, but with an additional electron field that interacts with the outgoing $\beta$ particle and modifies the potential. We see that this work can be done properly using the wavefunction formalism, so we do not feel a need to introduce a Lagrangian for it yet.
+
+On its own, this is a large improvement over the single-point corrections, although Dirac--Hartree--Fock--Slater (DHFS) is preferred for the screening model, as Thomas--Fermi is extremely simplified. With screening, we include the effect of the atomic cloud's electric field on top of that of the nucleus. However, we did not consider the scenario of the $\beta$ electron scattering off a bound electron. Electrons are identical particles, so the only thing that is suppressing this type of exchange correction is the $\beta$ particle's wavefunction not being identical to that of the bound electron. Diagrammatically, this is the nuclear field sending an electron to the atomic cloud field, with a photon being exchanged between a bound electron inside the cloud and the outgoing electron. One channel has this just being virtual repulsion, while the other channel has the two electrons switching places in the end, like the $t$ and $u$ channels in Møller scattering. In contrast, though, neither electron is asymptotic, meaning we need diagram resummation for practical calculations. Something that has been done for the Fermi function~\cite{Hill2024}, but not for this specific scenario. In addition, while there are analytical solutions available, there is nothing at the level of ubiquity of the Fermi function for exchange corrections. So, relying on old-fashioned perturbation theory to solve this problem, we multiply the differential decay rate by
+\begin{equation}
+    1+\eta^{T} = f_s(2T_s+T_s^2)+\ldots\;,\; f_s=\frac{g_{-1}'^2}{g_{-1}'^2+f_{+1}'^2}\;,\; T_{s}=\sum_n T_{ns} =\frac{\bra{\psi_{E s}'}\ket{\psi_{ns}}}{\bra{\psi'_{ns}}\ket{\psi_{ns}}}\frac{g_{n,-1}'}{g_{-1}'} \;.
+\end{equation}
+With $\ldots$ representing the higher modes ($P$, $D$, etc.), and subscript $n$ implying bound states.
+
+We also consider the difference in atomic cloud shape before and after decay, $Z$ to $Z+2$. The intermediate $Z+1$ configuration is short-lived due to it being virtual.
+\section{Nuclear Models}
+\label{sec:nuclear_models}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\section{How to use BBKING}
+\label{sec:howto}
+\subsection{The BBKING Pipeline}
+\subsection{Precision Review}
+\subsection{FAQ}
+
+
+\bibliographystyle{unsrt}
+\bibliography{citations}
+
+\end{document}
