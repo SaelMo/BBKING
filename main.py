@@ -12,7 +12,6 @@ import helpers.electromagnetics.radiative_corrections as rad
 import helpers.integrand as int
 import helpers.io.input as input
 import helpers.io.output as output
-import helpers.io.plot_generator as plots
 import helpers.nuclear.nuclear_chiral as chiral
 import helpers.nuclear.nuclear_models as nmodel
 import helpers.nuclear.nuclear_radius as nuc_rad
@@ -321,13 +320,14 @@ def setup_integrand(
         cnf["output_mode"],
         radiative=radiative,
         weak_magnetism=cnf["weak_magnetism"],
-        exchange = exchange
+        exchange=exchange,
+        kappa_wm=cnf["kappa_wm"],
     )
 
     return G, H
 
 
-def main() -> list[dict | np.ndarray]:
+def main():
     """Run the configured BBKING calculation and write its output files.
 
     Returns
@@ -361,44 +361,84 @@ def main() -> list[dict | np.ndarray]:
     print("Finished setting up nuclear input. Setting up electromagnetic model...")
     F, E, radiative, exchange = setup_electromagnetic(cnf, energy)
     print("Finished setting up electromagnetic model. Setting up integrand...")
-    G, H = setup_integrand(
-        cnf,
-        energy,
-        F,
-        E,
-        radiative,
-        exchange,
+    modes = set(cnf["output_mode"])
+    need_scalars = bool(modes & {"T1/2", "Gamma", "PSFs", "ang_cor"})
+    need_G = bool(
+        need_scalars
+        or modes & {"dGamma/dTee_normalised", "dG/dTee_normalised"}
     )
-    dGamma_dTee = int.spectrum_Tee(
-        Tee / cnf["Q"],
-        cnf["gA"],
-        cnf["MGT1"],
-        cnf["Q"],
-        energy,
-        F,
-        cnf["nuclear_order"],
-        xi31=cnf.get("xi31", 0.0),
-        xi51=cnf.get("xi51", 0.0),
-        E=E,
-        radiative=radiative,
-        exchange = exchange,
-        delta0=cnf["delta0"],
-        delta2=cnf["delta2"],
-        kappa_wm=cnf["kappa_wm"],
+    G: dict[str, float] = {}
+    H: dict[str, float] = {}
+    if need_G:
+        G, H = setup_integrand(
+            cnf,
+            energy,
+            F,
+            E,
+            radiative,
+            exchange,
+        )
+
+    dG_spectra = None
+    if modes & {"dG/dTee", "dG/dTee_normalised"}:
+        dG_spectra = int.spectrum_G_Tee(
+            Tee / cnf["Q"],
+            cnf["Q"],
+            energy,
+            F,
+            cnf["nuclear_order"],
+            xi31=cnf.get("xi31", 0.0),
+            xi51=cnf.get("xi51", 0.0),
+            E=E,
+            radiative=radiative,
+            exchange=exchange,
+            delta0=cnf["delta0"],
+            delta2=cnf["delta2"],
+            kappa_wm=cnf["kappa_wm"],
+            weak_magnetism=cnf["weak_magnetism"],
+        )
+
+    need_rate_spectrum = bool(
+        modes & {"dGamma/dTee", "dGamma/dTee_normalised"}
     )
+    dGamma_dTee: np.ndarray | None = None
+    if need_rate_spectrum:
+        if dG_spectra is not None:
+            dGamma_dTee = (
+                np.log(2.0)
+                * cnf["gA"] ** 4
+                * cnf["MGT1"] ** 2
+                * dG_spectra["total"]
+            )
+        else:
+            dGamma_dTee = int.spectrum_Tee(
+                Tee / cnf["Q"],
+                cnf["gA"],
+                cnf["MGT1"],
+                cnf["Q"],
+                energy,
+                F,
+                cnf["nuclear_order"],
+                xi31=cnf.get("xi31", 0.0),
+                xi51=cnf.get("xi51", 0.0),
+                E=E,
+                radiative=radiative,
+                exchange=exchange,
+                delta0=cnf["delta0"],
+                delta2=cnf["delta2"],
+                kappa_wm=cnf["kappa_wm"],
+            )
 
     print("Finished setting up integrand. Computing observables...")
-    plots.save_config(cnf)
 
-    plots.save_scalars(cnf, G, H)
-    plots.save_spectrum(
-        cnf,
-        Tee,
-        dGamma_dTee,
-        normalise=True,
-        G=G,
-    )
-    # plots.plot_spectrum(cnf, Tee, dGamma_dTee, G, normalise=True)
+    output.save_config(cnf)
+
+    if need_scalars:
+        output.save_scalars(cnf, G, H)
+    if dG_spectra is not None:
+        output.save_G_spectrum(cnf, Tee, dG_spectra, G=G)
+    if dGamma_dTee is not None:
+        output.save_spectrum(cnf, Tee, dGamma_dTee, G=G)
 
     # cleaning up temporary folder o
     # if Path(const.out_dir).is_dir(): shutil.rmtree(const.out_dir)
@@ -407,17 +447,21 @@ def main() -> list[dict | np.ndarray]:
         output.remove_temp_dir()
     print("BBKING has completed successfully.\n")
 
-    print(int.half_life(int.decay_rate(G,
-        gA=cnf["gA"],
-        MGT=cnf["MGT1"],
-        xi31=cnf["xi31"],
-        xi51=cnf["xi51"],
-        delta0=cnf["delta0"],
-        delta2=cnf["delta2"],
-        kappa_wm=cnf["kappa_wm"],
-    )))
-
-    return [cnf, energy, F, E]
+    if "T1/2" in modes:
+        print(
+            int.half_life(
+                int.decay_rate(
+                    G,
+                    gA=cnf["gA"],
+                    MGT=cnf["MGT1"],
+                    xi31=cnf["xi31"],
+                    xi51=cnf["xi51"],
+                    delta0=cnf["delta0"],
+                    delta2=cnf["delta2"],
+                    kappa_wm=cnf["kappa_wm"],
+                )
+            )
+        )
 
 
 if __name__ == "__main__":

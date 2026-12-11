@@ -3,21 +3,19 @@
     "output_folder": "./BBKING_output",
     "output_mode": ["T1/2", "dGamma/dTee"],
     "interaction": "2nbb",
-    "nuclear_model": "NSM_menen_2018",
+
     "proton_number": 32,
     "nucleon_number": 76,
     "rN": "empirical",
+
+    "nuclear_model": "NSM_menen_2018",
     "nuclear_order": 2,
     "electrostatic_model": "DHFS",
-    "kappa": -1,
-    "energy_bin_width": 0.001,
     "full_pr": false,
-    "radiative_correction": true,
-    "mu": false,
-    "pion_exchange": true,
-    "weak_magnetism": true,
-    "double_fermi": true,
-    "hard_radcorr": false,
-    "debug": false,
+
+    "radiative_correction": false,
+    "pion_exchange": false,
+    "weak_magnetism": false,
+    "double_fermi": false,
     "exchange_correction": true
 }
