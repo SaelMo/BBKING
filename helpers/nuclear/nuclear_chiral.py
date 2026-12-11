@@ -3,6 +3,7 @@
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from helpers.constants import Fpi, gM, gV, me, mN
 
@@ -83,25 +84,27 @@ def chiral_pion_nmes(cnf: dict) -> dict:
         ) from None
 
 
-def A_wm(Ee1: np.ndarray, Ee2: np.ndarray, cnf: dict) -> np.ndarray:
-    """Evaluate the energy-dependent weak-magnetism correction kernel.
+def A_wm(Ee1: ArrayLike, Ee2: ArrayLike, kappa_wm: float) -> np.ndarray:
+    """Evaluate the coefficient-weighted weak-magnetism correction kernel.
 
     Parameters
     ----------
     Ee1, Ee2 : array-like
         Total electron energies in MeV.
-    cnf : dict
-        Configuration containing ``gA`` and ``gM``.
+    kappa_wm : float
+        Weak-magnetism coefficient, zero when the correction is disabled.
 
     Returns
     -------
     numpy.ndarray
-        Correction values ``2*gM/(3*mN*gA) * (Ee1 + Ee2) *
+        Correction values ``kappa_wm * (Ee1 + Ee2) *
         (2*Ee1*Ee2 - me**2)/(Ee1*Ee2)``.
     """
-    return (
-        2 * gM / (3 * mN * cnf["gA"]) * (Ee1 + Ee2) * (2 * Ee1 * Ee2 - me**2) / (Ee1 * Ee2)
-    )
+    electron_1 = np.asarray(Ee1, dtype=float)
+    electron_2 = np.asarray(Ee2, dtype=float)
+    return kappa_wm * (electron_1 + electron_2) * (
+        2 * electron_1 * electron_2 - me**2
+    ) / (electron_1 * electron_2)
 
 
 def weak_magnetism_kappa(cnf: dict[str, Any]) -> float:

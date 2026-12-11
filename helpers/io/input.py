@@ -272,6 +272,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
     for x in output_mode:
         if str(x) not in (
             "T1/2", # half-life
+            "PSFs", # integrated phase-space factors
             "Gamma", # integrated decay rate
             "dG/dTee", # differential electron spectrum, will return all orders in the simkovic expansion
             "dG/dTee_normalised", # normalised differential electron spectrum
