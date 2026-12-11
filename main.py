@@ -41,7 +41,7 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
         If the nuclear-model name cannot be used as a module attribute.
     """
 
-    # we first set the nuclear radius if it hasn't already
+    # We first set the nuclear radius if it hasn't already
 
     if isinstance(cnf["rN"], float):
         pass
@@ -54,7 +54,7 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
             raise ValueError(f"invalid rN: {cnf['rN']}")
     else:
         raise ValueError(f"invalid rN: {cnf['rN']}")
-    # we now set the leading NME and xi_ij values if applicable
+    # We now set the leading NME and xi_ij values if applicable
 
     if cnf["nuclear_model"] == "custom_nme":
         nme = nmodel.custom_nme(
@@ -76,7 +76,7 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
 
     cnf.update(nme)
 
-    # we perform a last second nuclear sanity check that the values are reasonable
+    # We perform a last second nuclear sanity check that the values are reasonable
 
     if not (2 > cnf["gA"] > 0.1):
         raise ValueError(f"invalid gA: {cnf['gA']}, must be between 0.1 and 2")
@@ -85,10 +85,10 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
     if not (10 > cnf["MGT1"] > 0.01):
         raise ValueError(f"invalid MGT1: {cnf['MGT1']}, must be between 0.01 and 10")
 
-    # the summed electron kinetic energy integration domain, generates energy_list.csv
+    # The summed electron kinetic energy integration domain, generates energy_list.csv
     energy = output.create_energy_list(cnf["custom_input"], cnf["Q"], cnf["energy_bin_width"])
 
-    # chiral corrections, are set to 1 (no effect) if disabled, otherwise the chiral and weak-magnetism shifts are calculated and stored in the configuration
+    # Chiral corrections, are set to 1 (no effect) if disabled, otherwise the chiral and weak-magnetism shifts are calculated and stored in the configuration
     cnf["kappa_wm"] = chiral.weak_magnetism_kappa(cnf)
     if cnf["pion_exchange"] or cnf["weak_magnetism"] or cnf["double_fermi"]:
         if cnf["nuclear_model"] != "custom_nme":
@@ -177,7 +177,7 @@ def setup_electromagnetic(
         cnf["Zd"] = -(cnf["proton_number"] - 2)
     elif cnf["interaction"] in ["2nb+b+"]:
         cnf["Zd"] = cnf["proton_number"] - 2
-    # if the model is none, the Fermi function is unity and the electrons are free states
+    # If the model is none, the Fermi function is unity and the electrons are free states
 
     if cnf["electrostatic_model"] == "none":
         F, E = np.ones_like(energy), np.ones_like(energy)
@@ -215,7 +215,7 @@ def setup_electromagnetic(
             customcsv_mesh=customcsv_path,
         )
     
-    # models involving custom numerical potentials
+    # Models involving custom numerical potentials
 
     elif cnf["electrostatic_model"] == "custom_potential":
         custom_input = cnf["custom_input"]
@@ -232,12 +232,11 @@ def setup_electromagnetic(
             custom_pot,
             custom_mesh,
         )
-        # add bound states, analytically already tested to overlap
     else:
         raise ValueError(f"invalid electrostatic_model: {cnf['electrostatic_model']}")
     output.save_fne(energy, F, E)
 
-    ########## radiative corrections, note that mu may differ between electrostatic and radiative ##########
+    # Radiative corrections, note that mu may differ between electrostatic and radiative
 
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None
     if cnf["radiative_correction"]:
@@ -333,29 +332,28 @@ def main():
     Returns
     -------
     list
-        ``[cnf, energy, F, E]``: the resolved configuration, electron-factor
-        interpolation grid in MeV, and the charge- and current-density
+        ``[cnf, energy, F, E]``: the final configuration, energy array in MeV, 
+        and the charge- and current-density Fermi functions
         factors on that grid.
 
     Notes
     -----
-    The pipeline loads and validates the configuration, creates temporary
-    files, resolves nuclear and electromagnetic inputs, calculates G/H and
-    the summed-electron spectrum, and writes the resolved configuration,
-    scalar observables, and spectrum under ``output_folder``. Temporary data
+    The pipeline loads and validates the configuration, resolves nuclear and electromagnetic inputs, 
+    calculates observables and key intermediary results like phase-space factors, 
+    and writes the configuration specified outputs to ``output_folder``. Temporary data
     are removed unless ``debug`` is true.
     """
     print("Loading BBKING input configuration...")
-    cnf = input.load_config()
+    args = input.parse_args()
+    cnf = input.load_config(args.config)
     print("Config loaded. Validating...")
     input.validate_config(cnf)
-    print("Config loaded and validated successfully. Setting up nuclear input...")
-    # The configuration so far looks good, we can now set up the nuclear input, first we make a temporary directory
+    print("Config validated successfully. Setting up nuclear input...")
 
+    # We generate a temporary folder to store intermediate files
     output.make_temp_dir()
 
-    # we output the energy to feed to the electrostatic model
-
+    # We output the energy to feed to the electrostatic model
     Tee: np.ndarray = setup_nuclear(cnf)
     energy: np.ndarray = int.electron_factor_grid(Tee, cnf["Q"])
     print("Finished setting up nuclear input. Setting up electromagnetic model...")

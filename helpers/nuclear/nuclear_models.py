@@ -361,7 +361,7 @@ def IBM_kotil_2013(Z: int, A: int, mode: str, order: int) -> dict:
     J. Barea, J. Kotila, and F. Iachello,
     *Nuclear matrix elements for double-β decay*,
     """
-    # convention factor
+    # Convention factor
     cf = me / 1.12 * np.sqrt(A)
     gA = 1.269 * A ** (-0.18)  # assumption of maximal quenching of gA in IBM-2
     if (Z, A, mode) == (54, 136, "2nbb"):

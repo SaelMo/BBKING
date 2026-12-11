@@ -239,7 +239,7 @@ def num_pot(
     Energy and radius inputs are converted to the atomic units expected by
     RADIAL.
     """
-    # reduce energy density to speed up code, interpolate later
+    # Reduce energy density to speed up code, interpolate later
 
     T = np.asarray(T, dtype=float)
     positive_T = T[T > 0.0]
@@ -255,13 +255,13 @@ def num_pot(
         )
     else:
         coarse_energy = np.geomspace(positive_T[0], T[-1], density)
-    # if no numerical potential is given, we generate one based on the requested model
+    # If no numerical potential is given, we generate one based on the requested model
 
     potcsv_path = example_pot(rN, Z, model, custom_potential)
 
     T_au, rN = coarse_energy * 1e6 / Eh, rN * fmMeV / a0
 
-    # turn CSV input into Fortran-readable mesh and potential files
+    # Turn CSV input into Fortran-readable mesh and potential files
 
     pot_path, msh_path = radial.fortran_input(potcsv_path, customcsv_mesh)
     radial.make_job_batches(T_au, kappa, pot_path, msh_path)

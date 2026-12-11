@@ -12,11 +12,11 @@ The integrated rate is evaluated as
 .. math::
 
    \Gamma =
-   \ln(2)\,g_A^4 M_{\mathrm{GT}}^2
+   \ln(2)\,g_A^4 M_{\mathrm{GT}}^2 G_0
    \left[
-      G_0 + \xi_{31}G_2
-      + \frac{\xi_{31}^2}{3}G_{22}
-      + \left(\xi_{51}+\frac{\xi_{31}^2}{3}\right)G_4
+      1 + \xi_{31}\frac{G_2}{G_0}
+      + \frac{1}{3}\xi_{31}^2 \frac{G_{22}}{G_0}
+      + \left(\xi_{51}+\frac{1}{3}\xi_{31}^2\right)\frac{G_4}{G_0}
       + \ldots
    \right].
 
