@@ -158,7 +158,7 @@ def validate_fermi_func_single_case(main_path, input_params, validation, case="A
         f"_Z_{cnf['proton_number']}_A_{cnf['nucleon_number']}"
     )
     cnf["output_folder"] = str(main_path)
-    cnf["output_mode"] = ["T1/2", "ang_cor"]
+    cnf["output_mode"] = ["PSFs", "ang_cor"]
     cnf["nuclear_order"] = 2
     cnf.update(case_config)
 
@@ -166,10 +166,11 @@ def validate_fermi_func_single_case(main_path, input_params, validation, case="A
     cnf.update(
         {
             "radiative_correction": False,
-            "chiral_correction": False,
+            "pion_exchange": False,
             "weak_magnetism": False,
             "double_fermi": False,
             "hard_radcorr": False,
+            "exchange_correction": False,
         }
     )
 
@@ -260,6 +261,18 @@ def validate_radiative_corrections(main_path, input_params, literature):
     cnf["electrostatic_model"] = "analytical_fermi"  # Used by de Vries et al
     cnf["nuclear_model"] = "NSM_menen_2018"  # Used by de Vries et al
     cnf["full_pr"] = False
+    cnf["output_mode"] = ["dGamma/dTee_normalised"]
+    cnf.update(
+        {
+            "delta0": 1.0,
+            "delta2": 1.0,
+            "pion_exchange": False,
+            "weak_magnetism": False,
+            "double_fermi": False,
+            "hard_radcorr": False,
+            "exchange_correction": False,
+        }
+    )
 
     orders = [0, 1]
     radiative = [False, True]
@@ -370,11 +383,14 @@ def validate_chiral_corrections(main_path, input_params, literature):
                 # Disable corrections absent from the benchmark.
                 "radiative_correction": False,
                 "hard_radcorr": False,
-                "chiral_correction": False,
+                "pion_exchange": False,
                 "weak_magnetism": False,
                 "double_fermi": False,
+                "exchange_correction": False,
             }
         )
+        cnf["delta0"] = 1.0
+        cnf["delta2"] = 1.0
 
         nuclear_models = [
             "QRPA_simko_2018",
@@ -383,29 +399,29 @@ def validate_chiral_corrections(main_path, input_params, literature):
 
         correction_cases = {
             "T_0": {
-                "chiral_correction": False,
+                "pion_exchange": False,
                 "weak_magnetism": False,
                 "double_fermi": False,
             },
             "T_pi": {
-                "chiral_correction": True,
+                "pion_exchange": True,
                 "weak_magnetism": False,
                 "double_fermi": True,
             },
             "T_wm": {
-                "chiral_correction": False,
+                "pion_exchange": False,
                 "weak_magnetism": True,
                 "double_fermi": False,
             },
             "T_chi": {
-                "chiral_correction": True,
+                "pion_exchange": True,
                 "weak_magnetism": True,
                 "double_fermi": True,
             },
         }
 
         # Retrieve Table 2 reference half-lives.
-        reference = literature["el_morabit_(2024)"]["decay_rates"]["values_yr"]
+        reference = literature["el_morabit_etal_(2024)"]["decay_rates"]["values_yr"]
 
         results = {}
 
@@ -526,10 +542,10 @@ def validate_exchange_corrections(main_path, input_params, literature):
                 "electrostatic_model": "DHFS",
                 "full_pr": False,
                 "nuclear_order": 2,
-                "output_mode": ["T1/2"],
+                "output_mode": ["PSFs"],
                 # Disable corrections absent from the benchmark.
                 "radiative_correction": False,
-                "chiral_correction": False,
+                "pion_exchange": False,
                 "weak_magnetism": False,
                 "double_fermi": False,
                 "hard_radcorr": False,
@@ -659,8 +675,8 @@ if __name__ == "__main__":
     filename = main_path / "isotopes" / f"{isotope}_test.json"
     input_params = load_json(filename)
 
-    validate_fermi_func_all_cases(main_path, input_params, literature)
-    # validate_radiative_corrections(main_path, input_params, literature)
-    # validate_chiral_corrections(main_path, input_params, literature)
-    # validate_fermi_func_DHFS(main_path,input_params,literature)
-    # validate_exchange_corrections(main_path,input_params,literature)
+    # validate_fermi_func_all_cases(main_path, input_params, literature)
+    validate_radiative_corrections(main_path, input_params, literature) # validated with Xe-136
+    validate_chiral_corrections(main_path, input_params, literature) # validated with  Xe-136
+    validate_fermi_func_DHFS(main_path,input_params,literature) # validated with Mo-100
+    validate_exchange_corrections(main_path,input_params,literature) # validated with Mo-100

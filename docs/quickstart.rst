@@ -10,19 +10,19 @@ tools into the active Python environment:
 Run the Xe-136 example
 ----------------------
 
-Before running, edit ``examples/Xe136_Simko_2018.json`` and set
+Before running, edit ``examples/Xe_136_example.json`` and set
 ``output_folder`` to a writable directory on your machine. From the
 repository root, run:
 
 .. code-block:: console
 
-   python main.py --config examples/Xe136_Simko_2018.json
+   python main.py --config examples/Xe_136_example.json
 
 The installed command-line entry point is equivalent:
 
 .. code-block:: console
 
-   bbking --config examples/Xe136_Simko_2018.json
+   bbking --config examples/Xe_136_example.json
 
 The calculation writes ``config_<project_name>.json``,
 ``scalars_<project_name>.json``, and

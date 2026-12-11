@@ -5,6 +5,64 @@ import numpy as np
 from helpers.constants import me
 
 
+def custom_nme(Z: int, A: int, mode: str, order: int, MGT1: float, xi31: float | None = None, xi51: float | None = None) -> dict:
+    """Return user-specified 2νββ nuclear matrix elements.
+
+    Parameters
+    ----------
+    Z : int
+        Parent proton number.
+    A : int
+        Parent mass number.
+    mode : str
+        Interaction; only ``"2nbb"`` is supported.
+    order : int
+        Expansion order 0, 1, or 2.
+    MGT1 : float
+        User-specified Gamow-Teller matrix element.
+    xi31 : float, optional
+        User-specified ratio of higher-order matrix elements to MGT1 for order at least 1.
+    xi51 : float, optional
+        User-specified ratio of higher-order matrix elements to MGT1 for order 2.
+
+    Returns
+    -------
+    dict
+        ``gA``, ``MGT1``, ``xi31``, ``xi51``, and ``Q``. 
+        The matrix-element ratios are set to zero if not requested by the order. 
+        The Q value is taken from the tabulated Šimković QRPA values.
+
+    Raises
+    ------
+    ValueError
+        If the interaction, order, or isotope is unsupported.
+
+    """
+
+    if mode != "2nbb":
+        raise ValueError(f"Unsupported mode {mode}")
+
+    if order not in (0, 1, 2):
+        raise ValueError(f"Unsupported expansion order {order}")
+
+    if MGT1 <= 0:
+        raise ValueError("MGT1 must be positive")
+
+    if order >= 1 and xi31 is None:
+        raise ValueError("xi31 must be specified for order >= 1")
+
+    if order >= 2 and xi51 is None:
+        raise ValueError("xi51 must be specified for order 2")
+
+    return {
+        "gA": 1.269,
+        "MGT1": MGT1,
+        "xi31": xi31 if order >= 1 else 0.0,
+        "xi51": xi51 if order >= 2 else 0.0,
+        "Q": QRPA_simko_2018(Z, A, mode, order)["Q"]  # Use the tabulated Q value for the isotope
+    }
+
+
 def QRPA_simko_2018(Z: int, A: int, mode: str, order: int) -> dict:
     """Return tabulated Šimković QRPA parameters for a supported isotope.
 
@@ -267,42 +325,6 @@ def NSM_menen_2018(Z: int, A: int, mode: str, order: int) -> dict:
     return {"gA": gA, "MGT1": MGT1, "xi31": xi31, "xi51": xi51, "Q": Q}
 
 
-def pnQRPA_suhon_2015(Z: int, A: int, mode: str, order: int) -> dict:
-    """Return the implemented pnQRPA parameters for Xe-136.
-
-    Parameters
-    ----------
-    Z : int
-        Parent proton number.
-    A : int
-        Parent mass number.
-    mode : str
-        Interaction; only ``"2nbb"`` is supported.
-    order : int
-        Accepted for interface consistency; it does not change the result.
-
-    Returns
-    -------
-    dict
-        ``gA`` and ``MGT1`` for Xe-136. The current return value does not
-        contain ``Q`` or the expansion ratios required by the full setup
-        pipeline.
-
-    Raises
-    ------
-    ValueError
-        If the interaction or isotope is unsupported.
-    """
-
-    if mode != "2nbb":
-        raise ValueError(f"Unsupported mode {mode}")
-
-    if (Z, A) == (54, 136):
-        return {"gA": 1.26, "MGT1": 3.165}
-
-    raise ValueError(f"Unknown isotope (Z={Z}, A={A})")
-
-
 def IBM_kotil_2013(Z: int, A: int, mode: str, order: int) -> dict:
     """Return the implemented IBM-2 parameters for supported 2νββ isotopes.
 
@@ -327,7 +349,7 @@ def IBM_kotil_2013(Z: int, A: int, mode: str, order: int) -> dict:
     Raises
     ------
     ValueError
-        If the isotope or interaction is unsupported.
+        If the interaction or isotope is unsupported.
 
     Notes
     -----

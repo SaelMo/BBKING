@@ -26,8 +26,8 @@ are available, selected via the ``full_pr`` flag:
   :math:`F = g_{-1}^2 + f_{+1}^2` and :math:`E = 2\,g_{-1}\,f_{+1}`.
 
 An optional hard ultraviolet correction from Plestid & Hill
-:cite:`hill2024field` is applied when ``hard_radcorr=True``, multiplying
-both :math:`F` and :math:`E` by
+:cite:`hill2024field` is applied when ``hard_radcorr=True``, assuming it multiplies
+equally over both :math:`F` and :math:`E`. The correction is
 
 .. math::
 

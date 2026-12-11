@@ -3,8 +3,9 @@
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 
-from helpers.constants import Fpi, me, mN
+from helpers.constants import Fpi, gM, gV, me, mN
 
 
 def chiral_pion_nmes(cnf: dict) -> dict:
@@ -83,25 +84,34 @@ def chiral_pion_nmes(cnf: dict) -> dict:
         ) from None
 
 
-def A_wm(Ee1: np.ndarray, Ee2: np.ndarray, cnf: dict) -> np.ndarray:
-    """Evaluate the energy-dependent weak-magnetism correction kernel.
+def A_wm(Ee1: ArrayLike, Ee2: ArrayLike, kappa_wm: float) -> np.ndarray:
+    """Evaluate the coefficient-weighted weak-magnetism correction kernel.
 
     Parameters
     ----------
     Ee1, Ee2 : array-like
         Total electron energies in MeV.
-    cnf : dict
-        Configuration containing ``gA`` and ``gM``.
+    kappa_wm : float
+        Weak-magnetism coefficient, zero when the correction is disabled.
 
     Returns
     -------
     numpy.ndarray
-        Correction values ``2*gM/(3*mN*gA) * (Ee1 + Ee2) *
+        Correction values ``kappa_wm * (Ee1 + Ee2) *
         (2*Ee1*Ee2 - me**2)/(Ee1*Ee2)``.
     """
-    return (
-        2 * cnf["gM"] / (3 * mN * cnf["gA"]) * (Ee1 + Ee2) * (2 * Ee1 * Ee2 - me**2) / (Ee1 * Ee2)
-    )
+    electron_1 = np.asarray(Ee1, dtype=float)
+    electron_2 = np.asarray(Ee2, dtype=float)
+    return kappa_wm * (electron_1 + electron_2) * (
+        2 * electron_1 * electron_2 - me**2
+    ) / (electron_1 * electron_2)
+
+
+def weak_magnetism_kappa(cnf: dict[str, Any]) -> float:
+    """Return the weak-magnetism coefficient for the configured axial coupling."""
+    if not cnf["weak_magnetism"]:
+        return 0.0
+    return 2 * gM / (3 * mN * cnf["gA"])
 
 
 def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, float]:
@@ -113,9 +123,8 @@ def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, fl
         Configuration containing the correction flags, ``Q``, ``gA``,
         ``rN``, ``MGT1``, and, if weak magnetism is enabled, ``gM``.
     nmes : dict[str, float]
-        Pion-exchange matrix elements. Required when chiral corrections are
-        enabled; the Fermi matrix element is used only when ``double_fermi``
-        is true.
+        neutrinoless double beta decay NMEs for the configured model and isotope, containing
+        ``MGTAA_mpi``, ``MGTAP_mpi``, ``MGTPP_mpi``, and ``MGTVV_mpi``
 
     Returns
     -------
@@ -136,21 +145,17 @@ def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, fl
     delta0, delta2 = 1.0, 1.0
     gA = cnf["gA"]
 
-    if cnf["chiral_correction"]:
-        gV = 1.0  # Tree level vector coupling
-        pion = me / (4 * np.pi * cnf["rN"] * Fpi**2)
+    pion = me / (4 * np.pi * cnf["rN"] * Fpi**2)
 
-        epsGT = (
-            pion * gA**2 / 6 * (nmes["MGTAA_mpi"] - 2 * nmes["MGTAP_mpi"] + 4 * nmes["MGTPP_mpi"])
-        )
-        epsF = pion * gV**2 / 2 * nmes["MGTVV_mpi"] if cnf["double_fermi"] else 0.0
+    epsGT = pion * gA**2 / 6 * (nmes["MGTAA_mpi"] - 2 * nmes["MGTAP_mpi"] + 4 * nmes["MGTPP_mpi"]) if cnf["pion_exchange"] else 0.0
+    epsF = pion * gV**2 / 2 * nmes["MGTVV_mpi"] if cnf["double_fermi"] else 0.0
 
-        x = (3 * epsGT - epsF) / cnf["MGT1"]
-        delta0 += 4 / gA**2 * x
-        delta2 += 2 / gA**2 * x
+    x = (3 * epsGT - epsF) / cnf["MGT1"]
+    delta0 += 4 / gA**2 * x
+    delta2 += 2 / gA**2 * x
 
     if cnf["weak_magnetism"]:
-        delta0 -= 2 * cnf["gM"] / (3 * mN * gA) * (cnf["Q"] + 2 * me)
+        delta0 -= 2 * gM / (3 * mN * gA) * (cnf["Q"] + 2 * me)
 
     return delta0, delta2
 
@@ -178,11 +183,8 @@ def chiral_corr(cnf: dict) -> tuple[float, float]:
     KeyError
         If a required configuration value is missing.
     """
-    cnf["kappa_wm"] = 0.0
-    if not (cnf["chiral_correction"] or cnf["weak_magnetism"]):
+    cnf["kappa_wm"] = weak_magnetism_kappa(cnf)
+    if not (cnf["pion_exchange"] or cnf["weak_magnetism"]):
         return 1.0, 1.0
-    nmes = chiral_pion_nmes(cnf) if cnf["chiral_correction"] else {}
-    if cnf["weak_magnetism"]:
-        cnf["gM"] = 4.7
-        cnf["kappa_wm"] = 2 * cnf["gM"] / (3 * mN * cnf["gA"])
+    nmes = chiral_pion_nmes(cnf) if cnf["pion_exchange"] else {}
     return chiral_shift(cnf, nmes)

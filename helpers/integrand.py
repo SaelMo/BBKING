@@ -11,6 +11,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.interpolate import CubicSpline
 
 from helpers.constants import Gbeta, energy_density, hbar, me, sectoyr, tolE
+from helpers.nuclear.nuclear_chiral import A_wm
 
 FloatArray: TypeAlias = NDArray[np.float64]
 PhaseSpaceFactors: TypeAlias = dict[str, float]
@@ -212,7 +213,8 @@ def _phase_space_integral(
     angular: bool,
     quadrature_order: int,
     radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None,
-    exchange
+    exchange,
+    kappa_wm: float = 0.0,
 ) -> float:
     """Integrate one G or H phase-space factor using Gauss-Legendre quadrature.
 
@@ -221,7 +223,8 @@ def _phase_space_integral(
     Q : float
         Decay Q value in MeV.
     label : {"0", "2", "22", "4", "M"}
-        Expansion label; ``"M"`` selects the weak-magnetism kernel.
+        Expansion label; ``"M"`` selects the coefficient-weighted
+        weak-magnetism correction.
     fermi : callable
         Interpolator for the charge-density electron factor F.
     current : callable
@@ -233,6 +236,10 @@ def _phase_space_integral(
     radiative : callable or None
         Optional correction callback with signature
         ``radiative(Ee1, Ee2, y12)``. Radiative H integration is unsupported.
+    kappa_wm : float, default=0.0
+        Weak-magnetism coefficient applied inside the M integral.
+    kappa_wm : float, default=0.0
+        Weak-magnetism coefficient applied inside the M integral.
 
     Returns
     -------
@@ -285,7 +292,7 @@ def _phase_space_integral(
     current_pair = current(kinetic_1) * current(kinetic_2)
 
     if label == "M":
-        energy_polynomial = _wm_kernel(electron_1, electron_2)
+        energy_polynomial = A_wm(electron_1, electron_2, kappa_wm)
         angular_polynomial = np.zeros_like(energy_polynomial)
     else:
         energy_polynomial = tildeIn(neutrino_sum, energy_difference, label)
@@ -347,6 +354,7 @@ def GH(
     exchange,
     weak_magnetism: bool = False,
     quadrature_order: int = 64,
+    kappa_wm: float = 0.0,
 ) -> tuple[PhaseSpaceFactors, PhaseSpaceFactors]:
     """Calculate the 2νββ energy-spectrum G factors and optional angular H factors.
 
@@ -370,10 +378,14 @@ def GH(
         ``radiative(Ee1, Ee2, y12)``. It supplies the combined radiative and
         running-coupling factor used in the G integrals.
     weak_magnetism : bool, default=False
-        If true, include the raw weak-magnetism integral under label ``"M"``
-        in G. The coefficient is not included in that raw integral.
+        If true, include the coefficient-weighted weak-magnetism correction
+        under label ``"M"`` in G.
     quadrature_order : int, default=64
         Number of Gauss-Legendre nodes per integration variable.
+    kappa_wm : float, default=0.0
+        Weak-magnetism coefficient included inside the M integral.
+    kappa_wm : float, default=0.0
+        Weak-magnetism coefficient included inside the M integral.
 
     Returns
     -------
@@ -417,6 +429,7 @@ def GH(
             quadrature_order=quadrature_order,
             radiative=radiative,
             exchange = exchange,
+            kappa_wm=kappa_wm,
         )
 
     H = (
@@ -440,11 +453,12 @@ def GH(
     return G, H
 
 
-def _coefficients(xi31, xi51, delta0, delta2, kappa_wm):
+def _coefficients(xi31, xi51, delta0, delta2):
     """Return coefficients multiplying the energy-spectrum phase-space factors.
 
     ``delta0`` multiplies the leading and xi31-squared terms; ``delta2``
-    multiplies the xi31 and xi51 terms; ``kappa_wm`` multiplies the M term.
+    multiplies the xi31 and xi51 terms. The M integral already includes
+    ``kappa_wm``.
 
     Returns
     -------
@@ -457,28 +471,8 @@ def _coefficients(xi31, xi51, delta0, delta2, kappa_wm):
         "2": delta2 * xi31,
         "22": delta0 * x2 / 3.0,
         "4": delta2 * xi51 + delta0 * x2 / 3.0,
-        "M": kappa_wm,  # 2 gM / (3 mN gA), 0 if WM is off
+        "M": 1.0,
     }
-
-
-def _wm_kernel(electron_1, electron_2):
-    """Evaluate the energy-dependent weak-magnetism kernel.
-
-    Parameters
-    ----------
-    electron_1, electron_2 : array-like
-        Total electron energies in MeV.
-
-    Returns
-    -------
-    array-like
-        Kernel values with energy units.
-    """
-    return (
-        (electron_1 + electron_2)
-        * (2 * electron_1 * electron_2 - me**2)
-        / (electron_1 * electron_2)
-    )
 
 
 def _shape_weights(
@@ -509,8 +503,7 @@ def _shape_weights(
         Multipliers for the leading/quadratic and linear/fifth-order energy
         contributions, respectively.
     kappa_wm : float, default=0.0
-        Weak-magnetism coefficient. If nonzero, the energy weight includes
-        the weak-magnetism kernel.
+        Weak-magnetism coefficient included in the energy weight.
     electron_1, electron_2 : array-like, optional
         Total electron energies in MeV, used when ``kappa_wm`` is nonzero.
 
@@ -523,7 +516,7 @@ def _shape_weights(
     i22 = tildeIn(neutrino_sum, energy_difference, "22")
     i4 = tildeIn(neutrino_sum, energy_difference, "4")
 
-    c = _coefficients(xi31, xi51, delta0, delta2, kappa_wm)
+    c = _coefficients(xi31, xi51, delta0, delta2)
 
     active_labels = set(_labels(nuclear_order))
     for label in ("0", "2", "22", "4"):
@@ -531,7 +524,9 @@ def _shape_weights(
             c[label] = 0.0
     energy_weight = c["0"] + c["2"] * i2 + c["22"] * i22 + c["4"] * i4
     if kappa_wm != 0.0:
-        energy_weight = energy_weight + c["M"] * _wm_kernel(electron_1, electron_2)
+        if electron_1 is None or electron_2 is None:
+            raise ValueError("Electron energies are required for weak magnetism.")
+        energy_weight = energy_weight + c["M"] * A_wm(electron_1, electron_2, kappa_wm)
 
     angular_weight = c["0"] + c["2"] * i2 + c["22"] * (5.0 * i22 - i4) / 3.0 + c["4"] * i4
 
@@ -725,6 +720,169 @@ def dGamma(
         & (kinetic_2 >= 0.0)
     )
     return np.where(valid, differential_rate, 0.0)
+
+
+def spectrum_G_Tee(
+    Teehat: ArrayLike,
+    Q: float,
+    energy_list: np.ndarray,
+    F: np.ndarray,
+    nuclear_order: int,
+    xi31: float = 0.0,
+    xi51: float = 0.0,
+    quadrature_order: int = 64,
+    E: np.ndarray | None = None,
+    radiative: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None = None,
+    exchange=None,
+    delta0: float = 1.0,
+    delta2: float = 1.0,
+    kappa_wm: float = 0.0,
+    weak_magnetism: bool = False,
+) -> dict[str, FloatArray]:
+    """Calculate differential G factors and their combined spectrum.
+
+    Parameters
+    ----------
+    Teehat : array-like
+        Requested summed kinetic energies divided by Q.
+    Q : float
+        Decay Q value in MeV.
+    energy_list, F : numpy.ndarray
+        Electron kinetic-energy interpolation grid and charge-density factors.
+    nuclear_order : int
+        Nuclear expansion order: 0, 1, or 2.
+    xi31, xi51, delta0, delta2, kappa_wm : float
+        Coefficients used to combine the expansion terms into ``"total"``.
+        The M component already includes ``kappa_wm``.
+    quadrature_order : int, default=64
+        Number of Gauss-Legendre nodes for electron-energy asymmetry.
+    E : numpy.ndarray, optional
+        Current-density factors, required when radiative corrections are enabled.
+    radiative : callable or None, default=None
+        Optional correction callback with signature
+        ``radiative(Ee1, Ee2, y12)``.
+    exchange : callable or None, default=None
+        Optional atomic-exchange factor with signature ``exchange(T1, T2)``.
+    weak_magnetism : bool, default=False
+        Include the coefficient-weighted weak-magnetism correction in the
+        returned mapping.
+
+    Returns
+    -------
+    dict[str, FloatArray]
+        Differential factors keyed by expansion label, plus ``"total"``.
+        Components are factors per MeV; the M component includes
+        ``kappa_wm`` and ``"total"`` combines all active contributions.
+
+    Raises
+    ------
+    ValueError
+        If Q is not positive and finite, quadrature order is below 8, or
+        radiative corrections are requested without E.
+    TypeError
+        If ``radiative`` is neither callable nor None.
+
+    Notes
+    -----
+    The returned component arrays are the differential forms of the factors
+    calculated by :func:`GH`. ``"total"`` is their coefficient-weighted sum,
+    including the Šimković expansion and weak-magnetism correction.
+    """
+    if quadrature_order < 8:
+        raise ValueError("quadrature_order must be at least 8.")
+    if not np.isfinite(Q) or Q <= 0.0:
+        raise ValueError("Q must be a positive finite value.")
+    if radiative is not None and not callable(radiative):
+        raise TypeError("radiative must be a callable or None.")
+    if radiative is not None and E is None:
+        raise ValueError("E is required when radiative corrections are enabled.")
+
+    labels = _labels(nuclear_order, weak_magnetism=weak_magnetism or kappa_wm != 0.0)
+    teehat = np.asarray(Teehat, dtype=float)
+    components = {label: np.zeros_like(teehat, dtype=float) for label in labels}
+    components["total"] = np.zeros_like(teehat, dtype=float)
+    nodes, weights = leggauss(quadrature_order)
+    angle_nodes, angle_weights = nodes, weights
+    fermi = _interpolator(energy_list, F, "F")
+    current = (
+        _interpolator(energy_list, E, "E") if radiative is not None and E is not None else None
+    )
+    coefficients = _coefficients(xi31, xi51, delta0, delta2)
+    prefactor = _phase_space_prefactor()
+
+    for index, value in np.ndenumerate(teehat):
+        sum_energy = Q * float(value)
+        if sum_energy < 2.0 * tolE or sum_energy > Q - tolE:
+            continue
+
+        maximum_difference = 1.0 - 2.0 * tolE / sum_energy
+        difference = 0.5 * maximum_difference * (nodes + 1.0)
+        kinetic_1 = 0.5 * sum_energy * (1.0 + difference)
+        kinetic_2 = 0.5 * sum_energy * (1.0 - difference)
+        electron_1 = kinetic_1 + me
+        electron_2 = kinetic_2 + me
+        neutrino_sum = Q - sum_energy
+        energy_difference = electron_1 - electron_2
+        beta_1 = np.sqrt(np.clip(1.0 - (me / electron_1) ** 2, 0.0, None))
+        beta_2 = np.sqrt(np.clip(1.0 - (me / electron_2) ** 2, 0.0, None))
+        base = (
+            sum_energy
+            * electron_1**2
+            * electron_2**2
+            * beta_1
+            * beta_2
+            * neutrino_sum**5
+            / 30.0
+        )
+        fermi_pair = fermi(kinetic_1) * fermi(kinetic_2)
+        exchange_pair = 1.0 if exchange is None else exchange(kinetic_1, kinetic_2)
+
+        current_pair = None
+        radiative_factor = None
+        y12 = angle_nodes[None, :]
+        if radiative is not None:
+            if current is None:
+                raise RuntimeError("Current-density interpolation was not initialized.")
+            current_pair = current(kinetic_1) * current(kinetic_2)
+            radiative_factor = radiative(
+                electron_1[:, None],
+                electron_2[:, None],
+                y12,
+            )
+
+        for label in labels:
+            if label == "M":
+                energy_polynomial = A_wm(electron_1, electron_2, kappa_wm)
+                angular_polynomial = np.zeros_like(energy_polynomial)
+            else:
+                energy_polynomial = tildeIn(neutrino_sum, energy_difference, label)
+                if label == "22":
+                    i4 = tildeIn(neutrino_sum, energy_difference, "4")
+                    angular_polynomial = (5.0 * energy_polynomial - i4) / 3.0
+                else:
+                    angular_polynomial = energy_polynomial
+
+            if radiative_factor is None:
+                weighted_correction = fermi_pair * energy_polynomial
+            else:
+                if current_pair is None:
+                    raise RuntimeError("Current-density interpolation was not initialized.")
+                tree_kernel = (fermi_pair * energy_polynomial)[:, None] - y12 * (
+                    beta_1 * beta_2 * current_pair * angular_polynomial
+                )[:, None]
+                weighted_correction = 0.5 * np.sum(
+                    tree_kernel * radiative_factor * angle_weights[None, :],
+                    axis=1,
+                )
+
+            integral = 0.5 * maximum_difference * np.sum(
+                weights * base * weighted_correction * exchange_pair
+            )
+            component = prefactor * integral
+            components[label][index] = component
+            components["total"][index] += coefficients[label] * component
+
+    return components
 
 
 def spectrum_Tee(
@@ -927,7 +1085,7 @@ def _combine_factors(
     delta0, delta2 : float, default=1.0
         Energy-spectrum correction multipliers. They do not modify H.
     kappa_wm : float, default=0.0
-        Coefficient multiplying the ``"M"`` energy factor.
+        Nonzero when ``G`` includes the coefficient-weighted ``"M"`` correction.
 
     Returns
     -------
@@ -948,7 +1106,7 @@ def _combine_factors(
             ("4", xi51 + 2.0 * xi31_squared / 9.0),
         )
     else:
-        coefficients = tuple(_coefficients(xi31, xi51, delta0, delta2, kappa_wm).items())
+        coefficients = tuple(_coefficients(xi31, xi51, delta0, delta2).items())
 
     order = 2 if ("22" in factors or "4" in factors) else 1 if "2" in factors else 0
     active_labels = set(_labels(order, weak_magnetism=kappa_wm != 0.0))
@@ -1026,7 +1184,7 @@ def decay_rate(
         Multipliers for the leading/quadratic and linear/fifth-order energy
         contributions, respectively.
     kappa_wm : float, default=0.0
-        Weak-magnetism coefficient multiplying the ``"M"`` factor.
+        Nonzero when ``G`` includes the coefficient-weighted ``"M"`` correction.
 
     Returns
     -------

@@ -61,7 +61,7 @@
                 }
             }
         },
-        "el_morabit_etal(2024)": {
+        "el_morabit_etal_(2024)": {
             "formalism": "lepton_energy_expansion",
             "comparison_type": "matched_prescription",
             "decay_rates": {
@@ -197,7 +197,7 @@
                 }
             }
         },
-        "el_morabit_etal(2024)": {
+        "el_morabit_etal_(2024)": {
             "formalism": "lepton_energy_expansion",
             "comparison_type": "matched_prescription",
             "decay_rates": {
