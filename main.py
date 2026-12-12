@@ -104,7 +104,8 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
                     f"{', '.join(missing)} must be provided when using "
                     "custom_nme with chiral corrections enabled."
                 )
-    
+    cnf.setdefault("delta0", 1.0)
+    cnf.setdefault("delta2", 1.0)
     return energy
 
 
