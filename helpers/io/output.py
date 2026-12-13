@@ -264,7 +264,7 @@ def save_G_spectrum(
             kappa_wm=cnf.get("kappa_wm", 0.0),
         ) / np.log(2.0)
 
-    labels = [label for label in spectra if label not in {"total", "M"}]
+    labels = [label for label in spectra if label != "total"]
     output_folder = Path(cnf["output_folder"])
     if write_physical:
         columns = [Tee, spectra["total"], *(spectra[label] for label in labels)]
