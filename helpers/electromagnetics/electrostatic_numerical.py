@@ -30,7 +30,7 @@ def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np
 
     References
     ----------
-    O. E. Rössler, *Majorana solution of the Thomas-Fermi equation*,
+    S. Esposito, *Majorana solution of the Thomas-Fermi equation*,
     https://arxiv.org/abs/physics/0111167.
     """
 
