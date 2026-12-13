@@ -1,23 +1,49 @@
 from pathlib import Path
+from typing import Any
 
-import matplotlib.pyplot as plt
 import numpy as np
 from scipy.interpolate import CubicSpline
 
-from helpers.constants import Eh, a0, fmMeV, out_dir, tolE
+from helpers.constants import Eh, a0, fmMeV, out_dir
 
 from . import dhfs, electrostatic_numerical, radial
 
-_GL_X, _GL_W = np.polynomial.legendre.leggauss(8)
 
-
-def _strictly_increasing(r, *arrays):
+def _strictly_increasing(
+    r: np.ndarray | list[float],
+    *arrays: np.ndarray | list[float],
+) -> tuple[np.ndarray, ...]:
+    """Remove duplicate radii and return radius-aligned unique arrays."""
     r, idx = np.unique(np.asarray(r, dtype=float), return_index=True)
     return (r, *[np.asarray(a)[idx] for a in arrays])
 
 
-def overlap_cubic_gauss(r_a, P_a, Q_a, r_b, P_b, Q_b):
-    """Integral of P_a*P_b + Q_a*Q_b over the common radial range."""
+def overlap_cubic_gauss(
+    r_a: np.ndarray | list[float],
+    P_a: np.ndarray | list[float],
+    Q_a: np.ndarray | list[float],
+    r_b: np.ndarray | list[float],
+    P_b: np.ndarray | list[float],
+    Q_b: np.ndarray | list[float],
+) -> float:
+    """Integrate ``P_a*P_b + Q_a*Q_b`` over the common radial range.
+
+    Parameters
+    ----------
+    r_a, r_b : array-like
+        Radial grids for the two wavefunctions.
+    P_a, Q_a : array-like
+        Large and small components on ``r_a``.
+    P_b, Q_b : array-like
+        Large and small components on ``r_b``.
+
+    Returns
+    -------
+    float
+        Cubic-spline overlap evaluated with eight-point Gauss-Legendre quadrature.
+    """
+    _GL_X, _GL_W = np.polynomial.legendre.leggauss(8)
+    
     r_a, P_a, Q_a = _strictly_increasing(r_a, P_a, Q_a)
     r_b, P_b, Q_b = _strictly_increasing(r_b, P_b, Q_b)
 
@@ -37,16 +63,31 @@ def overlap_cubic_gauss(r_a, P_a, Q_a, r_b, P_b, Q_b):
     return np.sum(w * (sP_a(x) * sP_b(x) + sQ_a(x) * sQ_b(x)))
 
 
-def exchange_interpolator(cnf, T_grid=None, points=80):
-    """Return factor(T) = 1 + eta(T), spline in log T on T_grid (MeV)."""
-    if T_grid is None:
-        T_grid = np.geomspace(tolE, cnf["Q"], points)
+def exchange_interpolator(
+    cnf: dict[str, Any],
+    T_grid: np.ndarray | list[float]
+) -> Any:
+    """Build the exchange factor ``factor(T) = 1 + eta(T)``.
+
+    Parameters
+    ----------
+    cnf : dict[str, Any]
+        Calculation configuration.
+    T_grid : array-like or None, optional
+        Strictly increasing kinetic energies in MeV at which to tabulate the exchange factor.
+        
+    Returns
+    -------
+    callable
+        Cubic-spline factor function of kinetic energy in MeV.
+    """
     T_grid = np.asarray(T_grid, dtype=float)
     eta = atomic_exchange(cnf, T_grid)
     spline = CubicSpline(np.log(T_grid), eta, extrapolate=False)
     lower, upper = T_grid[0], T_grid[-1]
 
-    def factor(T):
+    def factor(T: float | np.ndarray) -> float | np.ndarray:
+        """Evaluate the tabulated exchange factor with range checking."""
         T = np.asarray(T, dtype=float)
         if np.any(T < lower * (1 - 1e-12)) or np.any(T > upper * (1 + 1e-12)):
             raise ValueError("Exchange factor requested outside its tabulated range.")
@@ -55,7 +96,28 @@ def exchange_interpolator(cnf, T_grid=None, points=80):
     return factor
 
 
-def bound_wfs(cnf, label):
+def bound_wfs(
+    cnf: dict[str, Any], label: str
+) -> dict[tuple[int, int], dict[str, np.ndarray]]:
+    """Generate or read DHFS bound orbitals for one decay state.
+
+    Parameters
+    ----------
+    cnf : dict[str, Any]
+        Calculation configuration.
+    label : {"initial", "final"}
+        Decay state whose orbitals are requested.
+
+    Returns
+    -------
+    dict
+        Bound orbitals keyed by ``(n, kappa)``.
+
+    Raises
+    ------
+    ValueError
+        If ``label`` is not ``"initial"`` or ``"final"``.
+    """
     if label == "initial":
         DHFS_in = dhfs.parent_input(cnf)
     elif label == "final":
@@ -68,8 +130,23 @@ def bound_wfs(cnf, label):
     return orbitals
 
 
-def cont_wfs(cnf, T):
-    """Generate daughter continuum states, keyed by (T_MeV, kappa)."""
+def cont_wfs(
+    cnf: dict[str, Any], T: float | np.ndarray | list[float]
+) -> dict[tuple[float, int], dict[str, np.ndarray]]:
+    """Generate daughter continuum states keyed by ``(T_MeV, kappa)``.
+
+    Parameters
+    ----------
+    cnf : dict[str, Any]
+        Calculation configuration.
+    T : float or array-like
+        Positive strictly increasing kinetic energies in MeV.
+
+    Returns
+    -------
+    dict
+        Continuum wavefunctions for s1/2 and p1/2 channels.
+    """
     T = np.atleast_1d(np.asarray(T, dtype=float))
 
     if (
@@ -122,7 +199,24 @@ def cont_wfs(cnf, T):
     }
     
 
-def integral_bb(cnf):
+def integral_bb(
+    cnf: dict[str, Any],
+) -> tuple[
+    dict[tuple[int, int], float],
+    dict[tuple[int, int], dict[str, np.ndarray]],
+]:
+    """Calculate bound-bound overlaps and final bound orbitals.
+
+    Parameters
+    ----------
+    cnf : dict[str, Any]
+        Calculation configuration.
+
+    Returns
+    -------
+    tuple[dict, dict]
+        Initial-to-final bound overlaps and final-state orbitals.
+    """
     initial = bound_wfs(cnf, "initial")
     final = bound_wfs(cnf, "final")
 
@@ -138,7 +232,26 @@ def integral_bb(cnf):
     return overlaps, final
 
 
-def integral_cb(cnf, T):
+def integral_cb(
+    cnf: dict[str, Any], T: float | np.ndarray | list[float]
+) -> tuple[
+    dict[tuple[float, int, int], float],
+    dict[tuple[float, int], dict[str, np.ndarray]],
+]:
+    """Calculate continuum-bound overlaps on a kinetic-energy grid.
+
+    Parameters
+    ----------
+    cnf : dict[str, Any]
+        Calculation configuration.
+    T : float or array-like
+        Kinetic energies in MeV.
+
+    Returns
+    -------
+    tuple[dict, dict]
+        Continuum-bound overlaps and final continuum orbitals.
+    """
     initial = bound_wfs(cnf, "initial")
     final = cont_wfs(cnf, T)
 
@@ -157,17 +270,59 @@ def integral_cb(cnf, T):
     return overlaps, final
 
 
-def wf_at_radius(wf, rN, component="P"):
-    """Interpolate a radial component without extrapolation."""
+def wf_at_radius(
+    wf: dict[str, np.ndarray],
+    rN: float,
+    component: str = "P",
+) -> float:
+    """Interpolate a radial component at the nuclear radius.
+
+    Parameters
+    ----------
+    wf : dict[str, numpy.ndarray]
+        Wavefunction containing ``r_au``, ``P``, and ``Q`` arrays.
+    rN : float
+        Nuclear radius in fm.
+    component : {"P", "Q"}, default="P"
+        Radial component to evaluate.
+
+    Returns
+    -------
+    float
+        Interpolated component value.
+
+    Raises
+    ------
+    ValueError
+        If the radius lies outside the wavefunction grid.
+    """
     r = wf["r_au"]
     r_au = rN * fmMeV / a0
     if not r[0] <= r_au <= r[-1]:
         raise ValueError("Requested radius is outside the wavefunction grid.")
 
-    return np.interp(r_au, r, wf[component])
+    return float(np.interp(r_au, r, wf[component]))
 
+def exchange_amplitude(
+    cnf: dict[str, Any], T: float | np.ndarray | list[float]
+) -> tuple[
+    dict[str, np.ndarray],
+    dict[tuple[float, int], dict[str, np.ndarray]],
+]:
+    """Calculate s1/2 and p1/2 atomic-exchange amplitudes.
 
-def exchange_amplitude(cnf, T):
+    Parameters
+    ----------
+    cnf : dict[str, Any]
+        Calculation configuration.
+    T : float or array-like
+        Electron kinetic energies in MeV.
+
+    Returns
+    -------
+    tuple[dict, dict]
+        Channel amplitudes and final continuum orbitals.
+    """
     T = np.atleast_1d(np.asarray(T, dtype=float))
 
     I_bb, final_b = integral_bb(cnf)
@@ -212,8 +367,28 @@ def exchange_amplitude(cnf, T):
     return amplitudes, final_c
 
 
-def atomic_exchange(cnf, T):
-    """Compute the single-electron atomic exchange correction."""
+def atomic_exchange(
+    cnf: dict[str, Any], T: float | np.ndarray | list[float]
+) -> np.ndarray:
+    """Compute the single-electron atomic exchange correction.
+
+    Parameters
+    ----------
+    cnf : dict[str, Any]
+        Calculation configuration.
+    T : float or array-like
+        Electron kinetic energies in MeV.
+
+    Returns
+    -------
+    numpy.ndarray
+        Exchange correction ``eta(T)``.
+
+    Raises
+    ------
+    ZeroDivisionError
+        If the continuum surface density is zero.
+    """
     T = np.atleast_1d(np.asarray(T, dtype=float))
 
     amplitudes, final_c = exchange_amplitude(cnf, T)
@@ -246,52 +421,3 @@ def atomic_exchange(cnf, T):
     )
 
     return eta
-
-
-if __name__ == "__main__":
-    # testing purposes
-    cnf = {
-    "project_name": "Mo100_exchange_test",
-    "output_folder": "C:\\Users\\ianth\\Thesis\\BBKING\\BBKING_output",
-    "output_mode": [
-        "T1/2",
-        "dGamma/dTee"
-    ],
-    "interaction": "2nbb",
-    "nuclear_model": "QRPA_simko_2018",
-    "proton_number": 42,
-    "nucleon_number": 100,
-    "rN": 0.028226786773124585,
-    "nuclear_order": 0,
-    "electrostatic_model": "DHFS",
-    "kappa": -1,
-    "energy_bin_width": 0.001,
-    "full_pr": False,
-    "radiative_correction": False,
-    "renormalisation_scale": False,
-    "pion_exchange": False,
-    "weak_magnetism": False,
-    "double_fermi": False,
-    "hard_radcorr": False,
-    "debug": False,
-    "json_filename": "Mo_100_test.json",
-    "custom_input": {},
-    "mu": False,
-    "gA": 1.269,
-    "MGT1": 0.112,
-    "Q": 3.0344,
-    "xi31": 0,
-    "xi51": 0,
-    "kappa_wm": 0.0,
-    "delta0": 1.0,
-    "delta2": 1.0,
-    "Zd": -44
-}
-
-
-    T = np.geomspace(tolE, cnf["Q"], 80)
-
-    exchange = atomic_exchange(cnf,T)
-
-    plt.plot(T,exchange)
-    plt.show()

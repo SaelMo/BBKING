@@ -2,8 +2,9 @@ Electromagnetic modules
 =======================
 
 The electromagnetic step computes the electrostatic and radiative
-corrections (see chapter X.X of the accompanying theory document)
-that enter the differential decay rate evaluated in the integration module.
+corrections (see chapter X.X of the accompanying theory document) and
+atomic-exchange correction that enter the differential decay rate evaluated
+in the integration module.
 
 Electrostatic corrections are encoded in the charge-density factor
 :math:`F` and current-density factor :math:`E`, which are passed
@@ -27,5 +28,7 @@ Radiative corrections incorporate the leading-order
 
    Analytical Fermi functions <electromagnetism/analytical>
    Numerical Fermi functions <electromagnetism/numerical>
+   DHFS atomic potentials <electromagnetism/dhfs>
+   Atomic exchange correction <electromagnetism/exchange>
    RADIAL interface <electromagnetism/radial>
    Radiative corrections <electromagnetism/radiative>

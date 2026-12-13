@@ -77,9 +77,14 @@ Optional fields
    * - ``radiative_correction``
      - ``false``
      - Apply the leading radiative correction to the supported
-       energy-spectrum calculation. ``renormalisation_scale`` may be set
+       energy-spectrum calculation. ``mu`` may be set
        when this flag is enabled.
-   * - ``renormalisation_scale``
+   * - ``exchange_correction``
+     - ``false``
+     - Include the atomic-exchange correction, calculated using DHFS and
+       RADIAL continuum wavefunctions. See
+       :doc:`api/electromagnetism/exchange`.
+   * - ``mu``
      - ``false``
      - Scale :math:`\mu` in MeV, between 1 and 1000. When false, the
        radiative module selects its default scale.
@@ -126,6 +131,11 @@ values:
    * - ``"finite_size_tf_fermi"``
      - Active numerical finite-size, Thomas-Fermi-screened calculation using
        RADIAL.
+   * - ``"DHFS"``
+     - Active numerical calculation using a daughter-atom potential generated
+       by DHFS and electron factors calculated with RADIAL. See
+       :doc:`api/electromagnetism/numerical` and
+       :doc:`api/electromagnetism/dhfs`.
    * - ``"custom_potential"``
      - Active numerical pathway. Set ``custom_input["custom_pot"]`` to a
        headered two-column CSV. An optional headered one-column mesh may be

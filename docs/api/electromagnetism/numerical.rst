@@ -25,6 +25,13 @@ function computed by :func:`thomas_fermi` via the Majorana expansion
 radial mesh: a dense uniform inner mesh resolves the nuclear interior,
 and a coarser geometric outer mesh covers larger radii.
 
+The ``"DHFS"`` electrostatic model runs DHFS to generate the daughter
+atom's bound-state potential, converts that potential to the format used by
+RADIAL, and then uses RADIAL to calculate :math:`F` and :math:`E`.
+The neutral-atom input files under ``radial/DHFS/`` must be available. See
+:doc:`dhfs` for the DHFS interface and :doc:`radial` for the numerical
+Dirac solver.
+
 For ``"custom_potential"``, provide ``custom_input["custom_pot"]`` as a
 CSV with one header row followed by columns ``r`` [MeV\ :sup:`-1`] and
 dimensionless ``rV(r)``. An optional ``custom_input["custom_mesh"]`` file
