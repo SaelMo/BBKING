@@ -3,7 +3,6 @@
 from typing import Any
 
 import numpy as np
-from numpy.typing import ArrayLike
 
 from helpers.constants import Fpi, gM, gV, me, mN
 
