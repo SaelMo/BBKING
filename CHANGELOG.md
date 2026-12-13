@@ -1,8 +1,11 @@
 # Changelog
 
-All notable changes are documented here.
+This changelog begins with the first public release; earlier development
+history is not included.
 
 ## [Unreleased]
+
+## [0.5] - 2026-07-01
 
 ### Added
 - Strict JSON configuration validation.
@@ -11,14 +14,15 @@ All notable changes are documented here.
 - Pytest, Ruff, GitHub Actions, and Sphinx scaffolding.
 - Separate RADIAL licensing notices.
 
+### Changed
+- Unimplemented observable modes now emit a warning instead of appearing to produce output.
+
 ### Fixed
 - NSM interaction-mode validation.
-- Custom-input key inconsistency.
-- RADIAL mesh unit conversion and ignored mesh path.
+- RADIAL mesh unit conversion and handling of the configured mesh path.
 - Output-folder handling.
 - Phase-space-factor key consistency.
 
-### Changed
-- Custom input keys are now `potential`, `mesh`, and `energy`.
-- `helpers.RADIAL` is now `helpers.radial`.
-- Unimplemented observable modes emit a warning instead of pretending to produce output.
+### Breaking changes
+- Renamed custom-input keys: `custom_pot` → `potential`, `custom_mesh` → `mesh`, and `custom_energy` → `energy`.
+- Renamed `helpers.RADIAL` to `helpers.radial`.
