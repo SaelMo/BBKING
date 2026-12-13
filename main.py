@@ -249,7 +249,7 @@ def setup_electromagnetic(
         radiative = None
 
     if cnf["exchange_correction"]:
-        exchange_factor = at_exchange.exchange_interpolator(cnf) 
+        exchange_factor = at_exchange.exchange_interpolator(cnf, energy) 
 
         def _exchange(kinetic_1, kinetic_2):
             return exchange_factor(kinetic_1) * exchange_factor(kinetic_2)
@@ -355,9 +355,9 @@ def main():
 
     # We output the energy to feed to the electrostatic model
     Tee: np.ndarray = setup_nuclear(cnf)
-    energy: np.ndarray = int.electron_factor_grid(Tee, cnf["Q"])
+
     print("Finished setting up nuclear input. Setting up electromagnetic model...")
-    F, E, radiative, exchange = setup_electromagnetic(cnf, energy)
+    F, E, radiative, exchange = setup_electromagnetic(cnf, Tee)
     print("Finished setting up electromagnetic model. Setting up integrand...")
     modes = set(cnf["output_mode"])
     need_scalars = bool(modes & {"T1/2", "Gamma", "PSFs", "ang_cor"})
@@ -370,7 +370,7 @@ def main():
     if need_G:
         G, H = setup_integrand(
             cnf,
-            energy,
+            Tee,
             F,
             E,
             radiative,
@@ -382,7 +382,7 @@ def main():
         dG_spectra = int.spectrum_G_Tee(
             Tee / cnf["Q"],
             cnf["Q"],
-            energy,
+            Tee,
             F,
             cnf["nuclear_order"],
             xi31=cnf.get("xi31", 0.0),
@@ -414,7 +414,7 @@ def main():
                 cnf["gA"],
                 cnf["MGT1"],
                 cnf["Q"],
-                energy,
+                Tee,
                 F,
                 cnf["nuclear_order"],
                 xi31=cnf.get("xi31", 0.0),

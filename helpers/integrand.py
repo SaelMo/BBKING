@@ -10,7 +10,7 @@ from numpy.polynomial.legendre import leggauss
 from numpy.typing import ArrayLike, NDArray
 from scipy.interpolate import CubicSpline
 
-from helpers.constants import Gbeta, energy_density, hbar, me, sectoyr, tolE
+from helpers.constants import Gbeta, hbar, me, sectoyr, tolE
 from helpers.nuclear.nuclear_chiral import A_wm
 
 FloatArray: TypeAlias = NDArray[np.float64]
@@ -93,41 +93,6 @@ def _phase_space_prefactor() -> float:
         numerical constants.
     """
     return float(me * (Gbeta * me**2) ** 4 / (8.0 * np.pi**7 * np.log(2.0) * me**11))
-
-
-def electron_factor_grid(
-    output_energy: ArrayLike,
-    Q: float,
-    points: int = energy_density,
-) -> FloatArray:
-    """Build a kinetic-energy grid for evaluating electron factors.
-
-    Parameters
-    ----------
-    output_energy : array-like
-        Requested summed-electron output grid in MeV. Its positive values are
-        added to the interpolation grid.
-    Q : float
-        Decay Q value in MeV; the logarithmic part of the grid ends at Q.
-    points : int, default=800
-        Number of logarithmically spaced points from ``tolE`` to Q.
-
-    Returns
-    -------
-    FloatArray
-        Sorted unique electron kinetic energies in MeV.
-    """
-    output_energy = np.asarray(output_energy, dtype=float).reshape(-1)
-    upper_energy = Q
-
-    return np.unique(
-        np.concatenate(
-            (
-                np.geomspace(tolE, upper_energy, points),
-                output_energy[output_energy >= tolE],
-            )
-        )
-    )
 
 
 def _interpolator(

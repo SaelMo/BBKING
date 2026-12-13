@@ -231,13 +231,6 @@ def num_pot(
     tuple[numpy.ndarray, numpy.ndarray]
         Interpolated dimensionless factors ``(F, E)`` on the requested
         energies.
-
-    Notes
-    -----
-    RADIAL is run on an internal grid of up to 80 energies, and cubic splines
-    with extrapolation enabled are used to evaluate the requested grid.
-    Energy and radius inputs are converted to the atomic units expected by
-    RADIAL.
     """
     # If no numerical potential is given, we generate one based on the requested model
 
