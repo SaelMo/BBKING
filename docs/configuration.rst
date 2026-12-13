@@ -4,9 +4,7 @@ Configuration
 =============
 
 BBKING reads a JSON configuration file supplied with ``--config``. Run
-commands from the repository root. Paths in the JSON file, including
-``output_folder`` and custom input files, are interpreted relative to the
-current working directory (not relative to the JSON file).
+commands from the repository root. 
 
 The current calculation pipeline supports the ``"2nbb"`` interaction.
 Other interaction strings and some model names are recognized by validation
@@ -20,13 +18,13 @@ Required fields
    :widths: 24 76
 
    * - Field
-     - Meaning
+     - Definition
    * - ``output_folder``
      - Writable directory for persistent result files. It is created if it
        does not exist.
    * - ``interaction``
-     - Use ``"2nbb"`` for the implemented two-neutrino double-beta-decay
-       workflow.
+     - Specific interaction type. 
+       Use ``"2nbb"`` for the implemented two-neutrino double-beta-decay workflow.
    * - ``nuclear_model``
      - A nuclear-model function name. ``"QRPA_simko_2018"`` is used by the
        Xe-136 example; see :doc:`api/nuclear/models` for the other model
@@ -34,9 +32,9 @@ Required fields
    * - ``proton_number``
      - Parent proton number :math:`Z`.
    * - ``nucleon_number``
-     - Parent mass number :math:`A`.
+     - Nucleon number of isotope :math:`A`.
    * - ``electrostatic_model``
-     - Electron-factor treatment; see :ref:`electrostatic-models`.
+     - Fermi-function treatment; see :ref:`electrostatic-models`.
 
 Optional fields
 ---------------
@@ -56,10 +54,9 @@ Optional fields
      - Expansion order, ``0``, ``1``, or ``2``.
    * - ``rN``
      - ``"empirical"``
-     - Nuclear radius as a positive JSON floating-point value in
+     - Nuclear radius as a positive floating-point value in
        :math:`\text{MeV}^{-1}` (for example, ``4.8``), or
-       ``"empirical"`` / ``"measured"``. A JSON integer is rejected by the
-       current setup even though the validator accepts it.
+       ``"empirical"`` / ``"measured"``. For conversion from/to MeV see the ``BBKING/helpers/constants.py`` module.
    * - ``kappa``
      - ``-1``
      - Dirac angular-momentum quantum number; accepted values are ``-1``,
@@ -86,13 +83,13 @@ Optional fields
      - ``false``
      - Scale :math:`\mu` in MeV, between 1 and 1000. When false, the
        radiative module selects its default scale.
-   * - ``chiral_correction``
+   * - ``pion_exchange``
      - ``false``
      - Enable the implemented pion-exchange nuclear correction.
    * - ``double_fermi``
      - ``false``
      - Include the Fermi pion-exchange contribution; requires
-       ``chiral_correction``.
+       ``pion_exchange``.
    * - ``weak_magnetism``
      - ``false``
      - Enable the implemented weak-magnetism correction.
@@ -163,7 +160,8 @@ Custom input
 ------------
 
 Custom file paths are given in the ``custom_input`` object. Paths are
-interpreted relative to the current working directory.
+interpreted relative to the current working directory. For examples of
+custom files, see the files under ``BBKING/examples/custom_pot_example/``.
 
 .. list-table::
    :header-rows: 1

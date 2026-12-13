@@ -25,19 +25,37 @@ The numerical pipeline proceeds as follows:
 1. :func:`fortran_input` converts the CSV potential and optional mesh to
    RADIAL-readable plain-text files, placing the converted files in BBKING's
    temporary ``o/`` directory.
-2. :func:`make_job_batches` creates four NUMPOTEN batch input files: two
+2. :func:`make_job_batches` creates four NUMPOTEN batch input files per energy: two
    for the Coulomb potential (:math:`\kappa` and :math:`-\kappa`) and two
    for the free potential, used to form the ratio :math:`F = \rho_{\rm on} / \rho_{\rm off}`.
 3. :func:`run_numpoten` executes the RADIAL NUMPOTEN binary for each batch
    file and writes radial wavefunction files to the temporary directory.
-4. :func:`compute_fermi_function` reads the wavefunction output files,
+4. :func:`compute_fermi_function` reads the wavefunction output files and
    interpolates the large and small radial components :math:`P` and
-   :math:`Q` to the nuclear radius :math:`r_N`, and constructs
+   :math:`Q` to the nuclear radius :math:`r_N`. It constructs the following
+   functions of the electron kinetic energy :math:`T_e`, with the radial
+   dependence evaluated at :math:`r = r_N`:
 
    .. math::
 
-      F = \frac{P_{\rm cm}^2 + Q_{\rm cp}^2}{P_{\rm fm}^2 + Q_{\rm fp}^2}, \qquad
-      E = \frac{2\,P_{\rm cm}\,Q_{\rm cp}}{P_{\rm fm}^2 + Q_{\rm fp}^2}.
+      F(T_e; r_N)
+      &= \left.
+      \frac{P_{\mathrm{c},\kappa}^{2}(T_e,r)
+            + Q_{\mathrm{c},-\kappa}^{2}(T_e,r)}
+           {P_{\mathrm{f},\kappa}^{2}(T_e,r)
+            + Q_{\mathrm{f},-\kappa}^{2}(T_e,r)}
+      \right|_{r=r_N}, \\
+      E(T_e; r_N)
+      &= \left.
+      \frac{2\,P_{\mathrm{c},\kappa}(T_e,r)
+                Q_{\mathrm{c},-\kappa}(T_e,r)}
+           {P_{\mathrm{f},\kappa}^{2}(T_e,r)
+            + Q_{\mathrm{f},-\kappa}^{2}(T_e,r)}
+      \right|_{r=r_N}.
+
+   Here :math:`\kappa=-1`, so that :math:`-\kappa=+1`; the labels
+   :math:`\mathrm{c}` and :math:`\mathrm{f}` denote the potential-on and
+   free-potential solutions, respectively.
 
 For custom input files, the converter skips one header row in both the
 potential and optional mesh CSVs. The potential must contain columns

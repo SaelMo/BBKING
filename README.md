@@ -53,13 +53,24 @@ like-for-like equality.
 |----------|------------|---------|------|--------------|
 | `project_name` | Name of output project folder | `"Json_basename"` | `str` | ` ` |
 | `output_folder` | Directory where results are written | required | `Path` | writable filesystem path |
-| `output_mode` | List of output observables to compute | `["T1/2", "dGamma/dTee"]` | `list[str]` | `T1/2`, `dGamma/dTee`, `dGamma/dTd`, `dGamma/dTe1`, `ang_cor`, `Fermi`, `wavefunctions`, `dGamma/dTe1dTe2dy12` |
+| `output_mode` | List of output observables to compute | `["T1/2", "dGamma/dTee"]` | `list[str]` | `T1/2`, `Gamma`, `dG/dTee`, `dG/dTee_normalised`, `dGamma/dTee`, `dGamma/dTee_normalised`, `ang_cor` |
 | `interaction` | Weak interaction channel | required | `str` | `2nbb`, `0nbb`, `2nbbg`, `ECEC`, `ECb+`, `2nb+b+`, `0nbbMAJ1`, `0nbbMAJ2`, `0nbbMAJ3`, `0nbbMAJ5`, `0nbbMAJ7` |
 | `nuclear_model` | Nuclear structure model used for matrix element computation | required | `str` | `pnQRPA_suhon_2015`, `NSM_menen_2018`, `QRPA_simko_2018` |
 | `proton_number` | Number of protons (Z) in the nucleus | required | `int` | Z > 0 |
 | `nucleon_number` | Total number of nucleons (A = Z + N) | required | `int` | A > 0 |
 | `rN` | Nuclear radius model or value (MeV⁻¹ if numeric) | `"empirical"` | `str | float` | `"empirical"`, `"measured"`, or R > 0 |
 | `nuclear_order` | Order of Šimković expansion | `0` | `int` | `0`, `1`, `2` |
+
+When `dG/dTee` is requested, BBKING writes
+`G_spectrum_<project_name>.csv`. It contains the summed phase-space spectrum
+and one column for each expansion term active at the configured
+`nuclear_order`. When weak magnetism is enabled, it also contains a separate
+coefficient-weighted weak-magnetism correction column; this correction is not
+listed among the integrated phase-space factors in `scalars_<project_name>.json`.
+`dG/dTee_normalised` writes the corresponding unit-area spectrum against
+`Tee/Q` to `G_spectrum_<project_name>_normalised.csv`; its component columns
+are contributions normalized by the total integrated G factor, so they sum
+to the total normalized spectrum with their expansion coefficients.
 
 ---
 

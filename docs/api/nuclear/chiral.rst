@@ -50,7 +50,7 @@ The NLO diagrams contributing to this correction are shown below.
 
 The tabulated pion-exchange matrix elements for supported isotopes are
 returned by :func:`pnQRPA_suhon_2015_pion`.
-The ``chiral_correction`` and ``weak_magnetism`` flags are applied to the
+The ``pion_exchange`` and ``weak_magnetism`` flags are applied to the
 energy-spectrum phase-space factors; they are not currently supported with
 angular observables. The configuration is updated with the correction
 shifts and the weak-magnetism coefficient used by the rate calculation.

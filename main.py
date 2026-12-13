@@ -12,7 +12,6 @@ import helpers.electromagnetics.radiative_corrections as rad
 import helpers.integrand as int
 import helpers.io.input as input
 import helpers.io.output as output
-import helpers.io.plot_generator as plots
 import helpers.nuclear.nuclear_chiral as chiral
 import helpers.nuclear.nuclear_models as nmodel
 import helpers.nuclear.nuclear_radius as nuc_rad
@@ -40,7 +39,6 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
         ``Q``, or ``MGT1`` lies outside the setup sanity-check range.
     TypeError
         If the nuclear-model name cannot be used as a module attribute.
-
     """
 
     # We first set the nuclear radius if it hasn't already
@@ -58,31 +56,56 @@ def setup_nuclear(cnf: dict) -> np.ndarray:
         raise ValueError(f"invalid rN: {cnf['rN']}")
     # We now set the leading NME and xi_ij values if applicable
 
-    cnf.update(
-        getattr(nmodel, cnf["nuclear_model"])(
+    if cnf["nuclear_model"] == "custom_nme":
+        nme = nmodel.custom_nme(
+            cnf["proton_number"],
+            cnf["nucleon_number"],
+            cnf["interaction"],
+            cnf["nuclear_order"],
+            MGT1=cnf["MGT1"],
+            xi31=cnf.get("xi31"),
+            xi51=cnf.get("xi51"),
+        )
+    else:
+        nme = getattr(nmodel, cnf["nuclear_model"])(
             cnf["proton_number"],
             cnf["nucleon_number"],
             cnf["interaction"],
             cnf["nuclear_order"],
         )
-    )
+
+    cnf.update(nme)
 
     # We perform a last second nuclear sanity check that the values are reasonable
 
     if not (2 > cnf["gA"] > 0.1):
         raise ValueError(f"invalid gA: {cnf['gA']}, must be between 0.1 and 2")
-    if not (5 > cnf["Q"] > 0.01):
+    if not (5 > cnf["Q"] > 0.1):
         raise ValueError(f"invalid Q: {cnf['Q']}, must be between 0.1 and 5")
     if not (10 > cnf["MGT1"] > 0.01):
         raise ValueError(f"invalid MGT1: {cnf['MGT1']}, must be between 0.01 and 10")
 
-    # the summed electron kinetic energy integration domain, generates energy_list.csv
+    # The summed electron kinetic energy integration domain, generates energy_list.csv
     energy = output.create_energy_list(cnf["custom_input"], cnf["Q"], cnf["energy_bin_width"])
 
-    # Chiral corrections
-
-    cnf["delta0"], cnf["delta2"] = chiral.chiral_corr(cnf)
-
+    # Chiral corrections, are set to 1 (no effect) if disabled, otherwise the chiral and weak-magnetism shifts are calculated and stored in the configuration
+    cnf["kappa_wm"] = chiral.weak_magnetism_kappa(cnf)
+    if cnf["pion_exchange"] or cnf["weak_magnetism"] or cnf["double_fermi"]:
+        if cnf["nuclear_model"] != "custom_nme":
+            cnf["delta0"], cnf["delta2"] = chiral.chiral_corr(cnf)
+        else:
+            missing = [
+                key
+                for key, order in (("delta0", 0), ("delta2", 2))
+                if cnf["nuclear_order"] >= order and cnf.get(key) is None
+            ]
+            if missing:
+                raise ValueError(
+                    f"{', '.join(missing)} must be provided when using "
+                    "custom_nme with chiral corrections enabled."
+                )
+    cnf.setdefault("delta0", 1.0)
+    cnf.setdefault("delta2", 1.0)
     return energy
 
 
@@ -255,7 +278,7 @@ def setup_integrand(
         Configuration containing the Q value, nuclear expansion order,
         output modes, and correction flags.
     energy : numpy.ndarray
-        Electron kinetic-energy interpolation grid in MeV.
+        Electron kinetic-energy grid in MeV.
     F : numpy.ndarray
         Charge-density electron factors on ``energy``.
     E : numpy.ndarray
@@ -281,7 +304,7 @@ def setup_integrand(
         observable.
     """
     modes = {cnf["output_mode"]} if isinstance(cnf["output_mode"], str) else set(cnf["output_mode"])
-    if (cnf["chiral_correction"] or cnf["weak_magnetism"]) and (
+    if (cnf["pion_exchange"] or cnf["weak_magnetism"]) and (
         {"ang_cor", "dGamma/dTe1dTe2dy12"} & modes
     ):
         raise NotImplementedError(
@@ -297,13 +320,14 @@ def setup_integrand(
         cnf["output_mode"],
         radiative=radiative,
         weak_magnetism=cnf["weak_magnetism"],
-        exchange = exchange
+        exchange=exchange,
+        kappa_wm=cnf["kappa_wm"],
     )
 
     return G, H
 
 
-def main() -> list[dict | np.ndarray]:
+def main():
     """Run the configured BBKING calculation and write its output files.
 
     Returns
@@ -336,44 +360,84 @@ def main() -> list[dict | np.ndarray]:
     print("Finished setting up nuclear input. Setting up electromagnetic model...")
     F, E, radiative, exchange = setup_electromagnetic(cnf, energy)
     print("Finished setting up electromagnetic model. Setting up integrand...")
-    G, H = setup_integrand(
-        cnf,
-        energy,
-        F,
-        E,
-        radiative,
-        exchange,
+    modes = set(cnf["output_mode"])
+    need_scalars = bool(modes & {"T1/2", "Gamma", "PSFs", "ang_cor"})
+    need_G = bool(
+        need_scalars
+        or modes & {"dGamma/dTee_normalised", "dG/dTee_normalised"}
     )
-    dGamma_dTee = int.spectrum_Tee(
-        Tee / cnf["Q"],
-        cnf["gA"],
-        cnf["MGT1"],
-        cnf["Q"],
-        energy,
-        F,
-        cnf["nuclear_order"],
-        xi31=cnf.get("xi31", 0.0),
-        xi51=cnf.get("xi51", 0.0),
-        E=E,
-        radiative=radiative,
-        exchange = exchange,
-        delta0=cnf["delta0"],
-        delta2=cnf["delta2"],
-        kappa_wm=cnf["kappa_wm"],
+    G: dict[str, float] = {}
+    H: dict[str, float] = {}
+    if need_G:
+        G, H = setup_integrand(
+            cnf,
+            energy,
+            F,
+            E,
+            radiative,
+            exchange,
+        )
+
+    dG_spectra = None
+    if modes & {"dG/dTee", "dG/dTee_normalised"}:
+        dG_spectra = int.spectrum_G_Tee(
+            Tee / cnf["Q"],
+            cnf["Q"],
+            energy,
+            F,
+            cnf["nuclear_order"],
+            xi31=cnf.get("xi31", 0.0),
+            xi51=cnf.get("xi51", 0.0),
+            E=E,
+            radiative=radiative,
+            exchange=exchange,
+            delta0=cnf["delta0"],
+            delta2=cnf["delta2"],
+            kappa_wm=cnf["kappa_wm"],
+            weak_magnetism=cnf["weak_magnetism"],
+        )
+
+    need_rate_spectrum = bool(
+        modes & {"dGamma/dTee", "dGamma/dTee_normalised"}
     )
+    dGamma_dTee: np.ndarray | None = None
+    if need_rate_spectrum:
+        if dG_spectra is not None:
+            dGamma_dTee = (
+                np.log(2.0)
+                * cnf["gA"] ** 4
+                * cnf["MGT1"] ** 2
+                * dG_spectra["total"]
+            )
+        else:
+            dGamma_dTee = int.spectrum_Tee(
+                Tee / cnf["Q"],
+                cnf["gA"],
+                cnf["MGT1"],
+                cnf["Q"],
+                energy,
+                F,
+                cnf["nuclear_order"],
+                xi31=cnf.get("xi31", 0.0),
+                xi51=cnf.get("xi51", 0.0),
+                E=E,
+                radiative=radiative,
+                exchange=exchange,
+                delta0=cnf["delta0"],
+                delta2=cnf["delta2"],
+                kappa_wm=cnf["kappa_wm"],
+            )
 
     print("Finished setting up integrand. Computing observables...")
-    plots.save_config(cnf)
 
-    plots.save_scalars(cnf, G, H)
-    plots.save_spectrum(
-        cnf,
-        Tee,
-        dGamma_dTee,
-        normalise=True,
-        G=G,
-    )
-    # plots.plot_spectrum(cnf, Tee, dGamma_dTee, G, normalise=True)
+    output.save_config(cnf)
+
+    if need_scalars:
+        output.save_scalars(cnf, G, H)
+    if dG_spectra is not None:
+        output.save_G_spectrum(cnf, Tee, dG_spectra, G=G)
+    if dGamma_dTee is not None:
+        output.save_spectrum(cnf, Tee, dGamma_dTee, G=G)
 
     # cleaning up temporary folder o
     # if Path(const.out_dir).is_dir(): shutil.rmtree(const.out_dir)
@@ -382,17 +446,21 @@ def main() -> list[dict | np.ndarray]:
         output.remove_temp_dir()
     print("BBKING has completed successfully.\n")
 
-    print(int.half_life(int.decay_rate(G,
-        gA=cnf["gA"],
-        MGT=cnf["MGT1"],
-        xi31=cnf["xi31"],
-        xi51=cnf["xi51"],
-        delta0=cnf["delta0"],
-        delta2=cnf["delta2"],
-        kappa_wm=cnf["kappa_wm"],
-    )))
-
-    return [cnf, energy, F, E]
+    if "T1/2" in modes:
+        print(
+            int.half_life(
+                int.decay_rate(
+                    G,
+                    gA=cnf["gA"],
+                    MGT=cnf["MGT1"],
+                    xi31=cnf["xi31"],
+                    xi51=cnf["xi51"],
+                    delta0=cnf["delta0"],
+                    delta2=cnf["delta2"],
+                    kappa_wm=cnf["kappa_wm"],
+                )
+            )
+        )
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ import numpy as np
 from scipy.integrate import quad
 from scipy.special import spence
 
-from helpers.constants import alpha, me, mmu, mN, mtau
+from helpers.constants import alpha, gV, me, mmu, mN, mtau
 
 
 def Li2(z: np.ndarray) -> np.ndarray:
@@ -225,7 +225,7 @@ def gamma_of_alphamu(mu: float) -> float:
     )
 
 
-def gV(mu: float) -> float:
+def gV_running(mu: float) -> float:
     """Run the vector coupling from the nucleon scale to the requested scale.
 
     Parameters
@@ -240,7 +240,7 @@ def gV(mu: float) -> float:
         reference value at the nucleon mass.
     """
     mu = float(mu) * np.sqrt(np.e)
-    gV0 = 1.01153  # @ mN = 938.918755685
+    gV0 = (gV + 0.01153)  # @ mN = 938.918755685
 
     x0 = np.log(mN)
     x1 = np.log(mu)
@@ -264,8 +264,8 @@ def gV(mu: float) -> float:
         x1,
         points=thresholds,
     )
-    gV = gV0 * np.exp(integral)
-    return gV
+    gV_run = gV0 * np.exp(integral)
+    return gV_run
 
 
 def radiative_correction(
@@ -297,4 +297,4 @@ def radiative_correction(
     """
     if mu is False:
         mu = 2.0 * (Q + 2.0 * me)
-    return gV(mu) ** 4 + (alpha_RG(mu) / (2 * np.pi)) * gSirlin(Ee1, Ee2, y12, Q, mu)
+    return gV_running(mu) ** 4 + (alpha_RG(mu) / (2 * np.pi)) * gSirlin(Ee1, Ee2, y12, Q, mu)
