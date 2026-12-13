@@ -2,24 +2,27 @@ Electromagnetic modules
 =======================
 
 The electromagnetic step computes the electrostatic and radiative
-corrections (see chapter X.X of the accompanying theory document)
-that enter the differential decay rate evaluated in the integration module.
+corrections described in section 4 of the manual.
 
-Electrostatic corrections are encoded in the charge-density factor
-:math:`F` and current-density factor :math:`E`, which are passed
-directly to the integration module :cite:`nitescu2021angular`. Two
-approaches are available depending on the electrostatic potential:
+Electrostatic corrections are represented by the charge-density factor
+:math:`F` and the current-density factor :math:`E`, which are passed to
+the integration module :cite:`nitescu2021angular`. Two approaches are
+available:
 
-- **Analytical Fermi functions** evaluate :math:`F` and :math:`E` from
-  Dirac-Coulomb wavefunctions for potentials that admit an analytical
-  solution :cite:`behrens1982electron,rose1961relativistic`.
-- **Numerical Fermi functions** compute :math:`F` and :math:`E` for
-  arbitrary potentials by solving the Dirac equation numerically using
-  the Fortran RADIAL package :cite:`salvat1995accurate`, accessed
-  through the RADIAL interface module.
+- **Analytical Fermi functions** calculate :math:`F` and :math:`E` using
+  Dirac-Coulomb wavefunctions for a point-Coulomb potential
+  :cite:`behrens1982electron,rose1961relativistic`.
+- **Numerical Fermi functions** calculate :math:`F` and :math:`E` for
+  radial electrostatic potentials by solving the Dirac equation with the
+  RADIAL Fortran package :cite:`salvat1995accurate`. The package is
+  accessed through the RADIAL interface module.
 
-Radiative corrections incorporate the leading-order
-:math:`\mathcal{O}(\alpha)` contribution through the Sirlin function
+The analytical approach is fast and provides a useful reference. The
+numerical approach allows more detailed potentials, including finite-size,
+screened, and user-supplied potentials, to be included.
+
+Radiative corrections include the leading-order :math:`\mathcal{O}(\alpha)`
+Sirlin contribution and running-coupling factors
 :cite:`de2026radiative,hayen2018high`.
 
 .. toctree::

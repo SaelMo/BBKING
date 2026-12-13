@@ -1,4 +1,4 @@
-Numerical Fermi functions
+Numerical Electrostatics
 =========================
 
 **Module:** ``helpers.electromagnetics.electrostatic_numerical``

@@ -36,7 +36,7 @@ The calculation proceeds as follows:
    interpolates the large and small radial components :math:`g` and
    :math:`f` to the requested radius. The radial dependence of the Fermi function is generally fixed, reducing the two functions to one-dimensional functions.
 
-Fermi factors
+Fermi fu
 -------------
 
 The factors are evaluated at :math:`r=r_N`. The supplied-potential and
@@ -46,7 +46,7 @@ zero potential. For each energy, the factors are:
 
 .. math::
 
-   F = \left.\frac{g_{\mathrm{c},\kappa}^{2}(T_e,r) + f_{\mathrm{c},-\kappa}^{2}(T_e,r)}{g_{\mathrm{f},\kappa}^{2}(T_e,r) + f_{\mathrm{f},-\kappa}^{2}(T_e,r)}\right|_{r=r_N}, \qquad E = \left.\frac{\left|2\,g_{\mathrm{c},\kappa}(T_e,r) f_{\mathrm{c},-\kappa}(T_e,r)\right|}{\left(g_{\mathrm{f},\kappa}^{2}(T_e,r) + f_{\mathrm{f},-\kappa}^{2}(T_e,r)\right)\sqrt{\beta^2}}\right|_{r=r_N}.
+   F = \left.\frac{g_{\mathrm{c},\kappa}^{2} + f_{\mathrm{c},-\kappa}^{2}}{g_{\mathrm{f},\kappa}^{2} + f_{\mathrm{f},-\kappa}^{2}}\right|_{r=r_N}, \qquad E = \left.\frac{2\,g_{\mathrm{c},\kappa} f_{\mathrm{c},-\kappa}}{\left(g_{\mathrm{f},\kappa}^{2} + f_{\mathrm{f},-\kappa}^{2}\right)\sqrt{\beta^2}}\right|_{r=r_N}.
 
 For angular momentum, the common choice is :math:`\kappa=-1`, but there are edge cases where
 we are interested in higher-order partial waves.

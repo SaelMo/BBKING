@@ -1,5 +1,5 @@
 Fermi matrix elements
-======================
+=====================
 
 **Module:** ``helpers.nuclear.nuclear_fermi``
 
@@ -7,15 +7,8 @@ Fermi matrix elements
    :no-index:
 .. currentmodule:: helpers.nuclear.nuclear_fermi
 
-The double-Fermi contribution to two-neutrino double-beta decay arises from
-the vector-vector nuclear current. It is suppressed relative to the
-Gamow-Teller contribution by isospin symmetry. Following Niţescu et al.
+This module provides tabulated Fermi nuclear matrix elements for
+two-neutrino double-beta decay. The double-Fermi contribution arises from
+the vector-vector nuclear current and is suppressed relative to the
+Gamow-Teller contribution by isospin symmetry, following Niţescu et al.
 :cite:`nitescu2021angular`.
-
-The ``double_fermi`` flag enables the pion-exchange Fermi matrix element in
-the chiral correction for supported QRPA isotopes.
-.. rubric:: Functions
-
-.. automodule:: helpers.nuclear.nuclear_fermi
-   :members:
-   :member-order: bysource

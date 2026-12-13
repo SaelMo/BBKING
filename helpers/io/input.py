@@ -1,4 +1,5 @@
 """File to check for input configuration"""
+
 import argparse
 import json
 import os
@@ -112,29 +113,6 @@ def validate_config(cnf: dict[str, Any]) -> None:
     None
         The dictionary is updated in place.
 
-    Raises
-    ------
-    KeyError
-        If a directly accessed required configuration key is missing.
-    TypeError
-        If a checked field has an unsupported type.
-    ValueError
-        If a field has an unsupported value, a required custom input is
-        missing, or an option is incompatible with another option.
-    FileNotFoundError
-        If a supplied custom input file does not exist.
-    PermissionError
-        If the output directory cannot be created or is not writable.
-
-    Notes
-    -----
-    Validation is not a guarantee that every accepted value is supported
-    downstream. The current setup pipeline requires ``interaction="2nbb"``
-    and a string nuclear-model name. Although validation accepts a mapping
-    for ``nuclear_model`` and the ``custom_fermi`` electrostatic option, the
-    current setup routines do not implement them. An integer ``rN`` passes
-    the numeric check here but is rejected by :func:`main.setup_nuclear`,
-    which requires a float radius or a recognized string label.
     """
 
     # project name
@@ -176,7 +154,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
             )
     else:
         raise ValueError(f"invalid nuclear_model: {nuclear_model}")
-    
+
     # nuclear identifier
     interaction = cnf["interaction"]
     if not isinstance(interaction, str):
@@ -198,7 +176,9 @@ def validate_config(cnf: dict[str, Any]) -> None:
     if type(Z) is not int or Z <= 0:
         raise ValueError(f"invalid proton_number (Z>0): {Z}")
     if Z >= 137:
-        raise ValueError(f"proton number too high, Z={Z}, disallowed due to supercritical vacuum.")
+        raise ValueError(
+            f"proton number too high, Z={Z}, disallowed due to supercritical vacuum."
+        )
     # nucleon number
 
     A = cnf["nucleon_number"]
@@ -210,11 +190,11 @@ def validate_config(cnf: dict[str, Any]) -> None:
 
     nuclear_order = cnf.get("nuclear_order", 0)
     if type(nuclear_order) is not int:
-        raise TypeError(f"nuclear_order must be an int, got {type(nuclear_order).__name__}")
-    if nuclear_order not in (0, 1, 2):
-        raise ValueError(
-            f"nuclear_order: {nuclear_order}, must be 0, 1, or 2"
+        raise TypeError(
+            f"nuclear_order must be an int, got {type(nuclear_order).__name__}"
         )
+    if nuclear_order not in (0, 1, 2):
+        raise ValueError(f"nuclear_order: {nuclear_order}, must be 0, 1, or 2")
     cnf["nuclear_order"] = nuclear_order
     # nuclear radius, note that this will be unused if the field theory Fermi function is used
 
@@ -224,7 +204,9 @@ def validate_config(cnf: dict[str, Any]) -> None:
         if rn < 0:
             raise ValueError(f"invalid nuclear_radius: {rn}")
         elif rn == 0:
-            print("Warning: nuclear_radius is set to zero, may lead to infrared divergence.")
+            print(
+                "Warning: nuclear_radius is set to zero, may lead to infrared divergence."
+            )
     elif isinstance(rn, str):
         if rn not in ("empirical", "measured"):
             raise ValueError(f"invalid nuclear_radius: {rn}")
@@ -234,17 +216,14 @@ def validate_config(cnf: dict[str, Any]) -> None:
     # Electrostatic model
 
     model = str(cnf["electrostatic_model"])
-    if (
-        model
-        not in (
-            "analytical_fermi",  # done, handles A by default, if we set full_pr to True, it does case B from N&S
-            "radial_fermi",  # done, in close agreement with B, good numerical benchmark
-            "finite_size_tf_fermi",  # done, 1.2-0.9% agreement with C
-            "DHFS", # should be more accurate than finite_size_tf_fermi
-            "custom_potential",
-            "custom_fermi",
-            "none",
-        )
+    if model not in (
+        "analytical_fermi",  # done, handles A by default, if we set full_pr to True, it does case B from N&S
+        "radial_fermi",  # done, in close agreement with B, good numerical benchmark
+        "finite_size_tf_fermi",  # done, 1.2-0.9% agreement with C
+        "DHFS",  # should be more accurate than finite_size_tf_fermi
+        "custom_potential",
+        "custom_fermi",
+        "none",
     ):
         raise ValueError(f"invalid electrostatic_model: {model}")
     if model == "custom_potential" and "custom_pot" not in cnf.get("custom_input", {}):
@@ -265,7 +244,9 @@ def validate_config(cnf: dict[str, Any]) -> None:
 
     energy_bin_width = cnf.get("energy_bin_width", 0.1)
     if type(energy_bin_width) not in (int, float) or energy_bin_width <= 0:
-        raise ValueError(f"invalid energy_bin_width (must be positive float): {energy_bin_width}")
+        raise ValueError(
+            f"invalid energy_bin_width (must be positive float): {energy_bin_width}"
+        )
     cnf["energy_bin_width"] = float(energy_bin_width)
 
     # Custom input files
@@ -285,12 +266,16 @@ def validate_config(cnf: dict[str, Any]) -> None:
         if not isinstance(path, str) or not Path(path).is_file():
             raise FileNotFoundError(f"invalid file for {key}: {path}")
         try:
-            skiprows = 1 if key in {"custom_pot", "custom_mesh"} else 0  # skip header rows
+            skiprows = (
+                1 if key in {"custom_pot", "custom_mesh"} else 0
+            )  # skip header rows
             data = np.loadtxt(path, delimiter=",", skiprows=skiprows)
         except Exception as e:
             raise ValueError(f"cannot read {key}: {path}") from e
         data = np.atleast_2d(data)
-        if data.shape[1] != custom_cols[key] or not np.issubdtype(data.dtype, np.number):
+        if data.shape[1] != custom_cols[key] or not np.issubdtype(
+            data.dtype, np.number
+        ):
             raise ValueError(
                 f"invalid {key} CSV format: expected {custom_cols[key]} numeric columns"
             )
@@ -305,14 +290,14 @@ def validate_config(cnf: dict[str, Any]) -> None:
         raise TypeError("output_mode must be list[str]")
     for x in output_mode:
         if str(x) not in (
-            "T1/2", # half-life
-            "PSFs", # integrated phase-space factors
-            "Gamma", # integrated decay rate
-            "dG/dTee", # differential electron spectrum, will return all orders in the simkovic expansion
-            "dG/dTee_normalised", # normalised differential electron spectrum
-            "dGamma/dTee", # differential decay rate
-            "dGamma/dTee_normalised", # normalised differential decay rate
-            "ang_cor", # angular correlation H
+            "T1/2",  # half-life
+            "PSFs",  # integrated phase-space factors
+            "Gamma",  # integrated decay rate
+            "dG/dTee",  # differential electron spectrum, will return all orders in the simkovic expansion
+            "dG/dTee_normalised",  # normalised differential electron spectrum
+            "dGamma/dTee",  # differential decay rate
+            "dGamma/dTee_normalised",  # normalised differential decay rate
+            "ang_cor",  # angular correlation H
         ):
             raise ValueError(f"invalid output_mode entry: {x}")
     cnf["output_mode"] = output_mode
@@ -333,11 +318,17 @@ def validate_config(cnf: dict[str, Any]) -> None:
             raise TypeError(f"{f} must be bool")
     if cnf["double_fermi"] and not cnf["pion_exchange"]:
         raise ValueError("double_fermi has no effect when pion_exchange is false")
-    if (cnf["pion_exchange"] or cnf["weak_magnetism"]) and str(cnf["interaction"]) != "2nbb":
-        raise ValueError("pion_exchange and weak_magnetism are only implemented for 2nbb")
+    if (cnf["pion_exchange"] or cnf["weak_magnetism"]) and str(
+        cnf["interaction"]
+    ) != "2nbb":
+        raise ValueError(
+            "pion_exchange and weak_magnetism are only implemented for 2nbb"
+        )
     if (cnf["pion_exchange"]) and (cnf["nuclear_model"] == "custom_nme"):
-        warning("When using Custom NMEs make sure that the chiral corrections are consistently used, " \
-        "experimental values of xi31 and xi51 may already have chiral corrections included.")
+        warning(
+            "When using Custom NMEs make sure that the chiral corrections are consistently used, "
+            "experimental values of xi31 and xi51 may already have chiral corrections included."
+        )
 
     if cnf["hard_radcorr"] and kappa != -1:
         raise ValueError("hard_radcorr is only valid for kappa=-1")
@@ -349,8 +340,8 @@ def validate_config(cnf: dict[str, Any]) -> None:
         if type(cnf["mu"]) not in (int, float):
             raise TypeError("renormalisation scale mu must be a number")
 
-        if not (1.0 <= cnf["mu"] <= 1e3):
-            raise ValueError("renormalisation scale mu must lie between 1 and 1000 MeV")
+        if not (0.1 <= cnf["mu"] <= 1e3):
+            raise ValueError("renormalisation scale mu must lie between 0.1 and 1000 MeV")
 
     if cnf["mu"] is not False and not cnf["radiative_correction"]:
         raise ValueError(
@@ -358,5 +349,7 @@ def validate_config(cnf: dict[str, Any]) -> None:
         )
 
     if not isinstance(debug, bool):
-        raise TypeError(f"'debug' must be a boolean (True/False), got {type(debug).__name__}")
+        raise TypeError(
+            f"'debug' must be a boolean (True/False), got {type(debug).__name__}"
+        )
     cnf["debug"] = debug

@@ -102,9 +102,12 @@ def A_wm(Ee1: ArrayLike, Ee2: ArrayLike, kappa_wm: float) -> np.ndarray:
     """
     electron_1 = np.asarray(Ee1, dtype=float)
     electron_2 = np.asarray(Ee2, dtype=float)
-    return kappa_wm * (electron_1 + electron_2) * (
-        2 * electron_1 * electron_2 - me**2
-    ) / (electron_1 * electron_2)
+    return (
+        kappa_wm
+        * (electron_1 + electron_2)
+        * (2 * electron_1 * electron_2 - me**2)
+        / (electron_1 * electron_2)
+    )
 
 
 def weak_magnetism_kappa(cnf: dict[str, Any]) -> float:
@@ -134,7 +137,7 @@ def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, fl
 
     Raises
     ------
-    KeyError
+    ValueError
         If an enabled correction requires a missing configuration value or
         matrix element.
 
@@ -147,7 +150,14 @@ def chiral_shift(cnf: dict[str, Any], nmes: dict[str, float]) -> tuple[float, fl
 
     pion = me / (4 * np.pi * cnf["rN"] * Fpi**2)
 
-    epsGT = pion * gA**2 / 6 * (nmes["MGTAA_mpi"] - 2 * nmes["MGTAP_mpi"] + 4 * nmes["MGTPP_mpi"]) if cnf["pion_exchange"] else 0.0
+    epsGT = (
+        pion
+        * gA**2
+        / 6
+        * (nmes["MGTAA_mpi"] - 2 * nmes["MGTAP_mpi"] + 4 * nmes["MGTPP_mpi"])
+        if cnf["pion_exchange"]
+        else 0.0
+    )
     epsF = pion * gV**2 / 2 * nmes["MGTVV_mpi"] if cnf["double_fermi"] else 0.0
 
     x = (3 * epsGT - epsF) / cnf["MGT1"]
