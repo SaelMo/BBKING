@@ -62,7 +62,7 @@ def bound_wfs(cnf, label):
         DHFS_in = dhfs.daughter_input(cnf)
     else:
         raise ValueError
-        
+
     DHFS_dir = dhfs.run_dhfs(cnf, DHFS_in)
     orbitals = dhfs.read_wf(DHFS_dir)
     return orbitals
@@ -79,7 +79,9 @@ def cont_wfs(cnf, T):
         or np.any(T <= 0.0)
         or np.any(np.diff(T) <= 0.0)
     ):
-        raise ValueError("T must contain strictly increasing positive kinetic energies.")
+        raise ValueError(
+            "T must contain strictly increasing positive kinetic energies."
+        )
 
     potential_path, custom_mesh = electrostatic_numerical.dhfs_pot(cnf)
 
@@ -104,23 +106,17 @@ def cont_wfs(cnf, T):
 
     # With kappa=-1, cm contains s1/2 and cp contains p1/2 states.
     batches = [
-        radial.write_batch_file(
-            T_au, -1, pot_path, msh_path, "cm", wf_dir=wf_dir
-        ),
-        radial.write_batch_file(
-            T_au, +1, pot_path, msh_path, "cp", wf_dir=wf_dir
-        ),
+        radial.write_batch_file(T_au, -1, pot_path, msh_path, "cm", wf_dir=wf_dir),
+        radial.write_batch_file(T_au, +1, pot_path, msh_path, "cp", wf_dir=wf_dir),
     ]
     radial.run_numpoten(batches)
 
     return {
-        (float(energy), kappa): radial.read_continuum_wf(
-            wf_dir / f"{prefix}{i:03d}"
-        )
+        (float(energy), kappa): radial.read_continuum_wf(wf_dir / f"{prefix}{i:03d}")
         for kappa, prefix in ((-1, "cm"), (+1, "cp"))
         for i, energy in enumerate(T)
     }
-    
+
 
 def integral_bb(cnf):
     initial = bound_wfs(cnf, "initial")
@@ -131,8 +127,12 @@ def integral_bb(cnf):
     for key, b_i in initial.items():
         b_f = final[key]
         overlaps[key] = overlap_cubic_gauss(
-            b_f["r_au"], b_f["P"], b_f["Q"],
-            b_i["r_au"], b_i["P"], b_i["Q"],
+            b_f["r_au"],
+            b_f["P"],
+            b_f["Q"],
+            b_i["r_au"],
+            b_i["P"],
+            b_i["Q"],
         )
 
     return overlaps, final
@@ -150,8 +150,12 @@ def integral_cb(cnf, T):
                 continue
 
             overlaps[(energy, n, kappa)] = overlap_cubic_gauss(
-                c_f["r_au"], c_f["P"], c_f["Q"],
-                b_i["r_au"], b_i["P"], b_i["Q"],
+                c_f["r_au"],
+                c_f["P"],
+                c_f["Q"],
+                b_i["r_au"],
+                b_i["P"],
+                b_i["Q"],
             )
 
     return overlaps, final
@@ -201,11 +205,7 @@ def exchange_amplitude(cnf, T):
             for n, b_R in bound_surface.items():
                 prefactor = np.conjugate(b_R) / np.conjugate(c_R)
 
-                amplitude[i] -= (
-                    prefactor
-                    * I_cb[(energy, n, kappa)]
-                    / I_bb[(n, kappa)]
-                )
+                amplitude[i] -= prefactor * I_cb[(energy, n, kappa)] / I_bb[(n, kappa)]
 
         amplitudes[channel] = amplitude
 
@@ -222,17 +222,11 @@ def atomic_exchange(cnf, T):
 
     rN = cnf["rN"]
 
-    P_s_R = np.array([
-        wf_at_radius(final_c[(energy, -1)], rN, "P")
-        for energy in T
-    ])
-    Q_p_R = np.array([
-        wf_at_radius(final_c[(energy, +1)], rN, "Q")
-        for energy in T
-    ])
+    P_s_R = np.array([wf_at_radius(final_c[(energy, -1)], rN, "P") for energy in T])
+    Q_p_R = np.array([wf_at_radius(final_c[(energy, +1)], rN, "Q") for energy in T])
 
-    density_s = np.abs(P_s_R)**2
-    density_p = np.abs(Q_p_R)**2
+    density_s = np.abs(P_s_R) ** 2
+    density_p = np.abs(Q_p_R) ** 2
     density = density_s + density_p
 
     if np.any(density == 0.0):
@@ -240,9 +234,8 @@ def atomic_exchange(cnf, T):
 
     f_s = density_s / density
 
-    eta = (
-        f_s * (2.0 * np.real(T_s) + np.abs(T_s)**2)
-        + (1.0 - f_s) * (2.0 * np.real(T_p) + np.abs(T_p)**2)
+    eta = f_s * (2.0 * np.real(T_s) + np.abs(T_s) ** 2) + (1.0 - f_s) * (
+        2.0 * np.real(T_p) + np.abs(T_p) ** 2
     )
 
     return eta
@@ -251,47 +244,43 @@ def atomic_exchange(cnf, T):
 if __name__ == "__main__":
     # testing purposes
     cnf = {
-    "project_name": "Mo100_exchange_test",
-    "output_folder": "C:\\Users\\ianth\\Thesis\\BBKING\\BBKING_output",
-    "output_mode": [
-        "T1/2",
-        "dGamma/dTee"
-    ],
-    "interaction": "2nbb",
-    "nuclear_model": "QRPA_simko_2018",
-    "proton_number": 42,
-    "nucleon_number": 100,
-    "rN": 0.028226786773124585,
-    "nuclear_order": 0,
-    "electrostatic_model": "DHFS",
-    "kappa": -1,
-    "energy_bin_width": 0.001,
-    "full_pr": False,
-    "radiative_correction": False,
-    "renormalisation_scale": False,
-    "pion_exchange": False,
-    "weak_magnetism": False,
-    "double_fermi": False,
-    "hard_radcorr": False,
-    "debug": False,
-    "json_filename": "Mo_100_test.json",
-    "custom_input": {},
-    "mu": False,
-    "gA": 1.269,
-    "MGT1": 0.112,
-    "Q": 3.0344,
-    "xi31": 0,
-    "xi51": 0,
-    "kappa_wm": 0.0,
-    "delta0": 1.0,
-    "delta2": 1.0,
-    "Zd": -44
-}
-
+        "project_name": "Mo100_exchange_test",
+        "output_folder": "C:\\Users\\ianth\\Thesis\\BBKING\\BBKING_output",
+        "output_mode": ["T1/2", "dGamma/dTee"],
+        "interaction": "2nbb",
+        "nuclear_model": "QRPA_simko_2018",
+        "proton_number": 42,
+        "nucleon_number": 100,
+        "rN": 0.028226786773124585,
+        "nuclear_order": 0,
+        "electrostatic_model": "DHFS",
+        "kappa": -1,
+        "energy_bin_width": 0.001,
+        "full_pr": False,
+        "radiative_correction": False,
+        "renormalisation_scale": False,
+        "pion_exchange": False,
+        "weak_magnetism": False,
+        "double_fermi": False,
+        "hard_radcorr": False,
+        "debug": False,
+        "json_filename": "Mo_100_test.json",
+        "custom_input": {},
+        "mu": False,
+        "gA": 1.269,
+        "MGT1": 0.112,
+        "Q": 3.0344,
+        "xi31": 0,
+        "xi51": 0,
+        "kappa_wm": 0.0,
+        "delta0": 1.0,
+        "delta2": 1.0,
+        "Zd": -44,
+    }
 
     T = np.geomspace(tolE, cnf["Q"], 80)
 
-    exchange = atomic_exchange(cnf,T)
+    exchange = atomic_exchange(cnf, T)
 
-    plt.plot(T,exchange)
+    plt.plot(T, exchange)
     plt.show()

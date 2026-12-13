@@ -7,19 +7,21 @@ import numpy as np
 from scipy.integrate import quad
 from scipy.interpolate import CubicSpline
 
-from helpers.constants import Eh, Nmax, a0, fmMeV, out_dir, rsteps, tsteps
+from helpers.constants import Eh, Nmax, a0, fmMeV, out_dir, rmax, rsteps, tsteps
 
 from . import dhfs, radial
 
 
-def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np.ndarray]:
+def thomas_fermi(
+    tsteps: int = tsteps, Nmax: int = Nmax
+) -> tuple[np.ndarray, np.ndarray]:
     """Calculate the Thomas-Fermi screening function by the Majorana expansion.
 
     Parameters
     ----------
-    tsteps : int, default=100
+    tsteps : int
         Number of transformed-coordinate samples.
-    Nmax : int, default=80
+    Nmax : int
         Number-of-terms setting used to construct the Majorana expansion.
 
     Returns
@@ -30,7 +32,8 @@ def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np
 
     References
     ----------
-    S. Esposito, *Majorana solution of the Thomas-Fermi equation*,
+    S. Esposito, *Majorana solution of the Thomas-Fermi equation*,
+
     https://arxiv.org/abs/physics/0111167.
     """
 
@@ -53,7 +56,9 @@ def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np
 
         a.append(float(val))
     k: int = int(Nmax - 2)
-    b = np.array([float(a[0])] + [float(a[i] - a[i - 1]) for i in range(1, k + 1)], dtype=float)
+    b = np.array(
+        [float(a[0])] + [float(a[i] - a[i - 1]) for i in range(1, k + 1)], dtype=float
+    )
     c = np.array([0.0] + [float(b[i - 1] - b[i]) for i in range(1, k + 1)], dtype=float)
 
     P = np.poly1d(b[::-1])
@@ -85,7 +90,7 @@ def example_pot(
     Z: int,
     model: str,
     custom_pot: Path | None,
-    rmax: float = 10 * a0 / fmMeV,
+    rmax: float = rmax,
     rsteps: int = rsteps,
 ) -> Path:
     """Create a radial potential file for the selected electrostatic model.
@@ -101,7 +106,7 @@ def example_pot(
         ``custom_potential``.
     custom_pot : pathlib.Path or None
         Existing CSV potential path required for ``custom_potential``.
-    rmax : float, default=10 * a0 / fmMeV
+    rmax : float
         Maximum generated radius in MeV^-1.
     rsteps : int, default=25000
         Number of radial samples for generated potential grids.
@@ -146,7 +151,9 @@ def example_pot(
         x, phi = thomas_fermi()
         np.savetxt(Path(out_dir) / "tf.csv", np.c_[x, phi], delimiter=",")
 
-        b = float(0.5 * (3 * np.pi / 4) ** (2 / 3) * np.abs(Z) ** (-1 / 3)) * (a0 / fmMeV)
+        b = float(0.5 * (3 * np.pi / 4) ** (2 / 3) * np.abs(Z) ** (-1 / 3)) * (
+            a0 / fmMeV
+        )
         phi_r = CubicSpline(x * b, phi, extrapolate=False)
 
         rV = Z * np.where(r < rN, (r / rN) * (3 - (r / rN) ** 2) / 2, 1)
@@ -159,9 +166,7 @@ def example_pot(
                 "The exported bound_potential.dat is required for model='DHFS'."
             )
 
-        r_au, rV = np.loadtxt(
-            custom_pot, comments="#", usecols=(0, 1), unpack=True
-        )
+        r_au, rV = np.loadtxt(custom_pot, comments="#", usecols=(0, 1), unpack=True)
 
         r_mev_inv = r_au * a0 / fmMeV
         pot_path = Path(out_dir) / f"{Path(custom_pot).stem}_rV.csv"
@@ -175,7 +180,9 @@ def example_pot(
         )
     elif model == "custom_potential":
         if custom_pot is None:
-            raise ValueError("custom_pot must be provided when model='custom_potential'.")
+            raise ValueError(
+                "custom_pot must be provided when model='custom_potential'."
+            )
         pot_path = custom_pot
 
         if not pot_path.exists():
@@ -183,6 +190,7 @@ def example_pot(
     else:
         raise ValueError(f"invalid model: {model}")
     return pot_path
+
 
 def dhfs_pot(cnf):
     input = dhfs.daughter_input(cnf)
@@ -255,18 +263,21 @@ def num_pot(
         )
     else:
         coarse_energy = np.geomspace(positive_T[0], T[-1], density)
-    # If no numerical potential is given, we generate one based on the requested model
+    # If no numerical potential is given, we generate one based on the requested model.
 
     potcsv_path = example_pot(rN, Z, model, custom_potential)
 
     T_au, rN = coarse_energy * 1e6 / Eh, rN * fmMeV / a0
 
-    # Turn CSV input into Fortran-readable mesh and potential files
+    # Turn CSV input into Fortran-readable mesh and potential files.
 
     pot_path, msh_path = radial.fortran_input(potcsv_path, customcsv_mesh)
     radial.make_job_batches(T_au, kappa, pot_path, msh_path)
     radial.run_numpoten(
-        [os.path.join(out_dir, f"batch_{suffix}.in") for suffix in ["cm", "cp", "fm", "fp"]]
+        [
+            os.path.join(out_dir, f"batch_{suffix}.in")
+            for suffix in ["cm", "cp", "fm", "fp"]
+        ]
     )
     F_coarse, E_coarse = radial.compute_fermi_function(rN)
 

@@ -10,12 +10,13 @@ Numerical Fermi functions
 This module calculates the electron factors :math:`F` and :math:`E` using
 Dirac wavefunctions computed by the RADIAL package (see :doc:`radial`). Unlike
 the analytical point-Coulomb treatment in
-:mod:`helpers.electromagnetics.electrostatic_analytical`, the numerical
+:mod:`electrostatic_analytical`, the numerical
 calculation uses a radial electrostatic potential.
 
-The main interface is :func:`num_pot`. It runs RADIAL on an internal energy
-grid and interpolates the resulting factors onto the requested energy grid.
-Energies are supplied in MeV and the nuclear radius in MeV\ :sup:`-1`.
+The main interface is :func:`num_pot`, which constructs the radial and energy grids for the electron wavefunction calculations. 
+The energy grid determined by the user, the radial mesh constructed by the script itself.
+A potential file is setup and together with the mesh is fed into RADIAL which outputs the electron wavefunctions from which the Fermi functions
+are derived and outputted.
 
 .. _electrostatic-models:
 
@@ -24,14 +25,8 @@ Potential models
 
 The ``model`` argument selects how the potential is supplied or constructed:
 
-- ``"radial_fermi"``: point-Coulomb potential.
-- ``"finite_size_tf_fermi"``: finite-size nuclear potential with
-  Thomas–Fermi screening. A dense inner radial mesh resolves the nuclear
-  region; a geometric outer mesh extends to larger radii. The screening
-  function is calculated by :func:`thomas_fermi` using the Majorana expansion
-  :cite:`salvat1995accurate`.
-- ``"DHFS"``: uses an exported DHFS bound-state potential. Its radial
-  coordinate, given in atomic units, is converted to MeV\ :sup:`-1`.
+- ``"radial_fermi"``: point-Coulomb potential. Can be compared to analytical expression.
+- ``"finite_size_tf_fermi"``: popular potential in double beta decay. Solve for potential of a solid nuclear sphere, and scale the charge by the Thomas-Fermi screening function which only needs to be calculated once.
 - ``"custom_potential"``: uses a user-supplied potential file.
 
 .. _custom-input-files:
@@ -51,18 +46,11 @@ For ``"DHFS"``, pass the exported ``bound_potential.dat`` file as
 columns; the radial coordinate is read in atomic units and converted to
 MeV\ :sup:`-1`.
 
-Energy grid and interpolation
------------------------------
-
-RADIAL is evaluated at 80 internal energies. The grid is logarithmic for
-positive energies; if the requested grid includes zero, zero is included as
-an additional internal point. Cubic splines interpolate :math:`F` and
-:math:`E` to the requested energies. Extrapolation is disabled.
 
 Supporting functions
 --------------------
 
-- :func:`thomas_fermi`: returns the dimensionless Thomas–Fermi coordinate
+- :func:`thomas_fermi`: returns the dimensionless Thomas-Fermi coordinate
   and screening function.
 - :func:`example_pot`: creates or selects a radial potential file for the
   requested model.
