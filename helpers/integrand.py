@@ -101,6 +101,9 @@ def _interpolator(
     name: str,
 ) -> Callable[[ArrayLike], FloatArray]:
     """Create a cubic-spline interpolator that does not extrapolate.
+        For ``name="F"``, the spline interpolates ``beta * F`` and divides by
+    ``beta`` on evaluation to handle Fermi's low-energy threshold behavior.
+
 
     Parameters
     ----------
@@ -134,6 +137,11 @@ def _interpolator(
         raise ValueError(f"{name} and its energy grid must be finite.")
     if np.any(np.diff(energy) <= 0.0):
         raise ValueError("energy_list must be strictly increasing.")
+    regularize_fermi = name == "F"
+    if regularize_fermi:
+        beta = np.sqrt(energy * (energy + 2.0 * me)) / (energy + me)
+        factor = beta * factor
+
     spline = CubicSpline(energy, factor, extrapolate=False)
     lower = float(energy[0])
     upper = float(energy[-1])
@@ -165,7 +173,14 @@ def _interpolator(
             raise ValueError(
                 f"{name} was requested outside its tabulated range [{lower:.6g}, {upper:.6g}] MeV."
             )
-        return np.asarray(spline(np.clip(kinetic, lower, upper)), dtype=float)
+        interpolation_energy = np.clip(kinetic, lower, upper)
+        result = np.asarray(spline(interpolation_energy), dtype=float)
+        if regularize_fermi:
+            beta = np.sqrt(
+                interpolation_energy * (interpolation_energy + 2.0 * me)
+            ) / (interpolation_energy + me)
+            result /= beta
+        return result
 
     return evaluate
 
