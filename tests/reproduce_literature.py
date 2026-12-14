@@ -521,6 +521,8 @@ def validate_chiral_corrections(main_path, input_params, literature):
 def validate_exchange_corrections(main_path, input_params, literature):
     source_key = "nitescu_etal_(2025)"
 
+    print("\nExchange corrections validation:\n--------------------------------")
+
     try:
         reference_dhfs = literature[source_key]["phase_space_factors_DHFS"]["values_yr_inv"]
         reference_exchange = literature[source_key]["phase_space_factors_exchange"]["values_yr_inv"]
@@ -605,8 +607,6 @@ def validate_exchange_corrections(main_path, input_params, literature):
                 "difference_pp": bbking_shift - literature_shift,
             }
 
-        print("\nExchange corrections validation:\n--------------------------------")
-
         for label, case_deviations in deviations.items():
             print(f"\n{label}:")
             for order, deviation in case_deviations.items():
@@ -681,6 +681,9 @@ if __name__ == "__main__":
     validate_chiral_corrections(main_path, input_params, literature) # validated with  Xe-136
 
     isotope = "Mo_100"
+
+    filename = main_path / "literature_values.json"
+    literature = load_json(filename)[isotope]
 
     filename = main_path / "isotopes" / f"{isotope}_test.json"
     input_params = load_json(filename)
