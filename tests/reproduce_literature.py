@@ -8,7 +8,6 @@ from itertools import product
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 
 PROJECT_ROOT = (
     Path(__file__).resolve().parents[1]
@@ -304,15 +303,17 @@ def validate_radiative_corrections(main_path, input_params, literature):
                 filename = _generate_test_json(cnf)
                 run_BBKING(filename)
 
-                spectrum = pd.read_csv(
-                    temporary_path / f"spectrum_{project_name}_normalised.csv"
+                spectrum = np.loadtxt(
+                    temporary_path / f"spectrum_{project_name}_normalised.csv",
+                    delimiter=",",
+                    skiprows=1,
                 )
                 Q = load_json(
                     temporary_path / f"config_{project_name}.json"
                 )["Q"]
 
-                tee = spectrum["Tee_over_Q"].to_numpy() * Q
-                shape = spectrum["dP_d(Tee_over_Q)"].to_numpy()
+                tee = spectrum[:, 0] * Q
+                shape = spectrum[:, 1]
 
                 spectra[(order, rad)] = (tee, shape)
 
@@ -678,5 +679,11 @@ if __name__ == "__main__":
     # validate_fermi_func_all_cases(main_path, input_params, literature)
     validate_radiative_corrections(main_path, input_params, literature) # validated with Xe-136
     validate_chiral_corrections(main_path, input_params, literature) # validated with  Xe-136
+
+    isotope = "Mo_100"
+
+    filename = main_path / "isotopes" / f"{isotope}_test.json"
+    input_params = load_json(filename)
+
     validate_fermi_func_DHFS(main_path,input_params,literature) # validated with Mo-100
     validate_exchange_corrections(main_path,input_params,literature) # validated with Mo-100

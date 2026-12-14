@@ -12,6 +12,7 @@
     "nuclear_order": 2,
     "electrostatic_model": "analytical_fermi",
     "full_pr": false,
+    "energy_bin_width": 0.01,
 
     "radiative_correction": false,
     "pion_exchange": false,
