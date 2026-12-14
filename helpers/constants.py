@@ -49,6 +49,7 @@ RAD_dir = os.path.abspath(os.path.join(base_dir, "..", "radial"))
 # DEFAULT ALGORITHM PARAMETERS
 #################################################################
 tolE = 1e-5  # Minimum energy in MeV - useful for logarithmic energy grids.
+radial_energy_points = 100  # Energy samples used for RADIAL Fermi function calculations.
 tsteps = 100  # Number of radial evaluation points.
 Nmax = 80  #  Maximum number of expansion coefficients.
 rsteps = 25000  # Number of radial grid points.

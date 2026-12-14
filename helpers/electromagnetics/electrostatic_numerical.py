@@ -30,7 +30,8 @@ def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np
 
     References
     ----------
-    S. Esposito, *Majorana solution of the Thomas-Fermi equation*,
+    S. Esposito, *Majorana solution of the Thomas-Fermi equation*,
+
     https://arxiv.org/abs/physics/0111167.
     """
 
@@ -231,12 +232,19 @@ def num_pot(
     tuple[numpy.ndarray, numpy.ndarray]
         Interpolated dimensionless factors ``(F, E)`` on the requested
         energies.
+
+    Notes
+    -----
+    RADIAL is evaluated on a shared geometric energy grid. The resulting
+    factors are interpolated back onto ``T``.
     """
     # If no numerical potential is given, we generate one based on the requested model
 
     potcsv_path = example_pot(rN, Z, model, custom_potential)
 
-    T_au, rN = T * 1e6 / Eh, rN * fmMeV / a0
+    T = np.asarray(T, dtype=float)
+    T_radial = radial.sample_energy_grid(T)
+    T_au, rN = T_radial * 1e6 / Eh, rN * fmMeV / a0
 
     # Turn CSV input into Fortran-readable mesh and potential files
 
@@ -245,6 +253,11 @@ def num_pot(
     radial.run_numpoten(
         [os.path.join(out_dir, f"batch_{suffix}.in") for suffix in ["cm", "cp", "fm", "fp"]]
     )
-    F, E = radial.compute_fermi_function(rN)
+    F_radial, E_radial = radial.compute_fermi_function(rN)
 
+    if np.array_equal(T_radial, T):
+        return F_radial, E_radial
+
+    F = CubicSpline(T_radial, F_radial, extrapolate=False)(T)
+    E = CubicSpline(T_radial, E_radial, extrapolate=False)(T)
     return F, E

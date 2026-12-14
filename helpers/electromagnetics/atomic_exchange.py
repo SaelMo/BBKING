@@ -75,15 +75,15 @@ def exchange_interpolator(
         Calculation configuration.
     T_grid : array-like or None, optional
         Strictly increasing kinetic energies in MeV at which to tabulate the exchange factor.
-        
     Returns
     -------
     callable
         Cubic-spline factor function of kinetic energy in MeV.
     """
     T_grid = np.asarray(T_grid, dtype=float)
-    eta = atomic_exchange(cnf, T_grid)
-    spline = CubicSpline(np.log(T_grid), eta, extrapolate=False)
+    T_radial = radial.sample_energy_grid(T_grid)
+    eta = atomic_exchange(cnf, T_radial)
+    spline = CubicSpline(np.log(T_radial), eta, extrapolate=False)
     lower, upper = T_grid[0], T_grid[-1]
 
     def factor(T: float | np.ndarray) -> float | np.ndarray:
@@ -118,20 +118,44 @@ def bound_wfs(
     ValueError
         If ``label`` is not ``"initial"`` or ``"final"``.
     """
-    if label == "initial":
-        DHFS_in = dhfs.parent_input(cnf)
-    elif label == "final":
-        DHFS_in = dhfs.daughter_input(cnf)
-    else:
-        raise ValueError
-        
-    DHFS_dir = dhfs.run_dhfs(cnf, DHFS_in)
-    orbitals = dhfs.read_wf(DHFS_dir)
+    orbitals, _ = _bound_wfs(cnf, label)
     return orbitals
 
 
+def _bound_wfs(
+    cnf: dict[str, Any], label: str
+) -> tuple[dict[tuple[int, int], dict[str, np.ndarray]], Path]:
+    """Generate or read bound orbitals and return their DHFS run directory."""
+    if label == "initial":
+        run_label = "parent"
+    elif label == "final":
+        run_label = "daughter"
+    else:
+        raise ValueError
+
+    existing_dir = (
+        Path(out_dir) / f"temp_dhfs_{cnf['project_name']}" / run_label
+    )
+    if all(
+        (existing_dir / filename).is_file()
+        for filename in ("rwavefcts.dat", "bound_potential.dat")
+    ):
+        return dhfs.read_wf(existing_dir), existing_dir
+
+    if label == "initial":
+        DHFS_in = dhfs.parent_input(cnf)
+    else:
+        DHFS_in = dhfs.daughter_input(cnf)
+
+    DHFS_dir = dhfs.run_dhfs(cnf, DHFS_in)
+    orbitals = dhfs.read_wf(DHFS_dir)
+    return orbitals, DHFS_dir
+
+
 def cont_wfs(
-    cnf: dict[str, Any], T: float | np.ndarray | list[float]
+    cnf: dict[str, Any],
+    T: float | np.ndarray | list[float],
+    potential_path: Path | None = None,
 ) -> dict[tuple[float, int], dict[str, np.ndarray]]:
     """Generate daughter continuum states keyed by ``(T_MeV, kappa)``.
 
@@ -141,6 +165,8 @@ def cont_wfs(
         Calculation configuration.
     T : float or array-like
         Positive strictly increasing kinetic energies in MeV.
+    potential_path : pathlib.Path or None, optional
+        Existing daughter DHFS potential. If omitted, it is generated as before.
 
     Returns
     -------
@@ -158,7 +184,10 @@ def cont_wfs(
     ):
         raise ValueError("T must contain strictly increasing positive kinetic energies.")
 
-    potential_path, custom_mesh = electrostatic_numerical.dhfs_pot(cnf)
+    if potential_path is None:
+        potential_path, custom_mesh = electrostatic_numerical.dhfs_pot(cnf)
+    else:
+        custom_mesh = None
 
     potcsv_path = electrostatic_numerical.example_pot(
         cnf["rN"],
@@ -201,6 +230,8 @@ def cont_wfs(
 
 def integral_bb(
     cnf: dict[str, Any],
+    initial: dict[tuple[int, int], dict[str, np.ndarray]] | None = None,
+    final: dict[tuple[int, int], dict[str, np.ndarray]] | None = None,
 ) -> tuple[
     dict[tuple[int, int], float],
     dict[tuple[int, int], dict[str, np.ndarray]],
@@ -211,14 +242,18 @@ def integral_bb(
     ----------
     cnf : dict[str, Any]
         Calculation configuration.
+    initial, final : dict or None, optional
+        Precomputed initial- and final-state bound orbitals.
 
     Returns
     -------
     tuple[dict, dict]
         Initial-to-final bound overlaps and final-state orbitals.
     """
-    initial = bound_wfs(cnf, "initial")
-    final = bound_wfs(cnf, "final")
+    if initial is None:
+        initial = bound_wfs(cnf, "initial")
+    if final is None:
+        final = bound_wfs(cnf, "final")
 
     overlaps = {}
 
@@ -233,7 +268,10 @@ def integral_bb(
 
 
 def integral_cb(
-    cnf: dict[str, Any], T: float | np.ndarray | list[float]
+    cnf: dict[str, Any],
+    T: float | np.ndarray | list[float],
+    initial: dict[tuple[int, int], dict[str, np.ndarray]] | None = None,
+    potential_path: Path | None = None,
 ) -> tuple[
     dict[tuple[float, int, int], float],
     dict[tuple[float, int], dict[str, np.ndarray]],
@@ -246,14 +284,19 @@ def integral_cb(
         Calculation configuration.
     T : float or array-like
         Kinetic energies in MeV.
+    initial : dict or None, optional
+        Precomputed initial-state bound orbitals.
+    potential_path : pathlib.Path or None, optional
+        Existing daughter DHFS potential for generating continuum orbitals.
 
     Returns
     -------
     tuple[dict, dict]
         Continuum-bound overlaps and final continuum orbitals.
     """
-    initial = bound_wfs(cnf, "initial")
-    final = cont_wfs(cnf, T)
+    if initial is None:
+        initial = bound_wfs(cnf, "initial")
+    final = cont_wfs(cnf, T, potential_path)
 
     overlaps = {}
 
@@ -304,7 +347,8 @@ def wf_at_radius(
     return float(np.interp(r_au, r, wf[component]))
 
 def exchange_amplitude(
-    cnf: dict[str, Any], T: float | np.ndarray | list[float]
+    cnf: dict[str, Any],
+    T: float | np.ndarray | list[float],
 ) -> tuple[
     dict[str, np.ndarray],
     dict[tuple[float, int], dict[str, np.ndarray]],
@@ -317,7 +361,6 @@ def exchange_amplitude(
         Calculation configuration.
     T : float or array-like
         Electron kinetic energies in MeV.
-
     Returns
     -------
     tuple[dict, dict]
@@ -325,8 +368,12 @@ def exchange_amplitude(
     """
     T = np.atleast_1d(np.asarray(T, dtype=float))
 
-    I_bb, final_b = integral_bb(cnf)
-    I_cb, final_c = integral_cb(cnf, T)
+    initial, _ = _bound_wfs(cnf, "initial")
+    final_b, final_dir = _bound_wfs(cnf, "final")
+    daughter_potential = final_dir / "bound_potential.dat"
+
+    I_bb, final_b = integral_bb(cnf, initial, final_b)
+    I_cb, final_c = integral_cb(cnf, T, initial, daughter_potential)
 
     rN = cnf["rN"]
     amplitudes = {}
@@ -368,7 +415,8 @@ def exchange_amplitude(
 
 
 def atomic_exchange(
-    cnf: dict[str, Any], T: float | np.ndarray | list[float]
+    cnf: dict[str, Any],
+    T: float | np.ndarray | list[float],
 ) -> np.ndarray:
     """Compute the single-electron atomic exchange correction.
 
@@ -378,7 +426,6 @@ def atomic_exchange(
         Calculation configuration.
     T : float or array-like
         Electron kinetic energies in MeV.
-
     Returns
     -------
     numpy.ndarray

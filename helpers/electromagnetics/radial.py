@@ -10,7 +10,14 @@ from pathlib import Path
 import numpy as np
 from scipy.interpolate import CubicSpline
 
-from helpers.constants import Eh, RAD_dir, a0, fmMeV, me, out_dir, tolE
+from helpers.constants import Eh, RAD_dir, a0, fmMeV, me, out_dir, radial_energy_points, tolE
+
+
+def sample_energy_grid(T: np.ndarray) -> np.ndarray:
+    """Create the shared geometric energy grid used for RADIAL calculations."""
+    T = np.asarray(T, dtype=float)
+    sample_count = min(T.size, radial_energy_points)
+    return np.geomspace(T[0], T[-1], sample_count)
 
 
 def fortran_input(
