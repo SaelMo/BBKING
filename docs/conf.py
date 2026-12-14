@@ -7,7 +7,7 @@ sys.path.insert(0, str(ROOT))
 project = "BBKING"
 copyright = "2026, Saad el Morabit"
 author = "Saad el Morabit"
-release = "0.1.0a1"
+release = "0.5"
 
 extensions = [
     "sphinx.ext.autodoc",
