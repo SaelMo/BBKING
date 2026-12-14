@@ -14,7 +14,7 @@ and provide the configuration with ``--config``:
 
 .. code-block:: console
 
-   python main.py --config examples/Xe136_Simko_2018.json
+   python main.py --config examples/Xe_136_example.json
 
 Relative paths in the JSON file are interpreted from the current working
 directory. The validated configuration is updated in place: defaults are

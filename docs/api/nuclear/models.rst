@@ -36,11 +36,10 @@ Available functions
      - Returns complete inputs for :math:`{}^{76}\mathrm{Ge}` and
        :math:`{}^{136}\mathrm{Xe}`.
        Uses :math:`g_A=1.269 A^{-0.18}` and returns zero expansion ratios.
-   * - :func:`pnQRPA_suhon_2015`
-     - QRPA, Suhonen et al.
-     - Currently returns only ``gA`` and ``MGT1`` for
-       :math:`{}^{136}\mathrm{Xe}`; it does not return the ``Q`` value
-       required by the main setup pipeline.
+   * - :func:`custom_nme`
+     - User-supplied matrix elements.
+     - Accepts ``MGT1`` and the expansion ratios required by ``order``.
+       Returns ``gA=1.269`` and the isotope's tabulated QRPA Q value.
    * - :func:`NSM_menen_2018`
      - Nuclear shell model
      - Accepts both ``"2nbb"`` and ``"0nbb"`` as mode arguments, but

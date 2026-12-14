@@ -14,6 +14,7 @@ Gamow-Teller contribution by isospin symmetry. Following Niţescu et al.
 
 The ``double_fermi`` flag enables the pion-exchange Fermi matrix element in
 the chiral correction for supported QRPA isotopes.
+
 .. rubric:: Functions
 
 .. automodule:: helpers.nuclear.nuclear_fermi
