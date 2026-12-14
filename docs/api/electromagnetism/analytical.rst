@@ -18,12 +18,12 @@ are available, selected via the ``full_pr`` flag:
 
 - **Long-wavelength** (``full_pr=False``): retains only the leading term
   in :math:`p r_N \to 0`. The current-density factor is constructed as
-  :math:`E = F \cdot p / E_e`.
+  :math:`E = F`; the integration kernel supplies the electron velocities.
 - **Full point-Coulomb** (``full_pr=True``): retains the finite
   :math:`p r_N` dependence of the Dirac-Coulomb radial functions. The
   factors are constructed from the leading radial components
   :math:`g_{-1}` and :math:`f_{+1}` as
-  :math:`F = g_{-1}^2 + f_{+1}^2` and :math:`E = 2\,g_{-1}\,f_{+1}`.
+  :math:`F = g_{-1}^2 + f_{+1}^2` and :math:`E = 2\,g_{-1}\,f_{+1} E_e/p`.
 
 An optional hard ultraviolet correction from Plestid & Hill
 :cite:`hill2024field` is applied when ``hard_radcorr=True``, assuming it multiplies

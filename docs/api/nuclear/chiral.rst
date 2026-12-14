@@ -49,7 +49,7 @@ The NLO diagrams contributing to this correction are shown below.
    counterterm.
 
 The tabulated pion-exchange matrix elements for supported isotopes are
-returned by :func:`pnQRPA_suhon_2015_pion`.
+returned by :func:`chiral_pion_nmes`.
 The ``pion_exchange`` and ``weak_magnetism`` flags are applied to the
 energy-spectrum phase-space factors; they are not currently supported with
 angular observables. The configuration is updated with the correction

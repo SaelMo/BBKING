@@ -54,8 +54,8 @@ The :func:`main` function performs the following sequence:
    * - 7
      - Output
      - Saves scalar observables, spectra, and configuration via
-       :func:`~helpers.io.plot_generator.save_scalars` and
-       :func:`~helpers.io.plot_generator.save_spectrum`.
+       :func:`~helpers.io.output.save_scalars` and
+       :func:`~helpers.io.output.save_spectrum`.
    * - 8
      - Cleanup
      - Removes the temporary directory unless ``debug`` is ``true``.

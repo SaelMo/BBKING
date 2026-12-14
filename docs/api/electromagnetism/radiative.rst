@@ -17,7 +17,7 @@ which returns
 
 .. math::
 
-   1 + \frac{\alpha}{2\pi}\, g_{\rm Sirlin}(E_{e_1}, E_{e_2}, y_{12}; Q, \mu),
+   g_V(\mu)^4 + \frac{\alpha_{\mathrm{RG}}(\mu)}{2\pi}\, g_{\rm Sirlin}(E_{e_1}, E_{e_2}, y_{12}; Q, \mu),
 
 where :math:`g_{\rm Sirlin}` is computed by :func:`gSirlin` and
 :math:`\mu` is the 't Hooft renormalisation scale set via

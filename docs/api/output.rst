@@ -9,9 +9,9 @@ Output utilities
 .. currentmodule:: helpers.io.output
 
 This module manages the temporary calculation directory, creates and saves
-the electron kinetic-energy grid, and writes numerical :math:`F` and
-:math:`E` factors for diagnostic inspection. Persistent result files are
-written by ``helpers.io.plot_generator``.
+the electron kinetic-energy grid, writes diagnostic :math:`F` and
+:math:`E` factors, and serializes persistent configuration, scalar, and
+spectrum results.
 
 The temporary directory is ``o/`` at the repository root. It contains
 intermediate files used by the numerical electrostatic pipeline and is
@@ -24,12 +24,11 @@ Functions
    :members:
    :member-order: bysource
 
-Persistent result files
------------------------
+Plotting
+--------
 
-The plotting and serialization module writes the resolved configuration,
-scalar observables, and summed-electron spectrum. Its plotting helper also
-supports normalised or year-scaled PDF plots when called directly.
+The plotting module saves and displays normalised or year-scaled PDF
+spectra when called directly.
 
 .. automodule:: helpers.io.plot_generator
    :members:

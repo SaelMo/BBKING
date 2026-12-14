@@ -29,15 +29,13 @@ The program involves a large number of input checks, but it is the responsibilit
 Run the all-corrections Xe-136 example from the repository root with:
 
 ```console
-python main.py --config examples/Xe136_test.json
+python main.py --config examples/Xe_136_example.json
 ```
 
-The pytest suite in `tests/test_xe36.py` exercises both analytical
-point-Coulomb options, the finite-size Thomas-Fermi model, radiative
-corrections, chiral corrections, weak magnetism, and the double-Fermi term.
-It checks the QRPA inputs from Šimković et al. (2018), the Xe-136 correction
-shifts from el Morabit et al. (arXiv:2412.14160), and the applicable
-point-Coulomb equations. Ghinescu and Stoica (arXiv:2601.10247) is the newest
+The manual script `tests/reproduce_literature.py` provides literature
+comparisons for phase-space factors and correction shifts. Its validation
+functions use isotope-specific configurations and reference data.
+Ghinescu and Stoica (arXiv:2601.10247) is the newest
 kinematic-factor calculation identified for this benchmark; its DHFS atomic
 wavefunctions include exchange and phase-shift effects beyond BBKING's
 Thomas-Fermi model, so it is a comparison target rather than an exact
@@ -78,7 +76,7 @@ to the total normalized spectrum with their expansion coefficients.
 
 | Parameter | Description | Default | Type | Valid values |
 |----------|------------|---------|------|--------------|
-| `electrostatic_model` | Model for Fermi function / Coulomb correction | `"standard_fermi"` | `str` | `standard_fermi`, `analytical_fermi`, `finite_size_tf_fermi`, `custom_potential`, `none` |
+| `electrostatic_model` | Model for Fermi function / Coulomb correction | required | `str` | `none`, `analytical_fermi`, `radial_fermi`, `finite_size_tf_fermi`, `DHFS`, `custom_potential` |
 | `kappa` | Angular momentum quantum number of outgoing electrons | `-1` | `int` | `-1`, `1`, `2` |
 | `energy_bin_width` | Energy (MeV) bin width used for the calculations, number of bins depends on the Q value | `0.1` | `float` | positive numeric values smaller than Q |
 ---
@@ -89,7 +87,7 @@ to the total normalized spectrum with their expansion coefficients.
 |----------|------------|---------|------|------|
 | `radiative_correction` | Enable Sirlin-type radiative corrections | `False` | `bool` | optional physics correction |
 | `double_fermi` | Include double-Fermi contribution | `False` | `bool` | optional |
-| `pion_correction` | Include pion-exchange correction | `False` | `bool` | optional |
+| `pion_exchange` | Include pion-exchange correction | `False` | `bool` | optional |
 | `weak_magnetism` | Include weak magnetism correction | `False` | `bool` | optional |
 | `hard_radcorr` | Include hard radiative correction of 4 * S / (1 + S) ** 2 to standard Fermi Function | `False` | `bool` | optional |
 ---
