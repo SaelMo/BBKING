@@ -153,16 +153,12 @@ Validation accepts these labels:
 
 * ``"T1/2"``
 * ``"dGamma/dTee"``
-* ``"dGamma/dTd"``
-* ``"dGamma/dTe1"``
 * ``"ang_cor"``
 * ``"Fermi+V"``
 * ``"wavefunctions"``
 
-The current main workflow always computes and saves the total-rate scalars
-and summed-electron spectrum. ``"ang_cor"`` requests the H phase-space
-factors; the other labels are accepted configuration values but do not
-currently select additional output files.
+The workflow computes the differential decay rate, where we obtain observables with integration and allow saving some intermediate results of interest. 
+``"ang_cor"`` requests the H phase-space factors.
 
 .. _custom-input-files:
 

@@ -1,4 +1,4 @@
-Analytical Fermi functions
+Analytical Electrostatics
 ==========================
 
 **Module:** ``helpers.electromagnetics.electrostatic_analytical``
@@ -7,51 +7,57 @@ Analytical Fermi functions
   :no-index:
 .. currentmodule:: helpers.electromagnetics.electrostatic_analytical
 
-This module implements the analytical Dirac-Coulomb Fermi function for
-two-neutrino double-beta decay. All routines evaluate the Dirac-Coulomb
-scattering wavefunctions at the nuclear radius :math:`r_N` and construct
-the charge-density factor :math:`F` and current-density factor :math:`E`
-that enter the phase-space integrals (see :ref:`integrated rate <eq-integrated-rate>`).
+This module calculates analytical Fermi functions. We support dropping the usual long-wavelength approximation 
+using the Dirac-Coulomb wavefunctions, and additionally include an optional hard ultraviolet correction 
+from Plestid & Hill's EFT approach :cite:`hill2024field`.
 
-The main interface is :func:`analytical_fermi`. Two levels of approximation
-are available, selected via the ``full_pr`` flag:
+The wavefunctions are normalized w.r.t. RADIAL's conventions and the Fermi function definitions are covered in section 4.2
+of the manual.
 
 - **Long-wavelength** (``full_pr=False``): retains only the leading term
   in :math:`p r_N \to 0`. The current-density factor is constructed as
-  :math:`E = F`; the integration kernel supplies the electron velocities.
+  :math:`E = F`; the integration kernel supplies the electron velocities.
+
 - **Full point-Coulomb** (``full_pr=True``): retains the finite
   :math:`p r_N` dependence of the Dirac-Coulomb radial functions. The
   factors are constructed from the leading radial components
   :math:`g_{-1}` and :math:`f_{+1}` as
-  :math:`F = g_{-1}^2 + f_{+1}^2` and :math:`E = 2\,g_{-1}\,f_{+1} E_e/p`.
+  :math:`F = g_{-1}^2 + f_{+1}^2` and :math:`E = 2\,g_{-1}\,f_{+1} E_e/p`.
 
-An optional hard ultraviolet correction from Plestid & Hill
-:cite:`hill2024field` is applied when ``hard_radcorr=True``, assuming it multiplies
-equally over both :math:`F` and :math:`E`. The correction is
+The interface returns the classical charge-density factor :math:`F` and
+the current-density factor :math:`E` which can be later used in 
+differential cross-section calculations. Bound-state Fermi functions are WIP.
+
+Approximation choices
+---------------------
+
+The ``full_pr`` consists of choosing the traditional analytical approach or the more complete approach using wavefunctions.
+
+- ``full_pr=False``: uses the leading
+  :math:`p r \to 0` expression and uses the common :math:`E=F` approximation.
+- ``full_pr=True``: no small `p r \to 0` expansion is done and F and E are calculated separately using Dirac-Coulomb wavefunctions.
+
+Hard correction
+---------------------------
+
+When ``hard_radcorr=True``, both charge and current density factors are multiplied by:
 
 .. math::
 
    \delta_{\mathrm{hard}} = \frac{4S}{(1+S)^2},
 
-where :math:`S = \sqrt{1 - (\alpha Z)^2}` is the relativistic Coulomb
-parameter. This correction is only valid for :math:`\kappa = -1`.
+The correction is derived for :math:`\kappa=-1` originally and for single beta decay, multiplying the current density by the same
+amount is an assumption which is relatively limited in how much of an error it can produce: :math:`\delta_{\mathrm{hard}} -1=-(\alpha Z/2)^4`.
 
-The following functions support the main interface:
+Supporting functions
+--------------------
 
-- :func:`hyp1f1_approx` evaluates the confluent hypergeometric function
-  :math:`{}_1F_1` via its power-series expansion.
-- :func:`dirac_coulomb_bound_wavefunctions` returns the large and small
-  radial components of the point-particle bound-state solution and its
-  bound-state energy.
-- :func:`dirac_coulomb_scattering_wavefunctions` returns the large and
-  small radial components of the Dirac-Coulomb scattering solution for an
-  outgoing electron.
-- :func:`f_e_analytic` computes :math:`F` and :math:`E` by evaluating the
-  Coulomb and free scattering wavefunctions at the nuclear radius and
-  forming their ratio.
-
-.. rubric:: Functions
-
-.. automodule:: helpers.electromagnetics.electrostatic_analytical
-   :members:
-   :member-order: bysource
+- :func:`hyp1f1_approx`: truncated-series approximation to the confluent hypergeometric function
+  :math:`{}_1F_1` or Kummer function. The approximation assumes p r < 1 and goes up to a set amount for us to avoid having 
+  to call the full hypergeometric function from a package such as mpmath. The series is found to converge rapidly in practice and the point of truncation is chosen to be conservative.
+- :func:`dirac_coulomb_bound_wavefunctions`: bound-state radial
+  components and energy. Currently WIP.
+- :func:`dirac_coulomb_scattering_wavefunctions`: scattering radial
+  components.
+- :func:`f_e_analytic`: factors :math:`F` and :math:`E` from Coulomb and
+  free scattering wavefunctions.

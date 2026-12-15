@@ -59,7 +59,7 @@ def parent_input(cnf: dict[str, Any]) -> str:
     lines = path.read_text().splitlines()
     lines = [f"C4 ({cnf['nucleon_number']:9.4f})" if line.startswith("C4") else line for line in lines]
     text = "\n".join(lines) + "\n"
-    
+
     return text
 
 def daughter_input(cnf: dict[str, Any]) -> str:
@@ -89,7 +89,7 @@ def daughter_input(cnf: dict[str, Any]) -> str:
     C8 Compton                       Compute shell Compton profiles (optional)
 
     only the bracketed terms after C1-8 are needed.
-        
+
     """
 
     def read_daughter_element(Z: int) -> str:
@@ -110,10 +110,10 @@ def daughter_input(cnf: dict[str, Any]) -> str:
                     occ = float(line[13:19])
                     shells.append((n, l, twoj, occ))
         return shells
-    
-    title = cnf["project_name"][:60] # max title is 60 characters long
-    Z_nuc = abs(cnf["Zd"])        # daughter nuclear charge
-    n_el = cnf["proton_number"]   # parent electrons
+
+    title = cnf["project_name"][:60]  # max title is 60 characters long
+    Z_nuc = abs(cnf["Zd"])  # daughter nuclear charge
+    n_el = cnf["proton_number"]  # parent electrons
     shells = read_neutral_shells(n_el)
 
     element = read_daughter_element(Z_nuc)
@@ -164,11 +164,7 @@ def run_dhfs(cnf: dict[str, Any], input: str) -> Path:
         n_electrons = (
             float(Z)
             if n_shells <= 0
-            else sum(
-                float(line[13:19])
-                for line in lines
-                if line.startswith("C3")
-            )
+            else sum(float(line[13:19]) for line in lines if line.startswith("C3"))
         )
 
         charge = Z - n_electrons
@@ -177,7 +173,9 @@ def run_dhfs(cnf: dict[str, Any], input: str) -> Path:
             return "parent"
 
         if np.any(
-            np.isclose(charge, [1.0, 2.0], rtol=0.0, atol=1e-6) # check for both single and double beta minus decay
+            np.isclose(
+                charge, [1.0, 2.0], rtol=0.0, atol=1e-6
+            )  # check for both single and double beta minus decay
         ):
             return "daughter"
 
@@ -199,7 +197,10 @@ def run_dhfs(cnf: dict[str, Any], input: str) -> Path:
         text=True,
     )
 
-    if result.returncode != 0 or "Self-consistent calculation completed" not in result.stdout:
+    if (
+        result.returncode != 0
+        or "Self-consistent calculation completed" not in result.stdout
+    ):
         raise RuntimeError(
             f"DHFS ({label}) failed with exit code {result.returncode}\n"
             f"stdout:\n{result.stdout}\n"
@@ -251,7 +252,9 @@ def read_wf(run_dir: str | Path) -> dict[tuple[int, int], dict[str, np.ndarray]]
 
             elif line and not line.startswith("#"):
                 if key is None:
-                    raise ValueError(f"Wavefunction data before an orbital header in {path}.")
+                    raise ValueError(
+                        f"Wavefunction data before an orbital header in {path}."
+                    )
 
                 blocks[key].append(
                     [float(value.replace("D", "E")) for value in line.split()]

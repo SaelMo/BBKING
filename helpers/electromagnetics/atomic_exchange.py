@@ -182,7 +182,9 @@ def cont_wfs(
         or np.any(T <= 0.0)
         or np.any(np.diff(T) <= 0.0)
     ):
-        raise ValueError("T must contain strictly increasing positive kinetic energies.")
+        raise ValueError(
+            "T must contain strictly increasing positive kinetic energies."
+        )
 
     if potential_path is None:
         potential_path, custom_mesh = electrostatic_numerical.dhfs_pot(cnf)
@@ -210,23 +212,17 @@ def cont_wfs(
 
     # With kappa=-1, cm contains s1/2 and cp contains p1/2 states.
     batches = [
-        radial.write_batch_file(
-            T_au, -1, pot_path, msh_path, "cm", wf_dir=wf_dir
-        ),
-        radial.write_batch_file(
-            T_au, +1, pot_path, msh_path, "cp", wf_dir=wf_dir
-        ),
+        radial.write_batch_file(T_au, -1, pot_path, msh_path, "cm", wf_dir=wf_dir),
+        radial.write_batch_file(T_au, +1, pot_path, msh_path, "cp", wf_dir=wf_dir),
     ]
     radial.run_numpoten(batches)
 
     return {
-        (float(energy), kappa): radial.read_continuum_wf(
-            wf_dir / f"{prefix}{i:03d}"
-        )
+        (float(energy), kappa): radial.read_continuum_wf(wf_dir / f"{prefix}{i:03d}")
         for kappa, prefix in ((-1, "cm"), (+1, "cp"))
         for i, energy in enumerate(T)
     }
-    
+
 
 def integral_bb(
     cnf: dict[str, Any],
@@ -260,8 +256,12 @@ def integral_bb(
     for key, b_i in initial.items():
         b_f = final[key]
         overlaps[key] = overlap_cubic_gauss(
-            b_f["r_au"], b_f["P"], b_f["Q"],
-            b_i["r_au"], b_i["P"], b_i["Q"],
+            b_f["r_au"],
+            b_f["P"],
+            b_f["Q"],
+            b_i["r_au"],
+            b_i["P"],
+            b_i["Q"],
         )
 
     return overlaps, final
@@ -306,8 +306,12 @@ def integral_cb(
                 continue
 
             overlaps[(energy, n, kappa)] = overlap_cubic_gauss(
-                c_f["r_au"], c_f["P"], c_f["Q"],
-                b_i["r_au"], b_i["P"], b_i["Q"],
+                c_f["r_au"],
+                c_f["P"],
+                c_f["Q"],
+                b_i["r_au"],
+                b_i["P"],
+                b_i["Q"],
             )
 
     return overlaps, final
@@ -403,11 +407,7 @@ def exchange_amplitude(
             for n, b_R in bound_surface.items():
                 prefactor = np.conjugate(b_R) / np.conjugate(c_R)
 
-                amplitude[i] -= (
-                    prefactor
-                    * I_cb[(energy, n, kappa)]
-                    / I_bb[(n, kappa)]
-                )
+                amplitude[i] -= prefactor * I_cb[(energy, n, kappa)] / I_bb[(n, kappa)]
 
         amplitudes[channel] = amplitude
 
@@ -444,17 +444,11 @@ def atomic_exchange(
 
     rN = cnf["rN"]
 
-    P_s_R = np.array([
-        wf_at_radius(final_c[(energy, -1)], rN, "P")
-        for energy in T
-    ])
-    Q_p_R = np.array([
-        wf_at_radius(final_c[(energy, +1)], rN, "Q")
-        for energy in T
-    ])
+    P_s_R = np.array([wf_at_radius(final_c[(energy, -1)], rN, "P") for energy in T])
+    Q_p_R = np.array([wf_at_radius(final_c[(energy, +1)], rN, "Q") for energy in T])
 
-    density_s = np.abs(P_s_R)**2
-    density_p = np.abs(Q_p_R)**2
+    density_s = np.abs(P_s_R) ** 2
+    density_p = np.abs(Q_p_R) ** 2
     density = density_s + density_p
 
     if np.any(density == 0.0):
@@ -462,9 +456,8 @@ def atomic_exchange(
 
     f_s = density_s / density
 
-    eta = (
-        f_s * (2.0 * np.real(T_s) + np.abs(T_s)**2)
-        + (1.0 - f_s) * (2.0 * np.real(T_p) + np.abs(T_p)**2)
+    eta = f_s * (2.0 * np.real(T_s) + np.abs(T_s) ** 2) + (1.0 - f_s) * (
+        2.0 * np.real(T_p) + np.abs(T_p) ** 2
     )
 
     return eta

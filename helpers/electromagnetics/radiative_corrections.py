@@ -70,11 +70,13 @@ def Ieps(b1: np.ndarray, b2: np.ndarray, y12: np.ndarray) -> np.ndarray:
     z2 = 1 / (2 * c) * (np.sqrt(x2**2 + 4 * c**2) + x2)
 
     return (
-        (K(z=z2, zp=zp, zm=zm) - K(z=z1, zp=zp, zm=zm)) * (1 - b1 * b2 * y12) / np.sqrt(a * (1 - b))
+        (K(z=z2, zp=zp, zm=zm) - K(z=z1, zp=zp, zm=zm))
+        * (1 - b1 * b2 * y12)
+        / np.sqrt(a * (1 - b))
     )
 
 
-def gSirlin(
+def gsirlin(
     Ee1: np.ndarray,
     Ee2: np.ndarray,
     y12: np.ndarray,
@@ -105,7 +107,7 @@ def gSirlin(
     w1 = np.arctanh(b1)
     w2 = np.arctanh(b2)
     A0 = 1 - b1 * b2 * y12
-    s = 2 * me**2 + 2 * Ee1 * Ee2 * (1 - b1 * b2 * y12)
+    s = 2 * me**2 + 2 * Ee1 * Ee2 * A0
     b12 = np.sqrt(1 - 4 * me**2 / s)
     w12 = np.arctanh(b12)
     Lmu = np.log(mu**2 / me**2)
@@ -124,7 +126,9 @@ def gSirlin(
     )
     term2 = 2 * (np.log(me**2 / (4 * (Qmeps) ** 2)) + 137 / 30) * (
         3 - 2 * (w1 / b1 + w2 / b2) + (1 + b12**2) / b12 * w12
-    ) - 4 * me**2 / (A0 * Ee1 * Ee2) * (b12 * w12 + w1 * Ee2 / (b1 * Ee1) + w2 * Ee1 / (b2 * Ee2))
+    ) - 4 * me**2 / (A0 * Ee1 * Ee2) * (
+        b12 * w12 + w1 * Ee2 / (b1 * Ee1) + w2 * Ee1 / (b2 * Ee2)
+    )
     term3 = (
         -Qmeps
         / A0
@@ -221,7 +225,8 @@ def gamma_of_alphamu(mu: float) -> float:
     """
     return (
         -3 / 4 * alpha_RG(mu) / np.pi
-        + (5 * lepton_species_count(mu) / 24 + 5 / 32 - np.pi**2 / 6) * (alpha_RG(mu) / np.pi) ** 2
+        + (5 * lepton_species_count(mu) / 24 + 5 / 32 - np.pi**2 / 6)
+        * (alpha_RG(mu) / np.pi) ** 2
     )
 
 
@@ -240,7 +245,7 @@ def gV_running(mu: float) -> float:
         reference value at the nucleon mass.
     """
     mu = float(mu) * np.sqrt(np.e)
-    gV0 = (gV + 0.01153)  # @ mN = 938.918755685
+    gV0 = gV + 0.01153  # @ mN = 938.918755685
 
     x0 = np.log(mN)
     x1 = np.log(mu)
@@ -256,7 +261,9 @@ def gV_running(mu: float) -> float:
         ]
     )
 
-    thresholds = sorted(np.log(mass) for mass in breakpoints if lower < np.log(mass) < upper)
+    thresholds = sorted(
+        np.log(mass) for mass in breakpoints if lower < np.log(mass) < upper
+    )
 
     integral, _ = quad(
         lambda x: gamma_of_alphamu(np.exp(x)),
@@ -297,4 +304,6 @@ def radiative_correction(
     """
     if mu is False:
         mu = 2.0 * (Q + 2.0 * me)
-    return gV_running(mu) ** 4 + (alpha_RG(mu) / (2 * np.pi)) * gSirlin(Ee1, Ee2, y12, Q, mu)
+    return gV_running(mu) ** 4 + (alpha_RG(mu) / (2 * np.pi)) * gsirlin(
+        Ee1, Ee2, y12, Q, mu
+    )

@@ -17,9 +17,9 @@ def thomas_fermi(tsteps: int = tsteps, Nmax: int = Nmax) -> tuple[np.ndarray, np
 
     Parameters
     ----------
-    tsteps : int, default=100
+    tsteps : int
         Number of transformed-coordinate samples.
-    Nmax : int, default=80
+    Nmax : int
         Number-of-terms setting used to construct the Majorana expansion.
 
     Returns

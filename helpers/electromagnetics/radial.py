@@ -71,7 +71,12 @@ def fortran_input(
 
 
 def write_batch_file(
-    T_eh: np.ndarray, kappa: int, pot: Path, msh: Path | None, prefix: str, wf_dir: Path | None = None
+    T_eh: np.ndarray,
+    kappa: int,
+    pot: Path,
+    msh: Path | None,
+    prefix: str,
+    wf_dir: Path | None = None,
 ) -> Path:
     """Write one NUMPOTEN batch file for a set of electron energies.
 
@@ -98,11 +103,15 @@ def write_batch_file(
     wf_dir = (out / "wf" if wf_dir is None else Path(wf_dir)).resolve()
     wf_dir.mkdir(parents=True, exist_ok=True)
     pot_rel = os.path.join("..", "o", Path(pot).name)
-    mesh_line = os.path.join("..", "o", Path(msh).name) if (msh and str(msh) != "") else "N"
+    mesh_line = (
+        os.path.join("..", "o", Path(msh).name) if (msh and str(msh) != "") else "N"
+    )
     lines = [pot_rel, mesh_line]
     T_eh[T_eh == 0] = tolE * 1e6 / Eh
     for i, e in enumerate(T_eh):
-        wf_out = os.path.relpath(wf_dir / f"{prefix}{i:03d}",start=Path(RAD_dir).resolve())
+        wf_out = os.path.relpath(
+            wf_dir / f"{prefix}{i:03d}", start=Path(RAD_dir).resolve()
+        )
         lines += ["4", f"{e:.16E} {kappa} 1.0E-15", wf_out]
 
     lines.append("-1")
@@ -280,8 +289,14 @@ def compute_fermi_function(rN: float) -> tuple[np.ndarray, np.ndarray]:
         electron_energy = me + cm[i][0] * Eh / 1e6
         beta_squared = 1.0 - (me / electron_energy) ** 2
         if beta_squared <= 0.0:
-            raise ValueError("RADIAL returned an electron energy at or below its rest energy.")
-        E.append(current_on / (density_off * np.sqrt(beta_squared)) if density_off != 0 else np.nan)
+            raise ValueError(
+                "RADIAL returned an electron energy at or below its rest energy."
+            )
+        E.append(
+            current_on / (density_off * np.sqrt(beta_squared))
+            if density_off != 0
+            else np.nan
+        )
 
     return np.array(F), np.array(E)
 

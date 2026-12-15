@@ -83,17 +83,7 @@ runs from 0 to 1. The opening-angle coordinate is
 
 .. math::
 
-   y_{12} = \cos\theta_{12} \in [-1, 1].
-
-Units
------
-
-All energies, masses, and rates inside BBKING use natural units with
-:math:`\hbar = c = 1` and MeV as the base energy unit. The one exception
-is the RADIAL package, which uses atomic units internally; the RADIAL
-interface module handles the conversion. The :func:`half_life` function
-converts the decay rate to years using the reduced Planck constant and the
-seconds-to-years factor.
+   y_{12} = \cos{\left(\theta_{12}\right)} \in [-1, 1].
 
 Integrated observables
 ----------------------
@@ -128,14 +118,4 @@ Differential observables
    * - :func:`kappa`
      - Differential electron angular-correlation coefficient.
    * - :func:`spectrum_Tee`
-     - Summed-electron kinetic-energy spectrum :math:`d\Gamma/dT_s`.
-   * - :func:`spectrum_Tdiff`
-     - Reserved interface for the asymmetry spectrum
-       :math:`d\Gamma/dT_d`. Not yet implemented.
-
-Functions
----------
-
-.. automodule:: helpers.integrand
-   :members:
-   :member-order: bysource
+     - Summed-electron kinetic-energy spectrum :math:`d\Gamma/d\hat{T}_{s}`.

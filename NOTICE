@@ -2,11 +2,15 @@ BBKING
 
 Copyright (c) 2026 Saad el Morabit.
 
-BBKING-authored Python code, documentation, and examples are licensed under
-Creative Commons Attribution 4.0 International, except where otherwise noted.
+Unless otherwise noted, BBKING-authored Python code, documentation, and
+examples are licensed under the Creative Commons Attribution 4.0
+International Public License:
+https://creativecommons.org/licenses/by/4.0/
 
 The contents of radial/ are third-party RADIAL material and are separately
-licensed under Creative Commons Attribution-NonCommercial 3.0 Unported.
-The root LICENSE does not grant permissions for material under radial/.
+licensed under the Creative Commons Attribution-NonCommercial 3.0 Unported
+license:
+https://creativecommons.org/licenses/by-nc/3.0/
 
+The root LICENSE does not apply to material under radial/.
 See radial/NOTICE and radial/LICENSE for attribution and license terms.

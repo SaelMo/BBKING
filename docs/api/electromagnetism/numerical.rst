@@ -1,4 +1,4 @@
-Numerical Fermi functions
+Numerical Electrostatics
 =========================
 
 **Module:** ``helpers.electromagnetics.electrostatic_numerical``
@@ -7,23 +7,18 @@ Numerical Fermi functions
    :no-index:
 .. currentmodule:: helpers.electromagnetics.electrostatic_numerical
 
-This module evaluates numerical Fermi functions by constructing a radial
-electrostatic potential and computing the Dirac electron wavefunctions
-using the RADIAL package (see :doc:`radial`). It provides the
-:math:`F` and :math:`E` factors for the ``"radial_fermi"``,
-``"finite_size_tf_fermi"``, and ``"custom_potential"`` electrostatic
-models (see :ref:`electrostatic-models`).
+This module calculates the electron factors :math:`F` and :math:`E` using
+Dirac wavefunctions computed by the RADIAL package (see :doc:`radial`). Unlike
+the analytical point-Coulomb treatment in
+:mod:`electrostatic_analytical`, the numerical
+calculation uses a radial electrostatic potential.
 
-The main interface is :func:`num_pot`. Because RADIAL is computationally
-expensive, :func:`num_pot` evaluates :math:`F` and :math:`E` on a coarse
-logarithmic energy grid of 80 points and interpolates to the full grid
-with a bounded cubic spline.
+The main interface is :func:`num_pot`, which constructs the radial and energy grids for the electron wavefunction calculations. 
+The energy grid determined by the user, the radial mesh constructed by the script itself.
+A potential file is setup and together with the mesh is fed into RADIAL which outputs the electron wavefunctions from which the Fermi functions
+are derived and outputted.
 
-The ``"finite_size_tf_fermi"`` model uses the Thomas–Fermi screening
-function computed by :func:`thomas_fermi` via the Majorana expansion
-:cite:`salvat1995accurate`. The potential is constructed on a two-zone
-radial mesh: a dense uniform inner mesh resolves the nuclear interior,
-and a coarser geometric outer mesh covers larger radii.
+.. _electrostatic-models:
 
 The ``"DHFS"`` electrostatic model runs DHFS to generate the daughter
 atom's bound-state potential, converts that potential to the format used by
@@ -42,7 +37,44 @@ temporary ``o/`` directory, matching the locations referenced by RADIAL's
 batch input files. See :ref:`custom-input-files` for the complete format
 and :doc:`radial` for the solver interface.
 
-.. rubric:: Functions
+Potential models
+----------------
+
+The ``model`` argument selects how the potential is supplied or constructed:
+
+- ``"radial_fermi"``: point-Coulomb potential. Can be compared to analytical expression.
+- ``"finite_size_tf_fermi"``: popular potential in double beta decay. Solve for potential of a solid nuclear sphere, and scale the charge by the Thomas-Fermi screening function which only needs to be calculated once.
+- ``"custom_potential"``: uses a user-supplied potential file.
+
+.. _custom-input-files:
+
+Custom and DHFS input files
+---------------------------
+
+For ``"custom_potential"``, pass the potential file as
+``custom_potential``. It must be a CSV with one header row followed by columns
+``r`` [MeV\ :sup:`-1`] and dimensionless ``rV(r)``. An optional
+``customcsv_mesh`` file supplies a radial mesh as a one-column CSV with one
+header row. The validator and RADIAL reader skip the header. Converted input
+files are written to the output directory used by RADIAL's batch files.
+
+For ``"DHFS"``, pass the exported ``bound_potential.dat`` file as
+``custom_potential``. The file must contain radial-coordinate and ``rV``
+columns; the radial coordinate is read in atomic units and converted to
+MeV\ :sup:`-1`.
+
+
+Supporting functions
+--------------------
+
+- :func:`thomas_fermi`: returns the dimensionless Thomas-Fermi coordinate
+  and screening function.
+- :func:`example_pot`: creates or selects a radial potential file for the
+  requested model.
+- :func:`dhfs_pot`: runs the DHFS workflow and returns the exported potential
+  path.
+- :func:`num_pot`: runs RADIAL and returns the interpolated factors
+  :math:`(F, E)`.
 
 .. automodule:: helpers.electromagnetics.electrostatic_numerical
    :members:

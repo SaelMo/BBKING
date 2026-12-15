@@ -131,7 +131,9 @@ def save_config(cnf: dict) -> None:
             cnf,
             f,
             indent=4,
-            default=lambda value: value.item() if isinstance(value, np.generic) else str(value),
+            default=lambda value: (
+                value.item() if isinstance(value, np.generic) else str(value)
+            ),
         )
 
 
@@ -161,14 +163,15 @@ def save_scalars(cnf: dict, G: dict[str, float], H: dict[str, float]) -> None:
         if label != "M"
     ]
     phase_space_factors.extend(
-        {"order": f"H_{label}", "value_MeV": float(value)}
-        for label, value in H.items()
+        {"order": f"H_{label}", "value_MeV": float(value)} for label, value in H.items()
     )
 
     decay_observables: dict[str, float] = {}
     if "Gamma" in modes:
         if rate is None:
-            raise RuntimeError("The decay rate was not calculated for the Gamma output.")
+            raise RuntimeError(
+                "The decay rate was not calculated for the Gamma output."
+            )
         decay_observables["decay_rate_yr_inv"] = float(rate / (hbar * sectoyr))
     if "T1/2" in modes:
         if rate is None:
@@ -208,7 +211,9 @@ def save_spectrum(
     normalized_data = None
     if write_normalised:
         if G is None:
-            raise ValueError("G phase-space factors are required to normalize the spectrum.")
+            raise ValueError(
+                "G phase-space factors are required to normalize the spectrum."
+            )
         normalized_data = normalised_spectrum(cnf, Tee, dGamma_dTee, G)
 
     output_folder = Path(cnf["output_folder"])
@@ -223,7 +228,9 @@ def save_spectrum(
             fmt="%.18e",
         )
     if normalized_data is not None:
-        normalized_path = output_folder / f"spectrum_{cnf['project_name']}_normalised.csv"
+        normalized_path = (
+            output_folder / f"spectrum_{cnf['project_name']}_normalised.csv"
+        )
         np.savetxt(
             normalized_path,
             np.column_stack(normalized_data),
@@ -252,7 +259,9 @@ def save_G_spectrum(
     total_G = None
     if write_normalised:
         if G is None:
-            raise ValueError("Integrated G factors are required to normalize the G spectrum.")
+            raise ValueError(
+                "Integrated G factors are required to normalize the G spectrum."
+            )
         total_G = decay_rate(
             G,
             gA=1.0,
@@ -319,4 +328,3 @@ def normalised_spectrum(
     )
     Q = cnf["Q"]
     return Tee / Q, Q * dGamma_dTee / total_rate
-

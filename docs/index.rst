@@ -2,9 +2,9 @@ BBKING
 ======
 
 BBKING calculates phase-space factors and differential observables for
-nuclear second-order weak processes. Version ``0.1.0a1`` is an alpha release
+nuclear second-order weak processes. Version ``0.5`` is an alpha release
 whose end-to-end calculation pipeline is focused on
-:math:`2\nu\beta^-\beta^-` decay.
+:math:`2\nu\beta\beta` decay.
 
 .. warning::
 
@@ -18,9 +18,7 @@ whose end-to-end calculation pipeline is focused on
    :maxdepth: 2
    :caption: Contents:
 
-   quickstart
    configuration
    physics
    development
    api
-   references

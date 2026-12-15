@@ -31,7 +31,9 @@ def hyp1f1_approx(
     result = np.zeros_like(c, dtype=complex)
 
     for n in range(nmax + 1):
-        result += c**n * gamma(n + a) * gamma(b) / (gamma(n + 1) * gamma(a) * gamma(n + b))
+        result += (
+            c**n * gamma(n + a) * gamma(b) / (gamma(n + 1) * gamma(a) * gamma(n + b))
+        )
     return result
 
 
@@ -138,7 +140,9 @@ def dirac_coulomb_scattering_wavefunctions(
     return float(np.real(psi)), float(-(p / (E + me)) * np.imag(psi))
 
 
-def f_e_analytic(T: np.ndarray, rN: float, kappa: int, Z: int) -> tuple[np.ndarray, np.ndarray]:
+def f_e_analytic(
+    T: np.ndarray, rN: float, kappa: int, Z: int
+) -> tuple[np.ndarray, np.ndarray]:
     """Calculate electron factors from analytic Coulomb and free wavefunctions.
 
     Parameters
@@ -172,8 +176,12 @@ def f_e_analytic(T: np.ndarray, rN: float, kappa: int, Z: int) -> tuple[np.ndarr
     fpf = np.empty(n)
 
     for i, Ti in enumerate(T):
-        cmg[i], cmf[i] = dirac_coulomb_scattering_wavefunctions(Ti, rN, +kappa, -(Z + 2))
-        cpg[i], cpf[i] = dirac_coulomb_scattering_wavefunctions(Ti, rN, -kappa, -(Z + 2))
+        cmg[i], cmf[i] = dirac_coulomb_scattering_wavefunctions(
+            Ti, rN, +kappa, -(Z + 2)
+        )
+        cpg[i], cpf[i] = dirac_coulomb_scattering_wavefunctions(
+            Ti, rN, -kappa, -(Z + 2)
+        )
         fmg[i], fmf[i] = dirac_coulomb_scattering_wavefunctions(Ti, rN, +kappa, 0)
         fpg[i], fpf[i] = dirac_coulomb_scattering_wavefunctions(Ti, rN, -kappa, 0)
     F = (cmg**2 + cpf**2) / (fmg**2 + fpf**2)
@@ -199,7 +207,7 @@ def analytical_fermi(
     rN : float
         Nuclear evaluation radius in MeV^-1.
     kappa : int
-        Relativistic angular-momentum quantum number. Only ``|kappa|=1`` is
+        Relativistic angular-momentum quantum number. Only ``kappa=-1`` is
         implemented.
     Z : int
         Signed charge argument. The routine uses ``-Z`` in the Coulomb
@@ -224,7 +232,9 @@ def analytical_fermi(
         If ``abs(kappa)`` is not one.
     """
     if abs(kappa) != 1:
-        raise ValueError("analytical_fermi is implemented only for the leading |kappa| = 1 sector.")
+        raise ValueError(
+            "analytical_fermi is implemented only for the leading kappa = -1"
+        )
 
     T = np.asarray(T, dtype=float)
     Ee: np.ndarray = T + me
