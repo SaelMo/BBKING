@@ -9,13 +9,13 @@ from pathlib import Path
 
 import numpy as np
 
+import main
+from helpers.constants import hbar, sectoyr
+
 PROJECT_ROOT = (
     Path(__file__).resolve().parents[1]
 )  # Allow importing BBKING modules regardless of the working directory.
 sys.path.insert(0, str(PROJECT_ROOT))
-
-import main  # noqa: E402
-from helpers.constants import hbar, sectoyr  # noqa: E402
 
 
 def load_json(filename):
@@ -130,10 +130,7 @@ def validate_fermi_func_single_case(main_path, input_params, validation, case="A
             "electrostatic_model": "finite_size_tf_fermi",
             "full_pr": False,
         },
-        "DHFS":{
-            "electrostatic_model": "DHFS",
-            "full_pr": False
-        }
+        "DHFS": {"electrostatic_model": "DHFS", "full_pr": False},
     }
 
     reference_paths = {
@@ -176,10 +173,12 @@ def validate_fermi_func_single_case(main_path, input_params, validation, case="A
     filename = _generate_test_json(cnf)
     run_BBKING(filename)
 
-    output = load_json(main_path / f"scalars_{cnf['project_name']}.json")["phase_space_factors"]
+    output = load_json(main_path / f"scalars_{cnf['project_name']}.json")[
+        "phase_space_factors"
+    ]
 
     computed = {psf["order"]: psf["value_MeV"] / (hbar * sectoyr) for psf in output}
-    
+
     try:
         reference = validation[source_key][factors_key]["values_yr_inv"]
     except KeyError as exc:
@@ -190,8 +189,7 @@ def validate_fermi_func_single_case(main_path, input_params, validation, case="A
         ) from exc
 
     return {
-        order: rel_dev(computed[order], value)
-        for order, value in reference.items()
+        order: rel_dev(computed[order], value) for order, value in reference.items()
     }
 
 
@@ -215,7 +213,10 @@ def validate_fermi_func_all_cases(main_path, input_params, literature):
             for order, deviation in deviations[case].items():
                 print(f"{order:>6}: {deviation:+.4f}%")
 
-            if deviations[case].items() and max(abs(d) for d in deviations[case].values()) > 1.0:
+            if (
+                deviations[case].items()
+                and max(abs(d) for d in deviations[case].values()) > 1.0
+            ):
                 raise ValueError(f"Fermi function validation failed for case: {case}.")
             else:
                 print(f"\nFermi function validation passed for case: {case}.")
@@ -242,14 +243,17 @@ def validate_fermi_func_DHFS(main_path, input_params, literature):
         for order, deviation in deviations[case].items():
             print(f"{order:>6}: {deviation:+.4f}%")
 
-        if deviations[case].items() and max(abs(d) for d in deviations[case].values()) > 1.0:
+        if (
+            deviations[case].items()
+            and max(abs(d) for d in deviations[case].values()) > 1.0
+        ):
             raise ValueError(f"Fermi function validation failed for case: {case}.")
         else:
             print(f"\nFermi function validation passed for case: {case}.")
         return deviations
     finally:
-        shutil.rmtree(temporary_path) 
-    
+        shutil.rmtree(temporary_path)
+
 
 def validate_radiative_corrections(main_path, input_params, literature):
     cnf = deepcopy(input_params)
@@ -308,9 +312,7 @@ def validate_radiative_corrections(main_path, input_params, literature):
                     delimiter=",",
                     skiprows=1,
                 )
-                Q = load_json(
-                    temporary_path / f"config_{project_name}.json"
-                )["Q"]
+                Q = load_json(temporary_path / f"config_{project_name}.json")["Q"]
 
                 tee = spectrum[:, 0] * Q
                 shape = spectrum[:, 1]
@@ -524,8 +526,12 @@ def validate_exchange_corrections(main_path, input_params, literature):
     print("\nExchange corrections validation:\n--------------------------------")
 
     try:
-        reference_dhfs = literature[source_key]["phase_space_factors_DHFS"]["values_yr_inv"]
-        reference_exchange = literature[source_key]["phase_space_factors_exchange"]["values_yr_inv"]
+        reference_dhfs = literature[source_key]["phase_space_factors_DHFS"][
+            "values_yr_inv"
+        ]
+        reference_exchange = literature[source_key]["phase_space_factors_exchange"][
+            "values_yr_inv"
+        ]
     except KeyError as exc:
         raise ValueError(
             f"No exchange reference (dataset {source_key!r}) in this isotope's data."
@@ -574,9 +580,9 @@ def validate_exchange_corrections(main_path, input_params, literature):
             filename = _generate_test_json(cnf)
             run_BBKING(filename)
 
-            output = load_json(
-                temporary_path / f"scalars_{project_name}.json"
-            )["phase_space_factors"]
+            output = load_json(temporary_path / f"scalars_{project_name}.json")[
+                "phase_space_factors"
+            ]
 
             computed[exchange] = {
                 psf["order"]: psf["value_MeV"] / (hbar * sectoyr) for psf in output
@@ -665,6 +671,7 @@ def validate_exchange_corrections(main_path, input_params, literature):
     finally:
         shutil.rmtree(temporary_path)
 
+
 if __name__ == "__main__":
     main_path = Path(__file__).resolve().parent
 
@@ -677,8 +684,12 @@ if __name__ == "__main__":
     input_params = load_json(filename)
 
     # validate_fermi_func_all_cases(main_path, input_params, literature)
-    validate_radiative_corrections(main_path, input_params, literature) # validated with Xe-136
-    validate_chiral_corrections(main_path, input_params, literature) # validated with  Xe-136
+    validate_radiative_corrections(
+        main_path, input_params, literature
+    )  # validated with Xe-136
+    validate_chiral_corrections(
+        main_path, input_params, literature
+    )  # validated with  Xe-136
 
     isotope = "Mo_100"
 
@@ -688,5 +699,9 @@ if __name__ == "__main__":
     filename = main_path / "isotopes" / f"{isotope}_test.json"
     input_params = load_json(filename)
 
-    validate_fermi_func_DHFS(main_path,input_params,literature) # validated with Mo-100
-    validate_exchange_corrections(main_path,input_params,literature) # validated with Mo-100
+    validate_fermi_func_DHFS(
+        main_path, input_params, literature
+    )  # validated with Mo-100
+    validate_exchange_corrections(
+        main_path, input_params, literature
+    )  # validated with Mo-100

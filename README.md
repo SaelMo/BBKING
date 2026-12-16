@@ -42,7 +42,7 @@ The program involves a large number of input checks, but it is the responsibilit
 
 | Parameter | Description | Default | Type | Valid values |
 |----------|------------|---------|------|--------------|
-| `project_name` | Name of output project folder | `"Json_basename"` | `str` | ` ` |
+| `project_name` | Name of output project folder | `"json_basename"` | `str` | ` ` |
 | `output_folder` | Directory where results are written | required | `Path` | writable filesystem path |
 | `output_mode` | List of output observables to compute | `["T1/2", "dGamma/dTee"]` | `list[str]` | `T1/2`, `dG/dTee`, `dGamma/dTee`, `ang_cor` |
 | `interaction` | Weak interaction channel | required | `str` | `2nbb` |
@@ -53,17 +53,13 @@ The program involves a large number of input checks, but it is the responsibilit
 | `nuclear_order` | Order of Šimković expansion | `0` | `int` | `0`, `1`, `2` |
 
 
----
-
 ### Electrostatic correction
 
 | Parameter | Description | Default | Type | Valid values |
 |----------|------------|---------|------|--------------|
 | `electrostatic_model` | Model for Fermi function / Coulomb correction | required | `str` | `none`, `analytical_fermi`, `radial_fermi`, `finite_size_tf_fermi`, `DHFS`, `custom_potential` |
-
 | `kappa` | Angular momentum quantum number of outgoing electrons | `-1` | `int` | `-1`, `1`, `2` |
 | `energy_bin_width` | Energy (MeV) bin width used for the calculations, number of bins depends on the Q value | `0.1` | `float` | positive numeric values smaller than Q |
----
 
 ### Higher-order corrections
 
@@ -107,12 +103,13 @@ This implementation is based on the Fortran code developed by:
   Dataset: https://data.mendeley.com/datasets/h6nbws5h6s/1  
   License: CC BY-NC 3.0
 
-To reduce external dependencies and improve flexibility at nuclear scales relevant for ββ decay, BBKING also includes a native implementation for the scattering and bound Dirac wavefunctions so direct comparison can be done.
+To reduce external dependencies and improve flexibility at nuclear scales relevant for double beta decay, BBKING also includes a native implementation for the scattering and bound Dirac wavefunctions so direct comparison can be done.
 
 ## Acknowledgements
 
 **Chief contributor**  
 Saad el Morabit
+
 Email: morabitelsaad@gmail.com
 
 **Contributors**  
