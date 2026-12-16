@@ -1,0 +1,22 @@
+4
+-1 -50 5                       Z,V0,A --> V(R)=Z/R+V0*EXP(-A*R)/R
+N                                                radial grid file
+1                                      Option: Schrodinger, bound
+1 0 1.0E-15                                             N, L, EPS
+3                                            Option: Dirac, bound
+1 -1 1.0E-15                                            N, K, EPS
+1                                      Option: Schrodinger, bound
+10 5 1.0E-15                                            N, L, EPS
+3                                            Option: Dirac, bound
+10 5 1.0E-15                                            N, K, EPS
+2                                       Option: Schrodinger, free
+100 0 1.0E-15                                           E, L, EPS
+4                                             Option: Dirac, free
+100 -1 1.0E-15                                          E, K, EPS
+2                                       Option: Schrodinger, free
+100 5 1.0E-15                                           E, L, EPS
+4                                             Option: Dirac, free
+100 5 1.0E-15                                           E, K, EPS
+4                                             Option: Dirac, free
+100 10 1.0E-15                                          E, K, EPS
+-1

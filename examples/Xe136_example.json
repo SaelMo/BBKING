@@ -1,0 +1,28 @@
+{
+    "project_name" : "Xe136_2nbb_example",
+    "output_folder" : "./BBKING_output",
+    "output_mode" :  ["T1/2", "PSFs", "dGamma/dTee", "dG/dTee", "ang_cor"],
+    "interaction" : "2nbb",
+    
+    "proton_number": 54,
+    "nucleon_number": 136,
+    "rN": "empirical",
+
+    "nuclear_model" : "custom_nme",
+    "nuclear_order" : 2,
+    "electrostatic_model": "DHFS",
+    "full_pr": false,
+    "energy_bin_width": 0.03,
+    
+    "radiative_correction": false,
+    "pion_exchange": false,
+    "weak_magnetism": false,
+    "double_fermi": false,
+    "exchange_correction": true,
+
+    "MGT1": 0.01040,
+    "xi31": 0.32,
+    "xi51":  0.10,
+    "delta0": 1.144188935742518,
+    "delta2": 1.076670032905882
+}

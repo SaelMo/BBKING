@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use BBKING in your research, please cite it as follows."
+date-released: "2026-07-31"
+type: software
+title: "BBKING"
+version: "0.5"
+date-released: 2026-07-31
+authors:
+  - family-names: "el Morabit"
+    given-names: "Saad"
+    email: "morabitelsaad@gmail.com"
+license: "CC-BY-4.0"
