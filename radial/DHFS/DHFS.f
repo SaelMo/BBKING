@@ -417,6 +417,17 @@ C
 C  ************  Self-consistent calculation.
 C
       CALL DHFS(ALPHA,1)
+C
+C  ****  Export the actual potential used for the final bound solve.
+C        All grid points are retained, independently of density cuts.
+      OPEN(7,FILE='bound_potential.dat',STATUS='REPLACE')
+      WRITE(7,'(A)') '# Final bound-state potential, atomic units'
+      WRITE(7,'(A)') '# R[a0]  R*V[Eh*a0]'
+      DO I=1,NP
+        WRITE(7,'(1P,2E25.16)') R(I),RV(I)
+      ENDDO
+      CLOSE(7)
+C
       CALL EXPVAL
 C
 C  ************  Results are written in a number of files with the
@@ -847,9 +858,19 @@ C  ****  Test number of iterations.
 C
 C  ************  Self-consistency has been attained.
 C
-C  ****  New potential.
+C  ****  Final potential: no Latter tail for the last bound solve.
+C        VEL and RDEN are from the last self-consistent iteration.
       DO I=1,NP
-        RV(I)=FACCOM*RV(I)+FACTOR*RVT(I)
+        IF(QELEC.LT.2.1D0.AND.NSHELL.EQ.1) THEN
+C  ****  Preserve the special one-/two-electron exchange treatment.
+          RV(I)=RVT(I)
+        ELSE
+          RV(I)=VNUC(I)+VEL(I)
+          IF(I.GT.1) THEN
+            RV(I)=RV(I)-ALPHA*(0.75D0*R(I)*RDEN(I)
+     1        /3.1415926535897932D0**2)**(1.0D0/3.0D0)
+          ENDIF
+        ENDIF
         RVG(I)=RV(I)
         RDEN(I)=0.0D0
       ENDDO

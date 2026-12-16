@@ -26,6 +26,7 @@ C
       IMPLICIT DOUBLE PRECISION (A-H,O-Z), INTEGER*4 (I-N)
       CHARACTER FILEN*16,VFNAME*20
       PARAMETER (PI=3.1415926535897932D0)
+      PARAMETER (RCOVER=20.0D0, PPW=20.0D0)
       DIMENSION DR0(NDIM)  ! Output from SGRID.
 C  ****  Potential.
       DIMENSION R0(NDIM),RV0(NDIM)
@@ -309,10 +310,15 @@ C
           L=K
         ENDIF
         IF(IGRID.EQ.0) THEN
-          NGP=2000
           WAVEL=2.0D0*PI/SQRT(E*(2.0D0+E/SL**2))
-          DRN=WAVEL/40.0D0
+          DRN=WAVEL/PPW
+          NGP=2000
           RN=DRN*DBLE(NGP-300)
+          IF(RN.LT.RCOVER) THEN
+            NGP=300+INT(RCOVER/DRN)+1
+            IF(NGP.GT.NDIM) STOP 'DF grid exceeds NDIM.'
+            RN=DRN*DBLE(NGP-300)
+          ENDIF
           CALL SGRID(RAD,DR0,RN,1.0D-6,DRN,NGP,NDIM,IERS)
           IF(IERS.NE.0) STOP 'Error in the grid definition (DF).'
         ENDIF

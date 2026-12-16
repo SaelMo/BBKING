@@ -262,7 +262,7 @@ C  >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
       MODULE CONSTANTS  ! Array dimensions and physical constants.
       SAVE  ! Saves all items in the module.
 C  ****  Maximum radial grid dimension.
-      INTEGER*4, PARAMETER :: NDIM=25000
+      INTEGER*4, PARAMETER :: NDIM=100000
 C  ****  Maximum number of terms in asymptotic series.
       INTEGER*4, PARAMETER :: MNT=50
 C  ----  Speed of light (1/alpha).

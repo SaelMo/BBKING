@@ -1,0 +1,21 @@
+{
+    "project_name": "Te130_literature_validation_defaults",
+    "output_folder": "./BBKING_output",
+    "output_mode": ["T1/2", "dGamma/dTee"],
+    "interaction": "2nbb",
+
+    "proton_number": 52,
+    "nucleon_number": 130,
+    "rN": "empirical",
+
+    "nuclear_model": "QRPA_simko_2018",
+    "nuclear_order": 2,
+    "electrostatic_model": "analytical_fermi",
+    "full_pr": false,
+
+    "radiative_correction": false,
+    "pion_exchange": false,
+    "weak_magnetism": false,
+    "double_fermi": false,
+    "exchange_correction": false
+}
